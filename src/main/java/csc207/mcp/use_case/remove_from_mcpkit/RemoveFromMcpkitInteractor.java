@@ -1,6 +1,7 @@
 package csc207.mcp.use_case.remove_from_mcpkit;
 
 import csc207.mcp.entity.McpServer;
+import csc207.mcp.use_case.mcp_data.McpDataMapper;
 import java.util.List;
 
 public class RemoveFromMcpkitInteractor implements RemoveFromMcpkitInputBoundary {
@@ -23,7 +24,8 @@ public class RemoveFromMcpkitInteractor implements RemoveFromMcpkitInputBoundary
         if (!userExists || mcp == null) {
             List<McpServer> currentList = userExists ? dataAccess.getMcpkitByUserId(userId) : List.of();
             RemoveFromMcpkitOutputData outputData = new RemoveFromMcpkitOutputData(
-                    false, null, null, currentList, "user not found or mcp not found");
+                    false, null, null, McpDataMapper.fromAll(currentList),
+                    "user not found or mcp not found");
             presenter.prepareView(outputData);
             return;
         }
@@ -32,7 +34,7 @@ public class RemoveFromMcpkitInteractor implements RemoveFromMcpkitInputBoundary
         if (mcpkitList == null || !mcpkitList.contains(mcp)) {
             RemoveFromMcpkitOutputData outputData = new RemoveFromMcpkitOutputData(
                     false, mcp.getMcpId(), mcp.getMcpName(),
-                    mcpkitList == null ? List.of() : mcpkitList,
+                    McpDataMapper.fromAll(mcpkitList),
                     "mcp not in user mcpkit");
             presenter.prepareView(outputData);
             return;
@@ -42,7 +44,7 @@ public class RemoveFromMcpkitInteractor implements RemoveFromMcpkitInputBoundary
         List<McpServer> updatedMcpkit = dataAccess.getMcpkitByUserId(userId);
         RemoveFromMcpkitOutputData outputData = new RemoveFromMcpkitOutputData(
                 true, mcp.getMcpId(), mcp.getMcpName(),
-                updatedMcpkit == null ? List.of() : updatedMcpkit,
+                McpDataMapper.fromAll(updatedMcpkit),
                 "mcp has been removed");
         presenter.prepareView(outputData);
     }
