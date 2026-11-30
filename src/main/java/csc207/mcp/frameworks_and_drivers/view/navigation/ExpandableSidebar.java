@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.navigation;
 
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -16,6 +16,10 @@ import javafx.util.Duration;
 
 import java.util.Objects;
 
+/**
+ * Animated navigation sidebar that slides between a responsive expanded width and a fully collapsed
+ * state.
+ */
 public class ExpandableSidebar extends ToggleableSidebar {
 
     private static final double WIDTH_FRACTION = 0.20;
@@ -27,10 +31,21 @@ public class ExpandableSidebar extends ToggleableSidebar {
     private final DoubleProperty expansion = new SimpleDoubleProperty(1);
     private boolean expanded = true;
 
-    public ExpandableSidebar(ObservableDoubleValue layoutWidth, Runnable onAccount, Runnable onToolkit,
-                             Runnable onGateway) {
+    /**
+     * Constructs the expandable sidebar with Account, Toolkit, and MCP Gateway navigation buttons.
+     *
+     * @param layoutWidth observable width of the root layout used to size the expanded sidebar
+     *     responsively (20% of root width, clamped to 180–280 px)
+     * @param onAccount callback invoked when the Account button is clicked
+     * @param onToolkit callback invoked when the Toolkit button is clicked
+     * @param onGateway callback invoked when the MCP Gateway button is clicked
+     */
+    public ExpandableSidebar(ObservableDoubleValue layoutWidth, Runnable onAccount,
+                             Runnable onToolkit, Runnable onGateway) {
         getStyleClass().add("expandable-sidebar");
         setMinWidth(0);
+        // Scale the clamped responsive target width by the normalized expansion factor [0, 1] so
+        // resizing the window mid-animation or while open always tracks the root width cleanly.
         prefWidthProperty().bind(Bindings.createDoubleBinding(
                 () -> expansion.get() * Math.clamp(layoutWidth.get() * WIDTH_FRACTION,
                         MIN_EXPANDED_WIDTH, MAX_EXPANDED_WIDTH),
@@ -42,11 +57,14 @@ public class ExpandableSidebar extends ToggleableSidebar {
                 navigationButton("Toolkit", "wrench", onToolkit),
                 navigationButton("MCP Gateway", "network", onGateway));
 
+        // Clip children to the live bounds so button labels do not visually spill out while the
+        // sidebar collapses toward 0 px.
         Rectangle clip = new Rectangle();
         clip.widthProperty().bind(widthProperty());
         clip.heightProperty().bind(heightProperty());
         setClip(clip);
 
+        // Remove the sidebar from layout participation once a collapse animation finishes.
         animation.setOnFinished(event -> {
             setManaged(expanded);
             setVisible(expanded);
@@ -67,8 +85,15 @@ public class ExpandableSidebar extends ToggleableSidebar {
         return button;
     }
 
+    /**
+     * Smoothly toggles the sidebar between expanded and collapsed states.
+     *
+     * <p>If a transition is already running, the animation captures the current expansion fraction
+     * and reverses seamlessly from that point without snapping.
+     */
     @Override
     public void toggle() {
+        // Capture live expansion before stopping so mid-flight reversals start seamlessly.
         double currentExpansion = expansion.get();
         animation.stop();
         expansion.set(currentExpansion);
