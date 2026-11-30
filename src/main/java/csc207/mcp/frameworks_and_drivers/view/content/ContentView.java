@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.content;
 
 import java.util.Objects;
 
@@ -7,11 +7,17 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** Shared outer background, rounded panel, and body layout for content pages. */
+/**
+ * Base layout container providing the shared outer background, rounded content panel, and body
+ * container used by all desktop content pages.
+ */
 public abstract class ContentView extends StackPane {
 
     private final VBox body = new VBox();
 
+    /**
+     * Initializes the shared content stylesheet, rounded panel frame, and inner body container.
+     */
     protected ContentView() {
         getStyleClass().add("content-view");
         getStylesheets().add(Objects.requireNonNull(
@@ -24,16 +30,28 @@ public abstract class ContentView extends StackPane {
 
         body.getStyleClass().add("content-body");
         body.setMinWidth(0);
+        // Default to wrapping intrinsic content height; filling pages opt in via
+        // setFillingBodyContent().
         body.setMaxHeight(USE_PREF_SIZE);
         getChildren().add(panel);
     }
 
-    /** Sets the page-specific controls while retaining the shared body layout. */
+    /**
+     * Replaces the page-specific nodes inside the shared body container while retaining its default
+     * sizing behavior.
+     *
+     * @param content the child nodes to place inside the page body
+     */
     protected final void setBodyContent(Node... content) {
         body.getChildren().setAll(content);
     }
 
-    /** Lets a page's layout fill the height inside the shared panel. */
+    /**
+     * Mounts a single root node that stretches to fill the full available height of the shared
+     * content panel.
+     *
+     * @param content the filling root node (for example, a scroll pane or layered stack pane)
+     */
     protected final void setFillingBodyContent(Node content) {
         body.setMaxHeight(Double.MAX_VALUE);
         VBox.setVgrow(content, Priority.ALWAYS);

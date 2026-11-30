@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 
 import java.util.List;
 import java.util.Objects;
@@ -11,7 +11,12 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/** Compact 3:2 MCP card displayed inside {@link McpCardsPane}. */
+/**
+ * Compact 3:2 (300 x 200 px) MCP server card displayed inside {@link McpCardsPane}.
+ *
+ * <p>Shows the server name, up to three preview tool chips, a remaining-tool count indicator, and
+ * an add/added toggle button.
+ */
 public final class McpCard extends VBox {
     private static final double CARD_WIDTH = 300;
     private static final double CARD_HEIGHT = 200;
@@ -28,6 +33,14 @@ public final class McpCard extends VBox {
     private final Button actionButton;
     private boolean added;
 
+    /**
+     * Constructs a compact MCP card with immutable server metadata.
+     *
+     * @param mcpId unique identifier of the MCP server
+     * @param name display name of the MCP server
+     * @param description server description (treated as empty if {@code null})
+     * @param toolNames tool names exposed by the server (treated as empty if {@code null})
+     */
     public McpCard(String mcpId, String name, String description, List<String> toolNames) {
         this.mcpId = Objects.requireNonNull(mcpId);
         this.name = Objects.requireNonNull(name);
@@ -98,29 +111,59 @@ public final class McpCard extends VBox {
         return footer;
     }
 
-    /** Updates the button visual between "+ Add" and "✓ Added". */
+    /**
+     * Updates the action button label and CSS {@code :added} pseudo-class between {@code "+ Add"}
+     * and {@code "✓ Added"}.
+     *
+     * @param added {@code true} if the server is in the user's toolkit
+     */
     public void setAdded(boolean added) {
         this.added = added;
         actionButton.pseudoClassStateChanged(ADDED_PSEUDO_CLASS, added);
         actionButton.setText(added ? "✓ Added" : "+ Add");
     }
 
+    /**
+     * Returns whether this card's MCP server is marked as added to the user's toolkit.
+     *
+     * @return {@code true} if added
+     */
     public boolean isAdded() {
         return added;
     }
 
+    /**
+     * Returns the unique identifier of this card's MCP server.
+     *
+     * @return the MCP server ID
+     */
     public String getMcpId() {
         return mcpId;
     }
 
+    /**
+     * Returns the display name of this card's MCP server.
+     *
+     * @return the MCP server name
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Returns the description text of this card's MCP server.
+     *
+     * @return the server description, never {@code null}
+     */
     public String getDescription() {
         return description;
     }
 
+    /**
+     * Returns an unmodifiable list of all tool names provided by this card's MCP server.
+     *
+     * @return the tool names
+     */
     public List<String> getToolNames() {
         return toolNames;
     }

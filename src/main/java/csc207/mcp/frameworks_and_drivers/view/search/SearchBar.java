@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.search;
 
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -16,9 +16,16 @@ import javafx.scene.layout.Priority;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
-/** Search input with an animated focus shadow. */
+/**
+ * Marketplace search bar control with an animated focus drop shadow and click-outside focus
+ * dismissal.
+ */
 public final class SearchBar extends HBox {
 
+    /**
+     * Constructs the search bar, attaches the focus-elevation shadow animation, and registers a
+     * scene-level click filter to dismiss focus when clicking elsewhere.
+     */
     public SearchBar() {
         TextArea input = new TextArea();
         input.setPromptText("Search MCP servers");
@@ -37,7 +44,8 @@ public final class SearchBar extends HBox {
     }
 
     private void animateSearchShadow() {
-        DropShadow shadow = new DropShadow(BlurType.GAUSSIAN, Color.rgb(35, 52, 82, 0.10), 12, 0, 0, 3);
+        DropShadow shadow = new DropShadow(
+                BlurType.GAUSSIAN, Color.rgb(35, 52, 82, 0.10), 12, 0, 0, 3);
         setEffect(shadow);
 
         Duration duration = Duration.millis(180);
@@ -47,11 +55,14 @@ public final class SearchBar extends HBox {
                         new KeyValue(shadow.radiusProperty(), shadow.getRadius()),
                         new KeyValue(shadow.offsetYProperty(), shadow.getOffsetY())),
                 new KeyFrame(duration,
-                        new KeyValue(shadow.colorProperty(), Color.rgb(35, 52, 82, 0.23), Interpolator.EASE_BOTH),
+                        new KeyValue(shadow.colorProperty(), Color.rgb(35, 52, 82, 0.23),
+                                Interpolator.EASE_BOTH),
                         new KeyValue(shadow.radiusProperty(), 26, Interpolator.EASE_BOTH),
                         new KeyValue(shadow.offsetYProperty(), 10, Interpolator.EASE_BOTH))
         );
 
+        // Play the same timeline forward on focus and in reverse on blur so rapid focus toggles
+        // transition smoothly from the current animation timestamp without jumping.
         focusWithinProperty().addListener((observable, wasFocused, focused) -> {
             Duration target = focused ? duration : Duration.ZERO;
             if (animation.getCurrentTime().equals(target)) {
@@ -70,6 +81,8 @@ public final class SearchBar extends HBox {
                 return;
             }
 
+            // Walk up from the hit-tested node; keep focus if the click landed anywhere inside
+            // this SearchBar subtree.
             Node clicked = event.getPickResult().getIntersectedNode();
             for (Node node = clicked; node != null; node = node.getParent()) {
                 if (node == this) {
@@ -80,6 +93,7 @@ public final class SearchBar extends HBox {
             scene.getRoot().requestFocus();
         };
 
+        // Re-register the scene filter whenever this control attaches to or detaches from a Scene.
         sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (oldScene != null) {
                 oldScene.removeEventFilter(MouseEvent.MOUSE_PRESSED, dismissFocus);

@@ -1,6 +1,6 @@
 # View class inheritance
 
-Each branch connects a superclass to a direct subclass. Types marked JavaFX come from the framework. All other classes are in this package.
+Each branch connects a superclass to a direct subclass. Types marked JavaFX come from the framework. All other classes live under `view` and its subpackages (`content`, `navigation`, `mcpcard`, `search`).
 
 ```text
 Application (JavaFX)
@@ -8,21 +8,26 @@ Application (JavaFX)
 
 Region (JavaFX)
 ├── HeaderBar (JavaFX)
-│   └── Header (abstract)
-│       └── PlatformHeader
+│   └── navigation.Header (abstract)
+│       └── navigation.PlatformHeader
 └── Pane (JavaFX)
     ├── HBox (JavaFX)
-    │   └── SearchBar
+    │   └── search.SearchBar
     ├── StackPane (JavaFX)
-    │   └── ContentView (abstract)
-    │       ├── AccountContent
-    │       ├── HomeContent
-    │       └── ToolkitContent
+    │   └── content.ContentView (abstract)
+    │       ├── content.AccountContent
+    │       ├── content.HomeContent
+    │       ├── content.LoginContent
+    │       ├── content.McpGatewayContent
+    │       ├── content.SignupContent
+    │       └── content.ToolkitContent
     ├── VBox (JavaFX)
-    │   ├── McpCardsPane
-    │   └── Sidebar (abstract)
-    │       ├── FixedSidebar
-    │       └── ToggleableSidebar (abstract)
-    │           └── ExpandableSidebar
-    └── OverlayLayer
+    │   ├── mcpcard.ExpandedMcpCardOverlay
+    │   ├── mcpcard.McpCard
+    │   ├── mcpcard.McpCardsPane
+    │   └── navigation.Sidebar (abstract)
+    │       ├── navigation.FixedSidebar
+    │       └── navigation.ToggleableSidebar (abstract)
+    │           └── navigation.ExpandableSidebar
+    └── search.OverlayLayer
 ```

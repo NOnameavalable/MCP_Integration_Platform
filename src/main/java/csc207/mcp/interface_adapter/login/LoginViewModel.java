@@ -3,21 +3,70 @@ package csc207.mcp.interface_adapter.login;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 
-/** JavaFX-observable login state; never stores passwords or their hashes. */
+/**
+ * JavaFX-observable presentation state for login attempts.
+ *
+ * <p>Never stores raw passwords or password hashes.
+ */
 public final class LoginViewModel {
     private final ReadOnlyObjectWrapper<Result> state = new ReadOnlyObjectWrapper<>(
             this, "state", new Result(false, "", "", ""));
 
-    /** The view can observe/bind this property but cannot replace the state. */
+    /**
+     * Returns the read-only property exposing login result snapshots.
+     *
+     * <p>Views may observe or bind to this property without being able to overwrite it.
+     *
+     * @return the read-only login result property
+     */
     public ReadOnlyObjectProperty<Result> stateProperty() {
         return state.getReadOnlyProperty();
     }
 
-    public Result getState() { return state.get(); }
-    public boolean isSuccessful() { return getState().isSuccessful(); }
-    public String getUserId() { return getState().getUserId(); }
-    public String getUsername() { return getState().getUsername(); }
-    public String getErrorMessage() { return getState().getErrorMessage(); }
+    /**
+     * Returns the latest login result snapshot.
+     *
+     * @return the current {@link Result}
+     */
+    public Result getState() {
+        return state.get();
+    }
+
+    /**
+     * Returns whether the most recent login attempt succeeded.
+     *
+     * @return {@code true} if login succeeded
+     */
+    public boolean isSuccessful() {
+        return getState().isSuccessful();
+    }
+
+    /**
+     * Returns the authenticated user's identifier.
+     *
+     * @return the user ID, or an empty string if not logged in
+     */
+    public String getUserId() {
+        return getState().getUserId();
+    }
+
+    /**
+     * Returns the authenticated user's username.
+     *
+     * @return the username, or an empty string if not logged in
+     */
+    public String getUsername() {
+        return getState().getUsername();
+    }
+
+    /**
+     * Returns the error message from the most recent failed login attempt.
+     *
+     * @return the error message, or an empty string on success
+     */
+    public String getErrorMessage() {
+        return getState().getErrorMessage();
+    }
 
     // Presenter calls these on the JavaFX application thread in the running UI.
     void showSuccess(String userId, String username) {
@@ -28,7 +77,9 @@ public final class LoginViewModel {
         state.set(new Result(false, "", "", errorMessage));
     }
 
-    /** One immutable snapshot makes each login result observable as a single update. */
+    /**
+     * Immutable snapshot of a single login attempt so observers receive one atomic update.
+     */
     public static final class Result {
         private final boolean successful;
         private final String userId;
@@ -42,9 +93,40 @@ public final class LoginViewModel {
             this.errorMessage = errorMessage;
         }
 
-        public boolean isSuccessful() { return successful; }
-        public String getUserId() { return userId; }
-        public String getUsername() { return username; }
-        public String getErrorMessage() { return errorMessage; }
+        /**
+         * Returns whether this login attempt succeeded.
+         *
+         * @return {@code true} on success
+         */
+        public boolean isSuccessful() {
+            return successful;
+        }
+
+        /**
+         * Returns the authenticated user's identifier.
+         *
+         * @return the user ID, or an empty string on failure
+         */
+        public String getUserId() {
+            return userId;
+        }
+
+        /**
+         * Returns the authenticated user's username.
+         *
+         * @return the username, or an empty string on failure
+         */
+        public String getUsername() {
+            return username;
+        }
+
+        /**
+         * Returns the error message for a failed login attempt.
+         *
+         * @return the error message, or an empty string on success
+         */
+        public String getErrorMessage() {
+            return errorMessage;
+        }
     }
 }

@@ -1,6 +1,20 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
+import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.SignupFactory;
+import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
+import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
+import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
+import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
+import csc207.mcp.frameworks_and_drivers.view.content.McpGatewayContent;
+import csc207.mcp.frameworks_and_drivers.view.content.SignupContent;
+import csc207.mcp.frameworks_and_drivers.view.content.ToolkitContent;
+import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
+import csc207.mcp.frameworks_and_drivers.view.navigation.FixedSidebar;
+import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
+import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
+import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
+import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
@@ -19,26 +33,39 @@ import javafx.scene.layout.HBox;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
-/** Composes the desktop pages and their application dependencies. */
+/**
+ * JavaFX application entry point that composes the desktop pages, navigation chrome, shared state,
+ * and background workers.
+ */
 public class Main extends Application {
+    // ===== 1. Shared State & Infrastructure =====
     private final Session session = new Session();
     private final ExecutorService signupWorker = Executors.newSingleThreadExecutor(action -> {
         Thread worker = new Thread(action, "signup-worker");
         worker.setDaemon(true);
         return worker;
     });
+    private final ExecutorService loadMcpsWorker = Executors.newSingleThreadExecutor(action -> {
+        Thread worker = new Thread(action, "load-mcps-worker");
+        worker.setDaemon(true);
+        return worker;
+    });
     private final MarketViewModel marketViewModel = new MarketViewModel();
 
+    /**
+     * Initializes bundled fonts, wires all content pages and use-case factories, configures the
+     * application shell, and displays the primary window.
+     *
+     * @param stage the primary JavaFX stage provided by the runtime
+     * @throws IOException if required bundled resources such as fonts cannot be loaded
+     */
     @Override
     public void start(Stage stage) throws IOException {
-        try (InputStream font = Main.class.getResourceAsStream("/fonts/audiowide/Audiowide-Regular.ttf")) {
-            if (font == null || Font.loadFont(font, -1) == null) {
-                throw new IOException("Could not load the bundled Audiowide font");
-            }
-        }
-
+        loadFonts();
         BorderPane root = new BorderPane();
-        Header header = new PlatformHeader();
+
+        // ===== 2. Pages & Use Case Wiring =====
+        // -- Auth (Login & Signup) --
         ContentView login = new LoginContent();
         SignupViewModel signupModel = new SignupViewModel();
         var signupController = SignupFactory.create(signupModel, () -> {
@@ -52,21 +79,44 @@ public class Main extends Application {
         });
         ContentView signup = new SignupContent(signupController, signupModel,
                 () -> root.setCenter(login), signupWorker);
+
+        // -- Home & Marketplace --
+        var loadMcpsController = LoadMcpsFactory.create(marketViewModel);
+        HomeContent home = new HomeContent(marketViewModel, () -> root.setCenter(login),
+                () -> root.setCenter(signup));
+
+        // -- Account & API Keys --
         ContentView account = new AccountContent();
+
+        // -- Toolkit (Mcpkit) --
         ContentView toolkit = new ToolkitContent();
+
+        // -- MCP Gateway --
         ContentView gateway = new McpGatewayContent();
-        HomeContent home = new HomeContent(() -> root.setCenter(login), () -> root.setCenter(signup));
+
+        // ===== 3. Cross-Page State & Startup =====
+        session.addAuthStateListener(home);
+        home.onAuthStateChanged(session.isLoggedIn());
+        // Fetch the initial marketplace catalog off the JavaFX thread so startup stays responsive.
+        loadMcpsWorker.execute(loadMcpsController::execute);
+
+        // ===== 4. App Shell, Theme & Window =====
+        // -- Header & Sidebars --
+        Header header = new PlatformHeader();
         ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
-                () -> root.setCenter(account), () -> root.setCenter(toolkit), () -> root.setCenter(gateway));
+                () -> root.setCenter(account), () -> root.setCenter(toolkit),
+                () -> root.setCenter(gateway));
         Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
+        // -- Root Layout --
         root.getStyleClass().add("root-pane");
         root.setTop(header);
         root.setLeft(new HBox(fixed, expandable));
+        root.setCenter(home);
 
-        session.addAuthStateListener(home);
-        home.onAuthStateChanged(session.isLoggedIn());
-
+        // -- Sidebar Visibility CSS State --
+        // Broadcast sidebar visibility as a custom CSS pseudo-class so every page can adjust its
+        // outer padding/corner styling consistently regardless of which page is currently mounted.
         PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
         List<ContentView> pages = List.of(home, login, signup, account, toolkit, gateway);
         for (ContentView page : pages) {
@@ -78,8 +128,7 @@ public class Main extends Application {
             }
         });
 
-        root.setCenter(home);
-
+        // -- Scene & Stage --
         Scene scene = new Scene(root, 1000, 700);
         scene.getStylesheets().add(stylesheet("background.css"));
 
@@ -88,13 +137,29 @@ public class Main extends Application {
         stage.show();
     }
 
+    // ===== 5. Lifecycle & Helpers =====
+
+    /**
+     * Shuts down background worker executors when the JavaFX application exits.
+     */
     @Override
     public void stop() {
         signupWorker.shutdownNow();
+        loadMcpsWorker.shutdownNow();
+    }
+
+    private static void loadFonts() throws IOException {
+        try (InputStream font = Main.class.getResourceAsStream(
+                "/fonts/audiowide/Audiowide-Regular.ttf")) {
+            if (font == null || Font.loadFont(font, -1) == null) {
+                throw new IOException("Could not load the bundled Audiowide font");
+            }
+        }
     }
 
     private static String stylesheet(String name) {
         String path = "/styles/" + name;
-        return Objects.requireNonNull(Main.class.getResource(path), "Missing " + path).toExternalForm();
+        return Objects.requireNonNull(Main.class.getResource(path), "Missing " + path)
+                .toExternalForm();
     }
 }

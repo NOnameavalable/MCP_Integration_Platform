@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 
 import java.util.List;
 import java.util.Objects;
@@ -12,7 +12,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-/** Expanded MCP detail card shown as an overlay preview (max 540 x 500). */
+/**
+ * Expanded MCP detail card displayed as a bounded overlay preview (up to 540 x 500 px) showing the
+ * server description, full tool list, and toolkit membership action button.
+ */
 public final class ExpandedMcpCardOverlay extends VBox {
     private static final double MAX_CARD_WIDTH = 540;
     private static final double MAX_CARD_HEIGHT = 500;
@@ -30,6 +33,9 @@ public final class ExpandedMcpCardOverlay extends VBox {
     private final Button actionButton;
     private boolean added;
 
+    /**
+     * Builds the expanded overlay card structure with header, scrollable detail body, and footer.
+     */
     public ExpandedMcpCardOverlay() {
         getStylesheets().addAll(
                 Objects.requireNonNull(
@@ -96,8 +102,17 @@ public final class ExpandedMcpCardOverlay extends VBox {
         getChildren().addAll(header, scrollPane, footer);
     }
 
-    /** Populates basic card data into the overlay without triggering any animations. */
-    public void setCardData(String mcpId, String name, String description, List<String> toolNames, boolean added) {
+    /**
+     * Populates MCP server details into the overlay without triggering any animations.
+     *
+     * @param mcpId unique identifier of the MCP server
+     * @param name display name of the MCP server
+     * @param description server description text (treated as empty if {@code null})
+     * @param toolNames list of tool names exposed by the server (treated as empty if {@code null})
+     * @param added whether the server is currently in the user's toolkit
+     */
+    public void setCardData(String mcpId, String name, String description, List<String> toolNames,
+            boolean added) {
         this.mcpId = Objects.requireNonNull(mcpId);
         titleLabel.setText(Objects.requireNonNull(name));
         descriptionLabel.setText(description == null ? "" : description);
@@ -121,17 +136,32 @@ public final class ExpandedMcpCardOverlay extends VBox {
         setAdded(added);
     }
 
-    /** Updates the button visual between "+ Add" and "✓ Added". */
+    /**
+     * Updates the action button label and CSS {@code :added} pseudo-class between {@code "+ Add"}
+     * and {@code "✓ Added"}.
+     *
+     * @param added {@code true} if the server is in the user's toolkit
+     */
     public void setAdded(boolean added) {
         this.added = added;
         actionButton.pseudoClassStateChanged(ADDED_PSEUDO_CLASS, added);
         actionButton.setText(added ? "✓ Added" : "+ Add");
     }
 
+    /**
+     * Returns whether the currently displayed MCP server is marked as added to the toolkit.
+     *
+     * @return {@code true} if added, {@code false} otherwise
+     */
     public boolean isAdded() {
         return added;
     }
 
+    /**
+     * Returns the identifier of the MCP server currently populated in this overlay.
+     *
+     * @return the MCP server ID, or an empty string before data is populated
+     */
     public String getMcpId() {
         return mcpId;
     }

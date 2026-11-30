@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.navigation;
 
 import javafx.scene.control.Button;
 import javafx.scene.control.Tooltip;
@@ -7,10 +7,20 @@ import javafx.scene.image.ImageView;
 
 import java.util.Objects;
 
+/**
+ * Permanent narrow (50 px) icon rail housing the Home navigation button and the toggle button for
+ * the adjacent {@link ExpandableSidebar}.
+ */
 public class FixedSidebar extends Sidebar {
 
     private static final double WIDTH = 50;
 
+    /**
+     * Constructs the fixed icon rail with Home and sidebar-toggle actions.
+     *
+     * @param onToggle callback invoked to expand or collapse the adjacent sidebar
+     * @param onHome callback invoked to navigate back to the Home view
+     */
     public FixedSidebar(Runnable onToggle, Runnable onHome) {
         getStyleClass().add("fixed-sidebar");
         var homeIconUrl = Objects.requireNonNull(FixedSidebar.class.getResource("/icons/lucide/house.png"));

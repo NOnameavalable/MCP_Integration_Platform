@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.search;
 
 import javafx.animation.Interpolator;
 import javafx.beans.binding.Bindings;
@@ -11,7 +11,10 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 
-/** Positions search and account controls within the home view. */
+/**
+ * Transparent top overlay in the Home view that positions the {@link SearchBar} and signed-out
+ * authentication buttons, smoothly collapsing the search bar as the card list scrolls.
+ */
 public final class OverlayLayer extends Pane {
 
     private static final double SEARCH_WIDTH_FRACTION = 0.85;
@@ -32,16 +35,29 @@ public final class OverlayLayer extends Pane {
     private final HBox authControls = new HBox(4);
     private final DoubleBinding expandedHeight;
 
+    /**
+     * Constructs the Home overlay layer and binds responsive search-bar and auth-button sizing.
+     *
+     * @param contentWidth observable width of the enclosing content view
+     * @param contentHeight observable height of the enclosing content view
+     * @param availableHeight observable height of the layered body area used to derive the initial
+     *     expanded overlay height
+     * @param onLogin callback invoked when the Log in button is clicked
+     * @param onSignup callback invoked when the Sign up button is clicked
+     */
     public OverlayLayer(ReadOnlyDoubleProperty contentWidth, ReadOnlyDoubleProperty contentHeight,
-                        ObservableDoubleValue availableHeight, Runnable onLogin, Runnable onSignup) {
+                        ObservableDoubleValue availableHeight, Runnable onLogin,
+                        Runnable onSignup) {
         searchBar.maxWidthProperty().bind(contentWidth.multiply(SEARCH_WIDTH_FRACTION));
         DoubleBinding searchHeight = Bindings.createDoubleBinding(
-                () -> Math.clamp(contentHeight.get() * SEARCH_HEIGHT_FRACTION, MIN_SEARCH_HEIGHT, MAX_SEARCH_HEIGHT),
+                () -> Math.clamp(contentHeight.get() * SEARCH_HEIGHT_FRACTION,
+                        MIN_SEARCH_HEIGHT, MAX_SEARCH_HEIGHT),
                 contentHeight);
         searchBar.prefHeightProperty().bind(searchHeight);
         searchBar.setMaxHeight(USE_PREF_SIZE);
 
-        // Extend from the panel top to the bottom edge of the previously centered search bar.
+        // Position the expanded overlay's bottom edge roughly one-third down the viewport so the
+        // search bar rests visually balanced above the card grid before scrolling starts.
         expandedHeight = Bindings.createDoubleBinding(() -> {
             double height = availableHeight.get();
             return Math.min(height, (height + searchHeight.get()) / 3);
@@ -49,6 +65,7 @@ public final class OverlayLayer extends Pane {
         prefHeightProperty().bind(expandedHeight);
         setMinHeight(USE_PREF_SIZE);
         setMaxHeight(USE_PREF_SIZE);
+        // Allow mouse/scroll events in empty regions of the overlay to pass through to the cards.
         setPickOnBounds(false);
 
         DoubleBinding authButtonHeight = Bindings.createDoubleBinding(
@@ -70,11 +87,22 @@ public final class OverlayLayer extends Pane {
         getChildren().addAll(searchBar, authControls);
     }
 
-    ObservableDoubleValue expandedHeight() {
+    /**
+     * Returns the observable height of this overlay when fully expanded (at scroll offset 0).
+     *
+     * @return the expanded overlay height in pixels
+     */
+    public ObservableDoubleValue expandedHeight() {
         return expandedHeight;
     }
 
-    void bindScrollOffset(ObservableDoubleValue scrollOffset) {
+    /**
+     * Binds this overlay's height to shrink 1:1 with the given vertical scroll offset until it
+     * reaches {@code COLLAPSED_HEIGHT}.
+     *
+     * @param scrollOffset observable vertical scroll offset in pixels
+     */
+    public void bindScrollOffset(ObservableDoubleValue scrollOffset) {
         prefHeightProperty().bind(Bindings.createDoubleBinding(() -> {
             double initialHeight = expandedHeight.get();
             double minimumHeight = Math.min(initialHeight, COLLAPSED_HEIGHT);
@@ -82,7 +110,13 @@ public final class OverlayLayer extends Pane {
         }, expandedHeight, scrollOffset));
     }
 
-    void applyAuthState(boolean loggedIn) {
+    /**
+     * Shows or hides the Log in / Sign up controls based on authentication state and triggers a
+     * re-layout.
+     *
+     * @param loggedIn {@code true} to hide auth buttons and keep the search bar centered
+     */
+    public void applyAuthState(boolean loggedIn) {
         if (loggedIn) {
             showSignedInLayout();
         } else {
@@ -101,10 +135,15 @@ public final class OverlayLayer extends Pane {
         authControls.setManaged(true);
     }
 
+    /**
+     * Positions the auth buttons (when signed out) and lays out the search bar according to the
+     * current collapse height.
+     */
     @Override
     protected void layoutChildren() {
         if (authControls.isManaged()) {
-            layoutInArea(authControls, 0, CONTENT_TOP, getWidth(), getHeight(), -1, HPos.RIGHT, VPos.TOP);
+            layoutInArea(authControls, 0, CONTENT_TOP, getWidth(), getHeight(), -1,
+                    HPos.RIGHT, VPos.TOP);
             layoutSignedOutSearchBar();
         } else {
             layoutExpandedSearchBar();
@@ -115,13 +154,28 @@ public final class OverlayLayer extends Pane {
         layoutInArea(searchBar, 0, 0, getWidth(), getHeight(), -1, HPos.CENTER, VPos.BOTTOM);
     }
 
+    /**
+     * Runs the two-phase scroll-driven layout for the search bar when signed-out auth buttons
+     * occupy the top-right corner.
+     *
+     * <ol>
+     *   <li><b>Approach phase</b> ({@code progress <= enterRowAt}): while the search bar is still
+     *       below the auth buttons, it rides upward with the overlay bottom while shifting left and
+     *       narrowing enough to clear the auth buttons horizontally before reaching their row.</li>
+     *   <li><b>Row-entry phase</b> ({@code progress > enterRowAt}): once horizontally clear, it
+     *       slides upward into the same top row as the auth buttons, shrinks in height to match the
+     *       buttons, and finishes narrowing to leave {@code SEARCH_BUTTON_GAP} spacing.</li>
+     * </ol>
+     */
     private void layoutSignedOutSearchBar() {
         double searchHeight = searchBar.getPrefHeight();
         double buttonTop = authControls.getLayoutY();
         double buttonHeight = authControls.getHeight();
         double buttonBottom = buttonTop + buttonHeight;
 
-        double startHeight = Math.min(expandedHeight.get(), buttonBottom + searchHeight + SEARCH_RESIZE_LEAD);
+        // Begin the morph SEARCH_RESIZE_LEAD px before the search bar would touch buttonBottom.
+        double startHeight = Math.min(expandedHeight.get(),
+                buttonBottom + searchHeight + SEARCH_RESIZE_LEAD);
         double endHeight = Math.min(expandedHeight.get(), COLLAPSED_HEIGHT);
         double resizeDistance = startHeight - endHeight;
         if (resizeDistance <= 0 || getHeight() >= startHeight) {
@@ -129,18 +183,25 @@ public final class OverlayLayer extends Pane {
             return;
         }
 
+        // Overall collapse progress in [0, 1] and the split point where the search bar reaches
+        // buttonBottom and enters the top button row.
         double progress = Math.clamp((startHeight - getHeight()) / resizeDistance, 0, 1);
-        double enterRowAt = Math.clamp((startHeight - buttonBottom - searchHeight) / resizeDistance, 0.2, 0.8);
+        double enterRowAt = Math.clamp(
+                (startHeight - buttonBottom - searchHeight) / resizeDistance, 0.2, 0.8);
         double approachProgress = Math.min(1, progress / enterRowAt);
         double rowProgress = Math.max(0, (progress - enterRowAt) / (1 - enterRowAt));
 
         Interpolator easing = Interpolator.EASE_BOTH;
         double expandedWidth = Math.min(getWidth(), searchBar.maxWidth(-1));
-        double widthBesideButtons = Math.max(0, authControls.getLayoutX() - COLLAPSED_SEARCH_LEFT_INSET);
+        double widthBesideButtons = Math.max(0,
+                authControls.getLayoutX() - COLLAPSED_SEARCH_LEFT_INSET);
         double collapsedWidth = Math.min(expandedWidth * COLLAPSED_SEARCH_WIDTH_FRACTION,
                 Math.max(0, widthBesideButtons - SEARCH_BUTTON_GAP));
-        // Leave room to keep narrowing after the search bar clears the buttons.
-        double widthAtRowEntry = Math.min(easing.interpolate(expandedWidth, collapsedWidth, enterRowAt),
+
+        // Cap the intermediate width at row entry so the search bar is already clear of the auth
+        // buttons (with half a gap margin) while still leaving room to finish narrowing smoothly.
+        double widthAtRowEntry = Math.min(
+                easing.interpolate(expandedWidth, collapsedWidth, enterRowAt),
                 widthBesideButtons - Math.min(SEARCH_BUTTON_GAP, widthBesideButtons) / 2);
         double width = progress <= enterRowAt
                 ? easing.interpolate(expandedWidth, widthAtRowEntry, approachProgress)
@@ -148,7 +209,8 @@ public final class OverlayLayer extends Pane {
         double x = easing.interpolate((getWidth() - expandedWidth) / 2,
                 COLLAPSED_SEARCH_LEFT_INSET, approachProgress);
         double height = easing.interpolate(searchHeight, buttonHeight, rowProgress);
-        double yAtRowEntry = Math.max(buttonBottom, startHeight - resizeDistance * enterRowAt - searchHeight);
+        double yAtRowEntry = Math.max(buttonBottom,
+                startHeight - resizeDistance * enterRowAt - searchHeight);
         double y = progress <= enterRowAt
                 ? Math.max(buttonBottom, getHeight() - searchHeight)
                 : easing.interpolate(yAtRowEntry, CONTENT_TOP, rowProgress);

@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.interface_adapter.signup.SignupController;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
@@ -17,7 +17,10 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-/** Registration form using the shared content panel and observable signup results. */
+/**
+ * Registration form view using the shared {@link ContentView} panel and observing
+ * {@link SignupViewModel} results asynchronously.
+ */
 public final class SignupContent extends ContentView {
   private final TextField username = new TextField();
   private final TextField email = new TextField();
@@ -29,7 +32,14 @@ public final class SignupContent extends ContentView {
   private final SignupController controller;
   private final Executor executor;
 
-  /** The application supplies the use case, its model, navigation and worker executor. */
+  /**
+   * Constructs the signup form and wires input controls, async submission, and result handling.
+   *
+   * @param controller controller executing the signup use case
+   * @param viewModel observable view model receiving signup outcomes
+   * @param showLogin callback that navigates back to the login page
+   * @param executor background executor used to run signup requests off the JavaFX thread
+   */
   public SignupContent(SignupController controller, SignupViewModel viewModel,
       Runnable showLogin, Executor executor) {
     this.controller = Objects.requireNonNull(controller);
@@ -134,9 +144,11 @@ public final class SignupContent extends ContentView {
   }
 
   private void submit() {
+    // Guard against duplicate submissions while a registration request is already in flight.
     if (busy.get()) {
       return;
     }
+    // Snapshot field values on the FX thread before dispatching to the worker thread.
     String submittedUsername = username.getText();
     String submittedEmail = email.getText();
     String submittedPassword = password.getText();
@@ -150,6 +162,8 @@ public final class SignupContent extends ContentView {
         return null;
       }
     };
+    // Recover UI state if the background task throws an unexpected runtime exception (normal
+    // validation/domain failures are reported through viewModel instead).
     task.setOnFailed(event -> {
       busy.set(false);
       clearPasswords();
@@ -158,6 +172,7 @@ public final class SignupContent extends ContentView {
     try {
       executor.execute(task);
     } catch (RuntimeException failure) {
+      // Also recover if the executor itself rejects the task (e.g., during shutdown).
       busy.set(false);
       clearPasswords();
       message.setText("Registration is temporarily unavailable. Please try again.");
