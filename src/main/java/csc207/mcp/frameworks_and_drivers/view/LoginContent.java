@@ -47,15 +47,8 @@ public final class LoginContent extends ContentView {
     private LoginController controller;
     private boolean submitting;
 
-    /** Builds the form for the existing application's no-argument page creation. */
+    /** Builds the login form. */
     public LoginContent() {
-        this(() -> { });
-        signupLink.setDisable(true);
-    }
-
-    /** Enables signup navigation independently of the login service. */
-    public LoginContent(Runnable onSignup) {
-        Objects.requireNonNull(onSignup);
         getStyleClass().add("login-content");
 
         Label title = new Label("Welcome back.");
@@ -96,11 +89,7 @@ public final class LoginContent extends ContentView {
                 -fx-font-size: 13px; -fx-text-fill: #333943;
                 -fx-padding: 2 0; -fx-underline: true;
                 """);
-        signupLink.setOnAction(event -> {
-            passwordInput.clear();
-            errorLabel.setText("");
-            onSignup.run();
-        });
+        signupLink.setDisable(true);
         HBox signup = new HBox(6, signupPrompt, signupLink);
         signup.setAlignment(Pos.CENTER);
 
@@ -137,6 +126,12 @@ public final class LoginContent extends ContentView {
         });
     }
 
+    /** Enables signup navigation independently of the login service. */
+    public LoginContent(Runnable onSignup) {
+        this();
+        setOnSignup(onSignup);
+    }
+
     /** Supplies the existing login chain and the application's signup navigation. */
     public LoginContent(LoginController controller, LoginViewModel viewModel, Runnable onSignup) {
         this(onSignup);
@@ -147,6 +142,17 @@ public final class LoginContent extends ContentView {
                 passwordInput.clear();
             }
         });
+    }
+
+    /** Binds the signup link after the destination page is available. */
+    void setOnSignup(Runnable onSignup) {
+        Objects.requireNonNull(onSignup);
+        signupLink.setOnAction(event -> {
+            passwordInput.clear();
+            errorLabel.setText("");
+            onSignup.run();
+        });
+        signupLink.setDisable(submitting);
     }
 
     private static VBox fieldGroup(String text, TextField input) {

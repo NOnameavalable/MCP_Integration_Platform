@@ -8,6 +8,7 @@ import csc207.mcp.interface_adapter.add_to_toolkit.AddToToolkitPresenter;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.login.LoginOutputData;
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -36,7 +37,9 @@ public final class AddToToolkitTest {
         check(original.getMcpkit().mcpkitGetter().size() == 1, "loaded user remains unchanged");
         check(result.output.getUserId().equals("u1") && result.output.getServerId().equals("m1")
                 && result.output.getServerName().equals("Selected"), "output identifies saved addition");
-        check(result.output.getMcpkitList().equals(List.of(existing, dao.server)),
+        List<McpData> expected = List.of(new McpData("existing", "Existing", "", List.of()),
+                new McpData("m1", "Selected", "", List.of()));
+        check(result.output.getMcpkitList().equals(expected),
                 "output carries both existing entries and the saved addition");
 
         // A database lookup may return a different object for the same MCP ID.
@@ -84,7 +87,8 @@ public final class AddToToolkitTest {
         Session session = new Session();
         session.login(new LoginOutputData("u1", "user", "user@example.com"));
         McpkitViewModel model = new McpkitViewModel();
-        model.setState(new McpkitState("", false, List.of(existing)));
+        McpData existingData = new McpData("existing", "Existing", "", List.of());
+        model.setState(new McpkitState("", false, List.of(existingData)));
         AtomicInteger notifications = new AtomicInteger();
         model.stateProperty().addListener((observable, previous, current) -> notifications.incrementAndGet());
         List<Runnable> queue = new ArrayList<>();
@@ -93,11 +97,12 @@ public final class AddToToolkitTest {
         AddToToolkitController controller = new AddToToolkitController(interactor, session);
         controller.execute("m1");
         check(dao.saves == 1 && queue.size() == 1 && !model.getState().getStatus()
-                && notifications.get() == 0 && model.getState().getMcpkitList().equals(List.of(existing)),
+                && notifications.get() == 0 && model.getState().getMcpkitList().equals(List.of(existingData)),
                 "server ID, session, persistence, and UI dispatch are connected");
         queue.remove(0).run();
         McpkitState success = model.getState();
-        check(success.getStatus() && success.getMcpkitList().equals(List.of(existing, dao.server))
+        McpData selectedData = new McpData("m1", "Selected", "", List.of());
+        check(success.getStatus() && success.getMcpkitList().equals(List.of(existingData, selectedData))
                 && !success.getMessage().isBlank(), "presenter publishes complete updated toolkit");
         check(notifications.get() == 1, "successful addition notifies toolkit observers once");
 
@@ -122,7 +127,7 @@ public final class AddToToolkitTest {
 
         // A failure dispatched later should preserve the state present when it is displayed.
         presenter.prepareFailView("Unable to add.");
-        McpServer refreshed = new McpServer("Refreshed", "", "refreshed");
+        McpData refreshed = new McpData("refreshed", "Refreshed", "", List.of());
         model.setState(new McpkitState("Loaded", true, List.of(refreshed)));
         queue.remove(0).run();
         check(!model.getState().getStatus() && model.getState().getMcpkitList().equals(List.of(refreshed)),

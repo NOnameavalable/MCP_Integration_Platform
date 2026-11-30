@@ -3,6 +3,7 @@ package csc207.mcp.use_case.add_to_toolkit;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Mcpkit;
 import csc207.mcp.entity.User;
+import csc207.mcp.use_case.mcp_data.McpDataMapper;
 import java.util.Objects;
 
 /** Loads the selected MCP and user, updates their toolkit, and saves the result. */
@@ -64,6 +65,7 @@ public final class AddToToolkitInteractor implements AddToToolkitInputBoundary {
         }
 
         presenter.prepareSuccessView(new AddToToolkitOutputData(
-                user.getUserId(), server.getMcpId(), server.getMcpName(), updatedKit.mcpkitGetter()));
+                user.getUserId(), server.getMcpId(), server.getMcpName(),
+                McpDataMapper.fromAll(updatedKit.mcpkitGetter())));
     }
 }

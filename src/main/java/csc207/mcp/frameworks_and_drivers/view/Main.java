@@ -39,10 +39,11 @@ public class Main extends Application {
 
         BorderPane root = new BorderPane();
         Header header = new PlatformHeader();
-        ContentView login = new LoginContent();
+        LoginContent login = new LoginContent();
+        Runnable showLogin = () -> root.setCenter(login);
         SignupViewModel signupModel = new SignupViewModel();
         var signupController = SignupFactory.create(signupModel, () -> {
-            root.setCenter(login);
+            showLogin.run();
             Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
             confirmation.initOwner(stage);
             confirmation.setTitle("Account created");
@@ -50,12 +51,13 @@ public class Main extends Application {
             confirmation.setContentText("You can now log in with your username or email.");
             confirmation.show();
         });
-        ContentView signup = new SignupContent(signupController, signupModel,
-                () -> root.setCenter(login), signupWorker);
+        ContentView signup = new SignupContent(signupController, signupModel, showLogin, signupWorker);
+        Runnable showSignup = () -> root.setCenter(signup);
+        login.setOnSignup(showSignup);
         ContentView account = new AccountContent();
         ContentView toolkit = new ToolkitContent();
         ContentView gateway = new McpGatewayContent();
-        HomeContent home = new HomeContent(() -> root.setCenter(login), () -> root.setCenter(signup));
+        HomeContent home = new HomeContent(showLogin, showSignup);
         ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
                 () -> root.setCenter(account), () -> root.setCenter(toolkit), () -> root.setCenter(gateway));
         Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
