@@ -1,12 +1,9 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
 import csc207.mcp.app.SignupFactory;
-import csc207.mcp.entity.User;
-import csc207.mcp.frameworks_and_drivers.data_access_object.HttpDbClient;
-import csc207.mcp.frameworks_and_drivers.data_access_object.HttpUserDataAccessObject;
+import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
-import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -30,6 +27,7 @@ public class Main extends Application {
         worker.setDaemon(true);
         return worker;
     });
+    private final MarketViewModel marketViewModel = new MarketViewModel();
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -43,7 +41,7 @@ public class Main extends Application {
         Header header = new PlatformHeader();
         ContentView login = new LoginContent();
         SignupViewModel signupModel = new SignupViewModel();
-        var signupController = SignupFactory.create(signupDataAccess(), signupModel, () -> {
+        var signupController = SignupFactory.create(signupModel, () -> {
             root.setCenter(login);
             Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
             confirmation.initOwner(stage);
@@ -93,42 +91,6 @@ public class Main extends Application {
     @Override
     public void stop() {
         signupWorker.shutdownNow();
-    }
-
-    /** Lazily connects registration to the configured remote database API. */
-    private SignupDataAccessInterface signupDataAccess() {
-        return new SignupDataAccessInterface() {
-            private HttpUserDataAccessObject delegate;
-
-            private HttpUserDataAccessObject dao() {
-                if (delegate == null) {
-                    String baseUrl = System.getProperty("mcp.gateway.url",
-                            System.getenv("MCP_GATEWAY_URL"));
-                    String secret = System.getProperty("mcp.internal.secret",
-                            System.getenv("MCP_INTERNAL_SECRET"));
-                    if (baseUrl == null || baseUrl.isBlank() || secret == null || secret.isBlank()) {
-                        throw new IllegalStateException("Remote registration is not configured");
-                    }
-                    delegate = new HttpUserDataAccessObject(new HttpDbClient(baseUrl, secret));
-                }
-                return delegate;
-            }
-
-            @Override
-            public boolean existsByUsername(String username) {
-                return dao().existsByUsername(username);
-            }
-
-            @Override
-            public boolean existsByEmail(String email) {
-                return dao().existsByEmail(email);
-            }
-
-            @Override
-            public void save(User user) {
-                dao().save(user);
-            }
-        };
     }
 
     private static String stylesheet(String name) {
