@@ -88,22 +88,20 @@ public final class AddToToolkitTest {
         AtomicInteger notifications = new AtomicInteger();
         model.stateProperty().addListener((observable, previous, current) -> notifications.incrementAndGet());
         List<Runnable> queue = new ArrayList<>();
-        Object frontendSelection = new Object();
         AddToToolkitPresenter presenter = new AddToToolkitPresenter(model, queue::add);
         AddToToolkitInteractor interactor = new AddToToolkitInteractor(dao, presenter);
-        AddToToolkitController controller = new AddToToolkitController(interactor, session,
-                input -> input == frontendSelection ? "m1" : null);
-        controller.execute(frontendSelection);
+        AddToToolkitController controller = new AddToToolkitController(interactor, session);
+        controller.execute("m1");
         check(dao.saves == 1 && queue.size() == 1 && !model.getState().getStatus()
                 && notifications.get() == 0 && model.getState().getMcpkitList().equals(List.of(existing)),
-                "Object mapping, session, persistence, and UI dispatch are connected");
+                "server ID, session, persistence, and UI dispatch are connected");
         queue.remove(0).run();
         McpkitState success = model.getState();
         check(success.getStatus() && success.getMcpkitList().equals(List.of(existing, dao.server))
                 && !success.getMessage().isBlank(), "presenter publishes complete updated toolkit");
         check(notifications.get() == 1, "successful addition notifies toolkit observers once");
 
-        controller.execute(frontendSelection);
+        controller.execute("m1");
         queue.remove(0).run();
         check(!model.getState().getStatus() && model.getState().getMcpkitList().equals(success.getMcpkitList())
                 && !model.getState().getMessage().isBlank(), "failure preserves current toolkit and updates message");
@@ -111,11 +109,11 @@ public final class AddToToolkitTest {
         check(success.getStatus(), "previous result remains unchanged");
         controller.execute(null);
         queue.remove(0).run();
-        check(!model.getState().getStatus() && dao.saves == 1, "empty Object input rejected");
+        check(!model.getState().getStatus() && dao.saves == 1, "null server ID rejected");
 
         session.logout();
         int previousLookups = dao.lookups;
-        controller.execute(frontendSelection);
+        controller.execute("m1");
         queue.remove(0).run();
         check(!model.getState().getStatus() && dao.lookups == previousLookups,
                 "controller uses current session on each call");
