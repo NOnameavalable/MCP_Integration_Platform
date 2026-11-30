@@ -1,6 +1,6 @@
 package csc207.mcp.interface_adapter;
 
-import csc207.mcp.entity.Mcp;
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -23,7 +23,7 @@ public final class MarketViewModel {
         return getState().isLoaded();
     }
 
-    public List<Mcp> getMcps() {
+    public List<McpData> getMcps() {
         return getState().getMcps();
     }
 
@@ -32,7 +32,7 @@ public final class MarketViewModel {
     }
 
     /** Updates the catalog after a successful load; call on the JavaFX application thread. */
-    public void showSuccess(List<Mcp> mcps) {
+    public void showSuccess(List<McpData> mcps) {
         state.set(new State(true, mcps, ""));
     }
 
@@ -44,10 +44,10 @@ public final class MarketViewModel {
     /** An immutable snapshot; each completed load emits one complete update. */
     public static final class State {
         private final boolean loaded;
-        private final List<Mcp> mcps;
+        private final List<McpData> mcps;
         private final String errorMessage;
 
-        private State(boolean loaded, List<Mcp> mcps, String errorMessage) {
+        private State(boolean loaded, List<McpData> mcps, String errorMessage) {
             this.loaded = loaded;
             this.mcps = List.copyOf(mcps);
             this.errorMessage = errorMessage;
@@ -57,7 +57,7 @@ public final class MarketViewModel {
             return loaded;
         }
 
-        public List<Mcp> getMcps() {
+        public List<McpData> getMcps() {
             return mcps;
         }
 

@@ -1,6 +1,7 @@
 package csc207.mcp.use_case.list_mcpkit;
 
 import csc207.mcp.entity.McpServer;
+import csc207.mcp.use_case.mcp_data.McpDataMapper;
 import java.util.List;
 
 public class ListMcpkitInteractor implements ListMcpkitInputBoundary {
@@ -28,7 +29,8 @@ public class ListMcpkitInteractor implements ListMcpkitInputBoundary {
         } else if (mcpkit.isEmpty()) {
             presenter.prepareView(new ListMcpkitOutputData(List.of(), true, "Mcpkit is empty"));
         } else {
-            presenter.prepareView(new ListMcpkitOutputData(List.copyOf(mcpkit), true, "List mcpkit successful"));
+            presenter.prepareView(
+                    new ListMcpkitOutputData(McpDataMapper.fromAll(mcpkit), true, "List mcpkit successful"));
         }
     }
 }
