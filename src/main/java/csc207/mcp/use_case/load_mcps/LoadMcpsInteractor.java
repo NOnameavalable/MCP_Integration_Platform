@@ -1,5 +1,6 @@
 package csc207.mcp.use_case.load_mcps;
 
+import csc207.mcp.use_case.mcp_data.McpDataMapper;
 import java.util.Objects;
 
 public final class LoadMcpsInteractor implements LoadMcpsInputBoundary {
@@ -15,7 +16,7 @@ public final class LoadMcpsInteractor implements LoadMcpsInputBoundary {
     public void execute() {
         LoadMcpsOutputData outputData;
         try {
-            outputData = new LoadMcpsOutputData(dataAccess.loadAllMcps());
+            outputData = new LoadMcpsOutputData(McpDataMapper.fromAll(dataAccess.loadAllMcps()));
         } catch (RuntimeException failure) {
             presenter.prepareFailView("Unable to load marketplace servers. Please try again.");
             return;
