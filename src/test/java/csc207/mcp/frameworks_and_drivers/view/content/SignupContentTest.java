@@ -1,9 +1,10 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.app.SignupFactory;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteDatabaseManager;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteUserDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.security.Pbkdf2PasswordHasher;
+import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import csc207.mcp.entity.User;

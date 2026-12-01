@@ -1,4 +1,4 @@
-package csc207.mcp.frameworks_and_drivers.view;
+package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
@@ -20,24 +20,6 @@ import javafx.scene.layout.VBox;
 
 /** Minimal login form inside the shared content panel. */
 public final class LoginContent extends ContentView {
-    private static final String FIELD_STYLE = """
-            -fx-background-color: white;
-            -fx-background-radius: 12;
-            -fx-border-radius: 12;
-            -fx-border-width: 1;
-            -fx-padding: 12 15;
-            -fx-font-size: 14px;
-            -fx-text-fill: #333943;
-            -fx-prompt-text-fill: #636C7B;
-            -fx-highlight-fill: #DCE3ED;
-            -fx-highlight-text-fill: #333943;
-            """;
-    private static final String BUTTON_STYLE = """
-            -fx-background-radius: 12;
-            -fx-padding: 12 17;
-            -fx-cursor: hand;
-            """;
-
     private final TextField identifierInput = new TextField();
     private final PasswordField passwordInput = new PasswordField();
     private final Button loginButton = new Button();
@@ -50,12 +32,15 @@ public final class LoginContent extends ContentView {
     /** Builds the login form. */
     public LoginContent() {
         getStyleClass().add("login-content");
+        getStylesheets().add(Objects.requireNonNull(
+                LoginContent.class.getResource("/styles/login.css"),
+                "Missing /styles/login.css").toExternalForm());
 
         Label title = new Label("Welcome back.");
-        title.setStyle("-fx-font-size: 28px; -fx-font-weight: normal; -fx-text-fill: #333943;");
+        title.getStyleClass().add("login-title");
         title.setWrapText(true);
         Label subtitle = new Label("Your tools, connected.");
-        subtitle.setStyle("-fx-font-size: 13px; -fx-text-fill: #636C7B;");
+        subtitle.getStyleClass().add("login-muted");
         VBox heading = new VBox(6, title, subtitle);
         VBox.setMargin(heading, new Insets(0, 0, 10, 0));
 
@@ -64,9 +49,9 @@ public final class LoginContent extends ContentView {
         identifierInput.setOnAction(event -> passwordInput.requestFocus());
         passwordInput.setOnAction(event -> submit());
 
-        loginButtonText.setStyle("-fx-font-size: 14px; -fx-text-fill: white;");
+        loginButtonText.getStyleClass().add("login-submit-text");
         Label arrow = new Label("↗");
-        arrow.setStyle("-fx-font-size: 16px; -fx-text-fill: white;");
+        arrow.getStyleClass().add("login-submit-arrow");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox buttonBody = new HBox(loginButtonText, spacer, arrow);
@@ -79,22 +64,16 @@ public final class LoginContent extends ContentView {
         loginButton.setAccessibleText("Log in");
         loginButton.setDefaultButton(true);
         loginButton.setOnAction(event -> submit());
-        loginButton.hoverProperty().addListener((observable, before, after) -> styleButton());
-        loginButton.focusedProperty().addListener((observable, before, after) -> styleButton());
-        styleButton();
+        loginButton.getStyleClass().add("login-submit");
 
         Label signupPrompt = new Label("New to MCP?");
-        signupPrompt.setStyle("-fx-font-size: 13px; -fx-text-fill: #636C7B;");
-        signupLink.setStyle("""
-                -fx-font-size: 13px; -fx-text-fill: #333943;
-                -fx-padding: 2 0; -fx-underline: true;
-                """);
+        signupPrompt.getStyleClass().add("login-muted");
+        signupLink.getStyleClass().add("login-signup-link");
         signupLink.setDisable(true);
         HBox signup = new HBox(6, signupPrompt, signupLink);
         signup.setAlignment(Pos.CENTER);
 
         errorLabel.setId("login-error");
-        errorLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #B42318;");
         errorLabel.setWrapText(true);
         errorLabel.setMinHeight(36);
         errorLabel.setMaxWidth(Double.MAX_VALUE);
@@ -108,14 +87,13 @@ public final class LoginContent extends ContentView {
         form.setMaxHeight(USE_PREF_SIZE);
 
         StackPane centeredForm = new StackPane(form);
-        centeredForm.setPadding(new Insets(12, 0, 0, 0));
-        centeredForm.setStyle("-fx-background-color: #F4F5F7;");
+        centeredForm.getStyleClass().add("login-form-wrapper");
         ScrollPane scroll = new ScrollPane(centeredForm);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scroll.setMinSize(0, 0);
-        scroll.setStyle("-fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0;");
+        scroll.getStyleClass().add("login-scroll");
         scroll.viewportBoundsProperty().addListener((observable, before, bounds) ->
                 centeredForm.setMinHeight(bounds.getHeight()));
         setFillingBodyContent(scroll);
@@ -145,7 +123,7 @@ public final class LoginContent extends ContentView {
     }
 
     /** Binds the signup link after the destination page is available. */
-    void setOnSignup(Runnable onSignup) {
+    public void setOnSignup(Runnable onSignup) {
         Objects.requireNonNull(onSignup);
         signupLink.setOnAction(event -> {
             passwordInput.clear();
@@ -158,7 +136,7 @@ public final class LoginContent extends ContentView {
     private static VBox fieldGroup(String text, TextField input) {
         Label label = new Label(text);
         label.setLabelFor(input);
-        label.setStyle("-fx-font-size: 12px; -fx-text-fill: #333943;");
+        label.getStyleClass().add("login-field-label");
         VBox group = new VBox(8, label, input);
         group.setMinWidth(0);
         return group;
@@ -170,17 +148,7 @@ public final class LoginContent extends ContentView {
         input.setMinWidth(0);
         input.setMaxWidth(Double.MAX_VALUE);
         input.setMinHeight(46);
-        input.setStyle(FIELD_STYLE + "-fx-border-color: #D9DEE6;");
-        input.focusedProperty().addListener((observable, before, focused) ->
-                input.setStyle(FIELD_STYLE + "-fx-border-color: "
-                        + (focused ? "#64748B" : "#D9DEE6") + ";"));
-    }
-
-    private void styleButton() {
-        boolean highlighted = loginButton.isHover() || loginButton.isFocused();
-        loginButton.setStyle(BUTTON_STYLE + "-fx-background-color: "
-                + (highlighted ? "#4B5563" : "#374151") + ";"
-                + (loginButton.isFocused() ? "-fx-effect: dropshadow(gaussian, #94A3B8, 4, 0.3, 0, 0);" : ""));
+        input.getStyleClass().add("login-input");
     }
 
     private void submit() {

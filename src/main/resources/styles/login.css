@@ -1,0 +1,82 @@
+.login-scroll {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.login-form-wrapper {
+    -fx-background-color: #F4F5F7;
+    -fx-padding: 12 0 0 0;
+}
+
+.login-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #333943;
+}
+
+.login-muted {
+    -fx-font-size: 13px;
+    -fx-text-fill: #636C7B;
+}
+
+.login-field-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #333943;
+}
+
+.login-input {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: #D9DEE6;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 12 15;
+    -fx-font-size: 14px;
+    -fx-text-fill: #333943;
+    -fx-prompt-text-fill: #636C7B;
+    -fx-highlight-fill: #DCE3ED;
+    -fx-highlight-text-fill: #333943;
+}
+
+.login-input:focused {
+    -fx-border-color: #64748B;
+}
+
+.login-submit {
+    -fx-background-color: #374151;
+    -fx-background-radius: 12;
+    -fx-padding: 12 17;
+    -fx-cursor: hand;
+}
+
+.login-submit:hover,
+.login-submit:focused {
+    -fx-background-color: #4B5563;
+}
+
+.login-submit:focused {
+    -fx-effect: dropshadow(gaussian, #94A3B8, 4, 0.3, 0, 0);
+}
+
+.login-submit-text {
+    -fx-font-size: 14px;
+    -fx-text-fill: white;
+}
+
+.login-submit-arrow {
+    -fx-font-size: 16px;
+    -fx-text-fill: white;
+}
+
+.login-signup-link {
+    -fx-font-size: 13px;
+    -fx-text-fill: #333943;
+    -fx-padding: 2 0;
+    -fx-underline: true;
+}
+
+#login-error {
+    -fx-font-size: 12px;
+    -fx-text-fill: #B42318;
+}
