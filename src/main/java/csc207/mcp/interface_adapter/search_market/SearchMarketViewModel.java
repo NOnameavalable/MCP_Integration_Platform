@@ -1,5 +1,6 @@
 package csc207.mcp.interface_adapter.search_market;
 
+import csc207.mcp.use_case.search_market.McpServerData;
 import java.util.List;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -50,12 +51,12 @@ public final class SearchMarketViewModel {
     }
 
     /**
-     * Returns the unmodifiable list of matching MCP server names from the latest search.
+     * Returns the unmodifiable list of matching MCP servers from the latest search.
      *
-     * @return matching names in display order
+     * @return matching {@link McpServerData} entries
      */
-    public List<String> getMatchedNames() {
-        return getState().getMatchedNames();
+    public List<McpServerData> getResults() {
+        return getState().getResults();
     }
 
     /**
@@ -68,8 +69,8 @@ public final class SearchMarketViewModel {
     }
 
     // Presenter invokes these on the JavaFX application thread in the running UI.
-    void showSuccess(String keyword, List<String> matchedNames) {
-        state.set(new Result(true, keyword, matchedNames, ""));
+    void showSuccess(String keyword, List<McpServerData> results) {
+        state.set(new Result(true, keyword, results, ""));
     }
 
     void showFailure(String errorMessage) {
@@ -83,14 +84,14 @@ public final class SearchMarketViewModel {
     public static final class Result {
         private final boolean successful;
         private final String keyword;
-        private final List<String> matchedNames;
+        private final List<McpServerData> results;
         private final String errorMessage;
 
-        private Result(boolean successful, String keyword, List<String> matchedNames,
+        private Result(boolean successful, String keyword, List<McpServerData> results,
                 String errorMessage) {
             this.successful = successful;
             this.keyword = keyword;
-            this.matchedNames = List.copyOf(matchedNames);
+            this.results = List.copyOf(results);
             this.errorMessage = errorMessage;
         }
 
@@ -113,12 +114,12 @@ public final class SearchMarketViewModel {
         }
 
         /**
-         * Returns the unmodifiable list of matching MCP server names.
+         * Returns the unmodifiable list of matching MCP servers.
          *
-         * @return matching names in display order
+         * @return the search results
          */
-        public List<String> getMatchedNames() {
-            return matchedNames;
+        public List<McpServerData> getResults() {
+            return results;
         }
 
         /**
