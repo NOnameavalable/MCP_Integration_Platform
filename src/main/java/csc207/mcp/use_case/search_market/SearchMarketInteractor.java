@@ -24,10 +24,12 @@ public final class SearchMarketInteractor implements SearchMarketInputBoundary {
         }
 
         String keyword = data.getKeyword();
+        if (keyword.isBlank()) {
+            return;
+        }
         List<String> matchedNames;
         try {
-            List<String> serverNames = data.getServerNames();
-            matchedNames = keyword.isBlank() ? serverNames : searchServerNames(keyword, serverNames);
+            matchedNames = searchServerNames(keyword, data.getServerNames());
         } catch (RuntimeException failure) {
             presenter.prepareFailView("Unable to search marketplace servers. Please try again.");
             return;

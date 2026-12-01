@@ -16,15 +16,18 @@ public final class SearchMarketTest {
         check(model.isSuccessful() && model.getMatchedNames().equals(List.of("Web Browser", "Web Search", "Weather")),
                 "Search is case-insensitive, ranks stronger matches first, and removes duplicate names");
 
+        SearchMarketViewModel.Result previousResult = model.getState();
+        for (String blank : List.of("", "   ")) {
+            controller.execute(blank, names);
+            check(model.getState() == previousResult, "Blank search leaves the previous result untouched");
+        }
+
         controller.execute("zzz", names);
         check(model.isSuccessful() && model.getMatchedNames().isEmpty(), "No matches returns an empty result");
 
-        controller.execute("   ", names);
-        check(model.isSuccessful() && model.getMatchedNames().equals(names), "Blank search returns the full catalog");
-
         controller.execute(null, names);
         check(!model.isSuccessful() && !model.getErrorMessage().isEmpty(), "Missing keyword reports failure");
-        System.out.println("SearchMarket checks passed: 4");
+        System.out.println("SearchMarket checks passed: 5");
     }
 
     private static void check(boolean condition, String message) {
