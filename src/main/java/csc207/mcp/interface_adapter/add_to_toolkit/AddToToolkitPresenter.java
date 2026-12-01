@@ -5,11 +5,10 @@ import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputBoundary;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputData;
 import java.util.Objects;
-import java.util.List;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/** Updates the toolkit state and notifies its observers after an addition attempt. */
+/** Publishes add feedback while ListMcpkit supplies the toolkit entries. */
 public final class AddToToolkitPresenter implements AddToToolkitOutputBoundary {
     private final McpkitViewModel viewModel;
     private final Consumer<Runnable> uiDispatcher;
@@ -26,15 +25,18 @@ public final class AddToToolkitPresenter implements AddToToolkitOutputBoundary {
     @Override
     public void prepareSuccessView(AddToToolkitOutputData data) {
         Objects.requireNonNull(data);
-        uiDispatcher.accept(() -> viewModel.setState(new McpkitState(
-                "Added to toolkit successfully.", true, data.getMcpkitList())));
+        updateStatus("Added to toolkit successfully.", true);
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
         Objects.requireNonNull(errorMessage);
+        updateStatus(errorMessage, false);
+    }
+
+    private void updateStatus(String message, boolean success) {
         uiDispatcher.accept(() -> viewModel.setState(new McpkitState(
-                errorMessage, false, List.copyOf(viewModel.getState().getMcpkitList()))));
+                message, success, viewModel.getState().getMcpkitList())));
     }
 
     private static void dispatchToJavaFx(Runnable action) {

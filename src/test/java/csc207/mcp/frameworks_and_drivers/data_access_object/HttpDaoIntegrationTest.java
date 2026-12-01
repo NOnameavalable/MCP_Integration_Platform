@@ -4,11 +4,11 @@ import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.User;
 import csc207.mcp.frameworks_and_drivers.gateway.McpGatewayServer;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitDataAccessInterface;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInputData;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInteractor;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputBoundary;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputData;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.json.JSONObject;
 
 public final class HttpDaoIntegrationTest {
@@ -148,6 +149,14 @@ public final class HttpDaoIntegrationTest {
             check(mcpkitDao.getMcpkitByUserId("u1").isEmpty(), "removeFromUserMcpkit removes entry");
 
             addToToolkitOverHttp(db, client);
+            server.stop();
+            server = null;
+            try {
+                mcpkitDao.exists("u1", "m1");
+                throw new AssertionError("A disconnected gateway must fail the existence check");
+            } catch (IllegalStateException e) {
+                check(e.getCause() instanceof IOException, "Network failure is not returned as false");
+            }
 
             System.out.println("HTTP DAO integration: " + checks + " checks passed");
         } finally {
@@ -164,32 +173,29 @@ public final class HttpDaoIntegrationTest {
 
     private static void addToToolkitOverHttp(SqliteDatabaseManager db, HttpDbClient client) throws Exception {
         try (var conn = db.getConnection(); var stmt = conn.createStatement()) {
-            stmt.execute("INSERT INTO mcp_servers VALUES ('m2', 'search', 'Search MCP'), "
-                    + "('m3', 'other', 'Other MCP')");
+            stmt.execute("INSERT INTO mcp_servers VALUES ('m2', 'search', 'Search MCP')");
         }
-        AddToToolkitDataAccessInterface dao = new HttpMcpkitDataAccessObject(client);
-        check(dao.getUserById("missing") == null, "HTTP toolkit lookup returns null for missing user");
-        User user = dao.getUserById("u1");
-        check(user.getUsername().equals("alice") && user.getEmail().equals("Alice@Example.com")
-                && user.getPasswordHash().equals("pw-hash-1"), "HTTP toolkit lookup restores account fields");
-        check(user.getMcpkit().userIdGetter().equals("u1") && user.getMcpkit().mcpkitGetter().isEmpty(),
-                "HTTP toolkit lookup restores an empty owned toolkit");
-        user.getMcpkit().addTool(dao.getMcpById("m1"));
-        dao.saveUser(user);
-        dao.saveUser(user);
-        User restored = dao.getUserById("u1");
-        check(restored.getMcpkit().mcpkitGetter().size() == 1, "HTTP save avoids duplicate memberships");
-        McpServer weather = restored.getMcpkit().mcpkitGetter().get(0);
-        check(weather.getMcpId().equals("m1") && weather.getTools().size() == 1
-                && weather.getTools().get(0).getParameters().equals(List.of("city", "days")),
-                "HTTP user lookup includes MCP tools and parameters");
+        HttpMcpkitDataAccessObject dao = new HttpMcpkitDataAccessObject(client);
+        check(!dao.exists("missing", "m1"), "HTTP existence check returns false for unknown user");
+        check(!dao.exists("u1", "missing"), "HTTP existence check returns false for unknown MCP");
+        check(dao.exists("u1", "m1") && dao.getMcpkitByUserId("u1").isEmpty(),
+                "HTTP checks records before any membership is saved");
+
+        JSONObject ids = new JSONObject().put("userId", "u1").put("serverId", "m1");
+        JSONObject existence = client.post("/db/mcpkit/exists", ids);
+        check(existence.keySet().equals(Set.of("exists")) && existence.getBoolean("exists"),
+                "Existence response contains only a boolean");
+        JSONObject saved = client.post("/db/mcpkit/save", ids);
+        check(saved.keySet().equals(Set.of("ok")) && saved.getBoolean("ok"),
+                "Save response contains only an acknowledgement");
 
         int[] successes = {0};
         int[] failures = {0};
         AddToToolkitOutputBoundary presenter = new AddToToolkitOutputBoundary() {
             public void prepareSuccessView(AddToToolkitOutputData data) {
                 successes[0]++;
-                check(dao.getUserById(data.getUserId()).getMcpkit().contains(dao.getMcpById(data.getServerId())),
+                check(dao.getMcpkitByUserId(data.getUserId()).stream()
+                        .anyMatch(mcp -> mcp.getMcpId().equals(data.getServerId())),
                         "Interactor presents success after HTTP save commits");
             }
 
@@ -201,29 +207,28 @@ public final class HttpDaoIntegrationTest {
         interactor.excute(new AddToToolkitInputData("u1", "m2"));
         interactor.excute(new AddToToolkitInputData("u1", "m2"));
         check(successes[0] == 1 && failures[0] == 1, "Interactor adds through HTTP and rejects duplicates");
-        dao.saveUser(user);
-        check(dao.getUserById("u1").getMcpkit().mcpkitGetter().size() == 2,
-                "HTTP save of stale toolkit preserves other entries");
+        expectMcpkitFailure(() -> dao.save("u1", "missing"), "HTTP save rejects an unknown MCP");
+        expectMcpkitFailure(() -> dao.save("missing", "m1"), "HTTP save rejects an unknown user");
+        List<String> idsInKit = dao.getMcpkitByUserId("u1").stream().map(McpServer::getMcpId).sorted().toList();
+        check(idsInKit.equals(List.of("m1", "m2")), "HTTP saves preserve entries without duplicates");
 
-        dao.saveUser(new User("u1", "ignored", "ignored@example.com", "ignored-hash"));
-        check(dao.getUserById("u1").getUsername().equals("alice")
-                && dao.getUserById("u1").getPasswordHash().equals("pw-hash-1"),
-                "HTTP toolkit save preserves account fields");
-        User invalid = dao.getUserById("u1");
-        invalid.getMcpkit().addTool(dao.getMcpById("m3"));
-        invalid.getMcpkit().addTool(new McpServer("Missing", "", "missing"));
-        try {
-            dao.saveUser(invalid);
-            throw new AssertionError("Unknown MCP must be rejected over HTTP");
-        } catch (IllegalArgumentException expected) {
-            check(dao.getUserById("u1").getMcpkit().mcpkitGetter().size() == 2,
-                    "HTTP save failure leaves persisted toolkit intact");
+        User alice = new SqliteUserDataAccessObject(db).findByIdentifier("alice");
+        check(alice.getEmail().equals("Alice@Example.com") && alice.getPasswordHash().equals("pw-hash-1"),
+                "HTTP toolkit writes preserve account fields");
+        expectMcpkitFailure(() -> client.post("/db/mcpkit/get-user-by-id", new JSONObject().put("userId", "u1")),
+                "The old toolkit endpoint no longer returns full user records");
+        try (var conn = db.getConnection(); var stmt = conn.createStatement()) {
+            stmt.execute("ALTER TABLE mcp_servers RENAME TO unavailable_mcp_servers");
         }
+        expectMcpkitFailure(() -> dao.exists("u1", "m1"), "HTTP existence check propagates a database error");
+    }
+
+    private static void expectMcpkitFailure(Runnable operation, String message) {
         try {
-            dao.saveUser(new User("missing", "missing", "missing@example.com", "hash"));
-            throw new AssertionError("Unknown user must be rejected over HTTP");
-        } catch (IllegalArgumentException expected) {
-            check(dao.getUserById("missing") == null, "HTTP save does not register a missing user");
+            operation.run();
+            throw new AssertionError(message);
+        } catch (IllegalStateException expected) {
+            check(true, message);
         }
     }
 

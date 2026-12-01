@@ -1,9 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.data_access_object;
 
 import csc207.mcp.entity.McpServer;
-import csc207.mcp.entity.Mcpkit;
 import csc207.mcp.entity.Tool;
-import csc207.mcp.entity.User;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
@@ -14,7 +12,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import org.json.JSONArray;
 
 /** SQLite DAO for user mcpkits and MCP server catalog lookups. */
@@ -66,67 +63,33 @@ public class SqliteMcpkitDataAccessObject
     }
 
     @Override
-    public User getUserById(String userId) {
-        String sql = "SELECT user_id, username, email, password_hash FROM users WHERE user_id = ?";
+    public boolean exists(String userId, String serverId) {
+        String sql = "SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE user_id = ?) "
+                + "AND EXISTS (SELECT 1 FROM mcp_servers WHERE mcp_id = ?)";
         try (Connection conn = dbManager.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, userId);
+            ps.setString(2, serverId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
-                }
-                Mcpkit kit = new Mcpkit(rs.getString("user_id"));
-                for (McpServer server : getMcpkitByUserId(conn, userId)) {
-                    kit.addTool(server);
-                }
-                return new User(rs.getString("user_id"), rs.getString("username"),
-                        rs.getString("email"), rs.getString("password_hash"), kit);
+                return rs.next();
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Failed to get user and toolkit by ID", e);
+            throw new IllegalStateException("Failed to check whether the user and MCP server exist", e);
         }
     }
 
-    /** Adds toolkit memberships without overwriting account fields or deleting existing entries. */
     @Override
-    public void saveUser(User user) {
-        Objects.requireNonNull(user, "user must not be null");
-        if (!user.getUserId().equals(user.getMcpkit().userIdGetter())) {
-            throw new IllegalArgumentException("Toolkit must belong to the user being saved");
-        }
-
-        String insertSql = "INSERT INTO user_mcpkit (user_id, mcp_id) VALUES (?, ?) "
+    public void save(String userId, String serverId) {
+        String sql = "INSERT INTO user_mcpkit (user_id, mcp_id) VALUES (?, ?) "
                 + "ON CONFLICT(user_id, mcp_id) DO NOTHING";
-        try (Connection conn = dbManager.getConnection()) {
-            conn.setAutoCommit(false);
-            try {
-                try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM users WHERE user_id = ?")) {
-                    ps.setString(1, user.getUserId());
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            throw new IllegalArgumentException("User not found");
-                        }
-                    }
-                }
-                try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                    for (McpServer server : user.getMcpkit().mcpkitGetter()) {
-                        ps.setString(1, user.getUserId());
-                        ps.setString(2, server.getMcpId());
-                        ps.addBatch();
-                    }
-                    ps.executeBatch();
-                }
-                conn.commit();
-            } catch (SQLException | RuntimeException failure) {
-                try {
-                    conn.rollback();
-                } catch (SQLException rollbackFailure) {
-                    failure.addSuppressed(rollbackFailure);
-                }
-                throw failure;
+        try (Connection conn = dbManager.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, userId);
+            ps.setString(2, serverId);
+            if (ps.executeUpdate() == 0) {
+                throw new IllegalArgumentException("This MCP server is already in your toolkit.");
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Failed to save user's toolkit", e);
+            throw new IllegalStateException("Failed to save the toolkit association", e);
         }
     }
 

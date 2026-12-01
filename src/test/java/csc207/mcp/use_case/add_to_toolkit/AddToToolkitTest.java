@@ -1,7 +1,5 @@
 package csc207.mcp.use_case.add_to_toolkit;
 
-import csc207.mcp.entity.McpServer;
-import csc207.mcp.entity.User;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.add_to_toolkit.AddToToolkitController;
 import csc207.mcp.interface_adapter.add_to_toolkit.AddToToolkitPresenter;
@@ -26,28 +24,16 @@ public final class AddToToolkitTest {
 
     private static void addition() {
         Dao dao = new Dao();
-        McpServer existing = new McpServer("Existing", "", "existing");
-        dao.user.getMcpkit().addTool(existing);
-        User original = dao.user;
         Result result = new Result();
         new AddToToolkitInteractor(dao, result).excute(new AddToToolkitInputData("u1", "m1"));
-        check(dao.saves == 1 && result.successes == 1 && result.failures == 0, "saved before success");
-        check(dao.user.getMcpkit().contains(existing)
-                && dao.user.getMcpkit().contains(dao.server), "preserves existing toolkit entries");
-        check(original.getMcpkit().mcpkitGetter().size() == 1, "loaded user remains unchanged");
-        check(result.output.getUserId().equals("u1") && result.output.getServerId().equals("m1")
-                && result.output.getServerName().equals("Selected"), "output identifies saved addition");
-        List<McpData> expected = List.of(new McpData("existing", "Existing", "", List.of()),
-                new McpData("m1", "Selected", "", List.of()));
-        check(result.output.getMcpkitList().equals(expected),
-                "output carries both existing entries and the saved addition");
+        check(dao.saved && result.successes == 1 && result.failures == 0, "saved before success");
+        check(result.output.getUserId().equals("u1") && result.output.getServerId().equals("m1"),
+                "output identifies the saved association");
 
-        // A database lookup may return a different object for the same MCP ID.
-        dao.server = new McpServer("Selected", "", "m1");
         Result duplicate = new Result();
         new AddToToolkitInteractor(dao, duplicate).excute(new AddToToolkitInputData("u1", "m1"));
-        check(duplicate.failures == 1 && duplicate.successes == 0 && dao.saves == 1,
-                "duplicate ID rejected without saving again");
+        check(duplicate.failures == 1 && duplicate.successes == 0 && dao.saves == 2,
+                "duplicate rejection comes from saving the association");
     }
 
     private static void failures() {
@@ -60,30 +46,29 @@ public final class AddToToolkitTest {
             check(result.failures == 1 && dao.lookups == 0 && dao.saves == 0,
                     "invalid input avoids database access");
         }
-        for (int scenario = 0; scenario < 5; scenario++) {
+        for (String failAt : List.of("exists", "save")) {
             Dao dao = new Dao();
-            User original = dao.user;
-            if (scenario == 0) { dao.server = null; }
-            if (scenario == 1) { dao.user = null; }
-            if (scenario == 2) { dao.failAt = "server"; }
-            if (scenario == 3) { dao.failAt = "user"; }
-            if (scenario == 4) { dao.failAt = "save"; }
+            dao.failAt = failAt;
             Result result = new Result();
             new AddToToolkitInteractor(dao, result).excute(new AddToToolkitInputData("u1", "m1"));
-            check(result.failures == 1 && result.successes == 0 && result.output == null,
-                    "missing data and database errors report only failure");
-            check(original.getMcpkit().mcpkitGetter().isEmpty(), "failed request leaves original toolkit intact");
-            check(!result.error.contains("internal database details"), "failure uses a frontend message");
-            if (scenario != 4) {
-                check(dao.saves == 0, "lookup failure does not save");
-            }
+            check(result.failures == 1 && result.successes == 0 && result.output == null && !dao.saved,
+                    "database errors report only failure");
+            check(!result.error.contains("internal database details") && !result.error.contains("not found"),
+                    "database errors use a frontend message distinct from missing records");
+            check(dao.saves == (failAt.equals("save") ? 1 : 0), "lookup failure does not save");
+        }
+        for (AddToToolkitInputData input : List.of(new AddToToolkitInputData("missing", "m1"),
+                new AddToToolkitInputData("u1", "missing"))) {
+            Dao dao = new Dao();
+            Result result = new Result();
+            new AddToToolkitInteractor(dao, result).excute(input);
+            check(result.failures == 1 && result.error.contains("not found") && dao.saves == 0,
+                    "missing record skips the save");
         }
     }
 
     private static void controllerAndPresentation() {
         Dao dao = new Dao();
-        McpServer existing = new McpServer("Existing", "", "existing");
-        dao.user.getMcpkit().addTool(existing);
         Session session = new Session();
         session.login(new LoginOutputData("u1", "user", "user@example.com"));
         McpkitViewModel model = new McpkitViewModel();
@@ -101,9 +86,8 @@ public final class AddToToolkitTest {
                 "server ID, session, persistence, and UI dispatch are connected");
         queue.remove(0).run();
         McpkitState success = model.getState();
-        McpData selectedData = new McpData("m1", "Selected", "", List.of());
-        check(success.getStatus() && success.getMcpkitList().equals(List.of(existingData, selectedData))
-                && !success.getMessage().isBlank(), "presenter publishes complete updated toolkit");
+        check(success.getStatus() && success.getMcpkitList().equals(List.of(existingData))
+                && !success.getMessage().isBlank(), "presenter reports success and preserves the displayed list");
         check(notifications.get() == 1, "successful addition notifies toolkit observers once");
 
         controller.execute("m1");
@@ -114,7 +98,7 @@ public final class AddToToolkitTest {
         check(success.getStatus(), "previous result remains unchanged");
         controller.execute(null);
         queue.remove(0).run();
-        check(!model.getState().getStatus() && dao.saves == 1, "null server ID rejected");
+        check(!model.getState().getStatus() && dao.saves == 2, "null server ID rejected");
 
         session.logout();
         int previousLookups = dao.lookups;
@@ -135,28 +119,32 @@ public final class AddToToolkitTest {
     }
 
     private static final class Dao implements AddToToolkitDataAccessInterface {
-        private User user = new User("u1", "user", "user@example.com", "hash");
-        private McpServer server = new McpServer("Selected", "", "m1");
+        private boolean saved;
+        private boolean confirmedExists;
         private int saves;
         private int lookups;
         private String failAt = "";
 
-        public McpServer getMcpById(String id) {
+        @Override
+        public boolean exists(String userId, String serverId) {
             lookups++;
-            failIf("server");
-            return server != null && server.getMcpId().equals(id) ? server : null;
+            failIf("exists");
+            confirmedExists = "u1".equals(userId) && "m1".equals(serverId);
+            return confirmedExists;
         }
 
-        public User getUserById(String id) {
-            lookups++;
-            failIf("user");
-            return user != null && user.getUserId().equals(id) ? user : null;
-        }
-
-        public void saveUser(User updatedUser) {
+        @Override
+        public void save(String userId, String serverId) {
+            if (!confirmedExists || !"u1".equals(userId) || !"m1".equals(serverId)) {
+                throw new AssertionError("Save must use the same IDs as a successful existence check");
+            }
+            confirmedExists = false;
             saves++;
             failIf("save");
-            user = updatedUser;
+            if (saved) {
+                throw new IllegalArgumentException("Duplicate association");
+            }
+            saved = true;
         }
 
         private void failIf(String operation) {

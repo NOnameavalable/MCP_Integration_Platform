@@ -26,11 +26,13 @@ public final class LoginContent extends ContentView {
     private final Label loginButtonText = new Label("Log in");
     private final Hyperlink signupLink = new Hyperlink("Create an account");
     private final Label errorLabel = new Label();
-    private LoginController controller;
+    private final LoginController controller;
     private boolean submitting;
 
-    /** Builds the login form. */
-    public LoginContent() {
+    /** Builds the login form and connects it to the login use case. */
+    public LoginContent(LoginController controller, LoginViewModel viewModel) {
+        this.controller = Objects.requireNonNull(controller);
+        Objects.requireNonNull(viewModel);
         getStyleClass().add("login-content");
         getStylesheets().add(Objects.requireNonNull(
                 LoginContent.class.getResource("/styles/login.css"),
@@ -102,24 +104,18 @@ public final class LoginContent extends ContentView {
                 passwordInput.clear();
             }
         });
-    }
-
-    /** Enables signup navigation independently of the login service. */
-    public LoginContent(Runnable onSignup) {
-        this();
-        setOnSignup(onSignup);
-    }
-
-    /** Supplies the existing login chain and the application's signup navigation. */
-    public LoginContent(LoginController controller, LoginViewModel viewModel, Runnable onSignup) {
-        this(onSignup);
-        this.controller = Objects.requireNonNull(controller);
-        Objects.requireNonNull(viewModel).stateProperty().addListener((observable, before, result) -> {
+        viewModel.stateProperty().addListener((observable, before, result) -> {
             errorLabel.setText(result.getErrorMessage());
             if (result.isSuccessful()) {
                 passwordInput.clear();
             }
         });
+    }
+
+    /** Supplies the login use case and an already available signup action. */
+    public LoginContent(LoginController controller, LoginViewModel viewModel, Runnable onSignup) {
+        this(controller, viewModel);
+        setOnSignup(onSignup);
     }
 
     /** Binds the signup link after the destination page is available. */
@@ -168,11 +164,6 @@ public final class LoginContent extends ContentView {
             passwordInput.requestFocus();
             return;
         }
-        if (controller == null) {
-            errorLabel.setText("Sign-in is currently unavailable. Please try again later.");
-            return;
-        }
-
         Task<Void> request = new Task<>() {
             @Override
             protected Void call() {

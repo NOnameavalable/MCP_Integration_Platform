@@ -1,6 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
 import csc207.mcp.app.LoadMcpsFactory;
+import csc207.mcp.app.LoginFactory;
 import csc207.mcp.app.SignupFactory;
 import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
@@ -17,6 +18,7 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,7 +68,9 @@ public class Main extends Application {
 
         // ===== 2. Pages & Use Case Wiring =====
         // -- Auth (Login & Signup) --
-        LoginContent login = new LoginContent();
+        LoginViewModel loginModel = new LoginViewModel();
+        var loginController = LoginFactory.create(loginModel, session::login);
+        LoginContent login = new LoginContent(loginController, loginModel);
         SignupViewModel signupModel = new SignupViewModel();
         var signupController = SignupFactory.create(signupModel, () -> {
             root.setCenter(login);
@@ -96,7 +100,12 @@ public class Main extends Application {
         ContentView gateway = new McpGatewayContent();
 
         // ===== 3. Cross-Page State & Startup =====
-        session.addAuthStateListener(home);
+        session.addAuthStateListener(loggedIn -> {
+            home.onAuthStateChanged(loggedIn);
+            if (loggedIn && root.getCenter() == login) {
+                root.setCenter(home);
+            }
+        });
         home.onAuthStateChanged(session.isLoggedIn());
         // Fetch the initial marketplace catalog off the JavaFX thread so startup stays responsive.
         loadMcpsWorker.execute(loadMcpsController::execute);

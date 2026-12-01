@@ -1,15 +1,20 @@
 package csc207.mcp.frameworks_and_drivers.data_access_object;
 
 import csc207.mcp.entity.McpServer;
-import csc207.mcp.entity.Mcpkit;
 import csc207.mcp.entity.User;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitDataAccessInterface;
+import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
+import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitPresenter;
+import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInputData;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInteractor;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputBoundary;
 import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputData;
+import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
+import csc207.mcp.use_case.list_mcpkit.ListMcpkitInteractor;
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
 
@@ -27,28 +32,18 @@ public final class AddToToolkitDaoTest {
             users.save(new User("u2", "bob", "bob@example.com", "other-hash"));
             try (var conn = database.getConnection(); var stmt = conn.createStatement()) {
                 stmt.execute("INSERT INTO mcp_servers VALUES "
-                        + "('m1', 'Weather', 'Weather MCP'), ('m2', 'Search', 'Search MCP'), "
-                        + "('m3', 'Other', 'Other MCP')");
+                        + "('m1', 'Weather', 'Weather MCP'), ('m2', 'Search', 'Search MCP')");
                 stmt.execute("INSERT INTO tools VALUES ('m1', 'forecast', 'Get forecast', '[\"city\"]')");
             }
 
-            AddToToolkitDataAccessInterface dao = new SqliteMcpkitDataAccessObject(database);
-            check(dao.getUserById("missing") == null, "missing user returns null");
-            check(dao.getMcpById("missing") == null, "missing MCP returns null");
-            User initial = dao.getUserById("u1");
-            check(initial.getMcpkit().mcpkitGetter().isEmpty(), "new user's toolkit is empty");
-            dao.saveUser(initial);
-            check(dao.getUserById("u1") != null, "saving an existing empty toolkit succeeds");
+            SqliteMcpkitDataAccessObject dao = new SqliteMcpkitDataAccessObject(database);
+            check(!dao.exists("missing", "m1"), "missing user returns false");
+            check(!dao.exists("u1", "missing"), "missing MCP returns false");
+            check(dao.exists("u1", "m1") && dao.getMcpkitByUserId("u1").isEmpty(),
+                    "existence check does not require an existing membership");
 
-            initial.getMcpkit().addTool(dao.getMcpById("m1"));
-            dao.saveUser(initial);
-            dao.saveUser(initial);
-            User restored = dao.getUserById("u1");
-            check(restored.getUsername().equals("alice") && restored.getEmail().equals("alice@example.com")
-                    && restored.getPasswordHash().equals("hash"), "restores account fields");
-            check(restored.getMcpkit().userIdGetter().equals("u1")
-                    && restored.getMcpkit().mcpkitGetter().size() == 1, "restores owned toolkit without duplicates");
-            McpServer weather = restored.getMcpkit().mcpkitGetter().get(0);
+            dao.save("u1", "m1");
+            McpServer weather = dao.getMcpkitByUserId("u1").getFirst();
             check(weather.getMcpId().equals("m1") && weather.getDescription().equals("Weather MCP")
                     && weather.getTools().get(0).getName().equals("forecast")
                     && weather.getTools().get(0).getParameters().equals(List.of("city")),
@@ -60,38 +55,22 @@ public final class AddToToolkitDaoTest {
             interactor.excute(new AddToToolkitInputData("u1", "m2"));
             check(result.successes == 1 && result.failures == 1, "real DAO supports addition and duplicate rejection");
 
-            // Saving an older snapshot must preserve an entry added since it was loaded.
-            dao.saveUser(initial);
-            check(dao.getUserById("u1").getMcpkit().mcpkitGetter().size() == 2,
-                    "stale saves preserve other persisted entries");
-            check(dao.getUserById("u2").getMcpkit().mcpkitGetter().isEmpty(), "other user's toolkit is unchanged");
-            dao.saveUser(new User("u1", "changed", "changed@example.com", "changed-hash"));
-            check(users.findByIdentifier("alice").getPasswordHash().equals("hash"),
-                    "toolkit save does not overwrite account fields");
+            expectSqlFailure(() -> dao.save("u1", "missing"), "foreign key rejects an unknown MCP");
+            expectSqlFailure(() -> dao.save("missing", "m1"), "foreign key rejects an unknown user");
+            check(dao.getMcpkitByUserId("u2").isEmpty(), "other user's toolkit is unchanged");
+            User alice = users.findByIdentifier("alice");
+            check(alice.getEmail().equals("alice@example.com") && alice.getPasswordHash().equals("hash"),
+                    "toolkit writes preserve account fields");
 
-            User invalid = dao.getUserById("u1");
-            invalid.getMcpkit().addTool(dao.getMcpById("m3"));
-            invalid.getMcpkit().addTool(new McpServer("Missing", "", "missing"));
-            try {
-                dao.saveUser(invalid);
-                throw new AssertionError("Missing catalog MCP must fail");
-            } catch (IllegalStateException expected) {
-                check(dao.getUserById("u1").getMcpkit().mcpkitGetter().size() == 2,
-                        "failed batch rolls back its earlier inserts");
-            }
+            McpkitViewModel model = new McpkitViewModel();
+            new ListMcpkitController(new ListMcpkitInteractor(dao, new ListMcpkitPresenter(model))).execute("u1");
+            List<String> listedIds = model.getState().getMcpkitList().stream().map(McpData::mcpId).sorted().toList();
+            check(model.getState().getStatus() && listedIds.equals(List.of("m1", "m2")),
+                    "ListMcpkit refreshes the view with both persisted entries and no duplicate");
 
-            try {
-                dao.saveUser(new User("missing", "missing", "missing@example.com", "hash"));
-                throw new AssertionError("Missing user must fail even with an empty toolkit");
-            } catch (IllegalArgumentException expected) {
-                check(dao.getUserById("missing") == null, "save does not create a missing user");
-            }
-            try {
-                dao.saveUser(new User("u1", "alice", "alice@example.com", "hash", new Mcpkit("u2")));
-                throw new AssertionError("Mismatched toolkit owner must fail");
-            } catch (IllegalArgumentException expected) {
-                check(dao.getUserById("u2").getMcpkit().mcpkitGetter().isEmpty(), "mismatched owner cannot write");
-            }
+            SqliteDatabaseManager emptyDatabase = new SqliteDatabaseManager(directory.resolve("empty.db").toString());
+            SqliteMcpkitDataAccessObject unavailableDao = new SqliteMcpkitDataAccessObject(emptyDatabase);
+            expectSqlFailure(() -> unavailableDao.exists("u1", "m1"), "existence check propagates a database error");
             System.out.println("Add-to-toolkit DAO checks passed: " + checks);
         } finally {
             try (var files = Files.walk(directory)) {
@@ -103,22 +82,32 @@ public final class AddToToolkitDaoTest {
     }
 
     private static final class Result implements AddToToolkitOutputBoundary {
-        private final AddToToolkitDataAccessInterface dao;
+        private final ListMcpkitDataAccessInterface dao;
         private int successes;
         private int failures;
 
-        private Result(AddToToolkitDataAccessInterface dao) {
+        private Result(ListMcpkitDataAccessInterface dao) {
             this.dao = dao;
         }
 
         public void prepareSuccessView(AddToToolkitOutputData data) {
             successes++;
-            check(dao.getUserById(data.getUserId()).getMcpkit().contains(dao.getMcpById(data.getServerId())),
+            check(dao.getMcpkitByUserId(data.getUserId()).stream()
+                    .anyMatch(server -> data.getServerId().equals(server.getMcpId())),
                     "success is presented after transaction commit");
         }
 
         public void prepareFailView(String message) {
             failures++;
+        }
+    }
+
+    private static void expectSqlFailure(Runnable operation, String message) {
+        try {
+            operation.run();
+            throw new AssertionError(message);
+        } catch (IllegalStateException e) {
+            check(e.getCause() instanceof SQLException, message);
         }
     }
 
