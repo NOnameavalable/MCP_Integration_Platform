@@ -1,73 +1,83 @@
 package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 
+import csc207.mcp.use_case.mcp_data.McpData;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 /**
- * Compact 3:2 (300 x 200 px) MCP server card displayed inside {@link McpCardsPane}.
+ * Compact MCP server card displayed inside {@link McpCardsPane}.
  *
- * <p>Shows the server name, up to three preview tool chips, a remaining-tool count indicator, and
- * an add/added toggle button.
+ * <p>Shows the server name, up to two wrapping rows of preview tool chips, a dynamically updated
+ * remaining-tool count indicator, and an add/added toggle button, while retaining full
+ * {@link McpData} metadata for detail overlays.
  */
 public final class McpCard extends VBox {
-    private static final double CARD_WIDTH = 300;
-    private static final double CARD_HEIGHT = 200;
-    private static final int MAX_VISIBLE_TOOLS = 3;
+    private static final double MIN_CARD_WIDTH = 250;
+    private static final double DEFAULT_CARD_WIDTH = 280;
+    private static final double CARD_HEIGHT = 185;
+    private static final double CARD_SPACING = 12;
+    private static final int MAX_TOOL_ROWS = 2;
+    private static final int MAX_CANDIDATE_CHIPS = 8;
+    private static final double CHIP_HGAP = 8;
+    private static final double CHIP_VGAP = 10;
+    private static final Duration HOVER_DURATION = Duration.millis(150);
+    private static final double HOVER_LIFT_Y = -2;
     private static final PseudoClass ADDED_PSEUDO_CLASS = PseudoClass.getPseudoClass("added");
 
-    // TODO: Store the finalized MCP server data model object (with mcpId, description, and full tool details)
-    //       so ExpandedMcpCardOverlay can read complete server metadata from this card.
-    private final String mcpId;
-    private final String name;
-    private final String description;
-    private final List<String> toolNames;
-
+    private final McpData mcpData;
+    private final Label moreLabel;
     private final Button actionButton;
     private boolean added;
 
     /**
-     * Constructs a compact MCP card with immutable server metadata.
+     * Constructs a compact MCP card backed by immutable {@link McpData} metadata.
      *
-     * @param mcpId unique identifier of the MCP server
-     * @param name display name of the MCP server
-     * @param description server description (treated as empty if {@code null})
-     * @param toolNames tool names exposed by the server (treated as empty if {@code null})
+     * @param mcpData complete MCP server and tool metadata
      */
-    public McpCard(String mcpId, String name, String description, List<String> toolNames) {
-        this.mcpId = Objects.requireNonNull(mcpId);
-        this.name = Objects.requireNonNull(name);
-        this.description = description == null ? "" : description;
-        this.toolNames = toolNames == null ? List.of() : List.copyOf(toolNames);
+    public McpCard(McpData mcpData) {
+        this.mcpData = Objects.requireNonNull(mcpData, "mcpData");
 
         getStylesheets().add(Objects.requireNonNull(
                 McpCard.class.getResource("/styles/mcp-card.css"),
                 "Missing /styles/mcp-card.css").toExternalForm());
         getStyleClass().add("mcp-card");
-        setPrefSize(CARD_WIDTH, CARD_HEIGHT);
-        setMinSize(CARD_WIDTH, CARD_HEIGHT);
-        setMaxSize(CARD_WIDTH, CARD_HEIGHT);
+        setSpacing(CARD_SPACING);
+        setPrefSize(DEFAULT_CARD_WIDTH, CARD_HEIGHT);
+        setMinSize(MIN_CARD_WIDTH, CARD_HEIGHT);
+        setMaxSize(Double.MAX_VALUE, CARD_HEIGHT);
 
-        HBox header = buildHeader();
-        VBox toolList = buildToolList();
+        moreLabel = new Label();
+        moreLabel.getStyleClass().add("mcp-card-more-label");
+        updateMoreLabel(0);
+
         actionButton = new Button();
         actionButton.getStyleClass().add("mcp-add-button");
         // TODO: Wire actionButton click to AddToToolkit / RemoveFromMcpkit controller callback.
         setAdded(false);
 
+        HBox header = buildHeader();
+        Pane toolList = buildToolList();
         HBox footer = buildFooter();
         getChildren().addAll(header, toolList, footer);
     }
 
     private HBox buildHeader() {
-        Label titleLabel = new Label(name);
+        Label titleLabel = new Label(mcpData.name());
         titleLabel.getStyleClass().add("mcp-card-title");
         titleLabel.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(titleLabel, Priority.ALWAYS);
@@ -75,40 +85,154 @@ public final class McpCard extends VBox {
         Label spaceHint = new Label("Space");
         spaceHint.getStyleClass().add("mcp-card-space-hint");
         spaceHint.setMinWidth(USE_PREF_SIZE);
-        // TODO: Show spaceHint smoothly on card hover when preview interaction is wired.
+        spaceHint.setOpacity(0);
+        configureHoverAnimation(spaceHint);
 
         HBox header = new HBox(8, titleLabel, spaceHint);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
     }
 
-    private VBox buildToolList() {
-        VBox list = new VBox(6);
-        list.setAlignment(Pos.TOP_LEFT);
-        VBox.setVgrow(list, Priority.ALWAYS);
+    /**
+     * Plays a reversible fade-and-lift transition when the pointer enters or leaves this card.
+     *
+     * @param spaceHint the {@code Space} badge label faded in on hover
+     */
+    private void configureHoverAnimation(Label spaceHint) {
+        Timeline hoverTimeline = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(spaceHint.opacityProperty(), 0, Interpolator.EASE_BOTH),
+                        new KeyValue(translateYProperty(), 0, Interpolator.EASE_BOTH)),
+                new KeyFrame(HOVER_DURATION,
+                        new KeyValue(spaceHint.opacityProperty(), 1, Interpolator.EASE_BOTH),
+                        new KeyValue(translateYProperty(), HOVER_LIFT_Y, Interpolator.EASE_BOTH)));
 
-        int visibleCount = Math.min(toolNames.size(), MAX_VISIBLE_TOOLS);
-        for (int i = 0; i < visibleCount; i++) {
-            Label chip = new Label(toolNames.get(i));
+        hoverProperty().addListener((observable, wasHovered, isHovered) -> {
+            Duration target = isHovered ? HOVER_DURATION : Duration.ZERO;
+            if (hoverTimeline.getCurrentTime().equals(target)) {
+                hoverTimeline.pause();
+            } else {
+                hoverTimeline.setRate(isHovered ? 1 : -1);
+                hoverTimeline.play();
+            }
+        });
+    }
+
+    /**
+     * Builds a two-row greedy wrapping container for preview tool chips.
+     *
+     * <p>Instead of using a {@code FlowPane} (which would wrap overflowing chips onto additional
+     * rows and push the footer out of bounds), this custom {@link Pane} packs as many chips left to
+     * right as fit within {@code MAX_TOOL_ROWS}, hides any remaining candidate chips cleanly, and
+     * synchronizes the footer {@code "+N more"} counter with the exact number of hidden tools.
+     *
+     * @return the responsive two-row tool chip container
+     */
+    private Pane buildToolList() {
+        List<McpData.ToolData> tools = mcpData.tools();
+        int candidateCount = Math.min(tools.size(), MAX_CANDIDATE_CHIPS);
+        List<Label> chips = new ArrayList<>(candidateCount);
+        for (int i = 0; i < candidateCount; i++) {
+            Label chip = new Label(tools.get(i).name());
             chip.getStyleClass().add("mcp-tool-chip");
-            chip.setMaxWidth(Double.MAX_VALUE);
-            list.getChildren().add(chip);
+            chips.add(chip);
         }
-        return list;
+
+        Pane chipFlow = new ToolChipFlow(chips);
+        chipFlow.setMinSize(0, 0);
+        VBox.setVgrow(chipFlow, Priority.ALWAYS);
+        return chipFlow;
     }
 
     private HBox buildFooter() {
-        int remaining = Math.max(0, toolNames.size() - MAX_VISIBLE_TOOLS);
-        String countText = remaining > 0 ? "+" + remaining + " more" : toolNames.size() + " tools";
-        Label moreLabel = new Label(countText);
-        moreLabel.getStyleClass().add("mcp-card-more-label");
-
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         HBox footer = new HBox(8, moreLabel, spacer, actionButton);
         footer.setAlignment(Pos.CENTER_LEFT);
         return footer;
+    }
+
+    /**
+     * Updates the footer tool-count summary based on how many chips currently fit in the preview
+     * area.
+     *
+     * @param shownCount number of tool chips currently visible on the card face
+     */
+    private void updateMoreLabel(int shownCount) {
+        int toolCount = mcpData.tools().size();
+        int remaining = Math.max(0, toolCount - shownCount);
+        String countText = remaining > 0 ? "+" + remaining + " more" : toolCount + " tools";
+        // Guard against redundant setText calls during layout passes to avoid extra invalidations.
+        if (!countText.equals(moreLabel.getText())) {
+            moreLabel.setText(countText);
+        }
+    }
+
+    /**
+     * Two-row horizontal flow container that greedily packs tool-chip labels within the available
+     * card width and hides any chips that would spill onto a third row.
+     */
+    private final class ToolChipFlow extends Pane {
+        private final List<Label> chips;
+
+        private ToolChipFlow(List<Label> chips) {
+            this.chips = chips;
+            getChildren().setAll(chips);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double availWidth = getWidth();
+            if (availWidth <= 0) {
+                return;
+            }
+
+            double curX = 0;
+            double curY = 0;
+            double rowHeight = 0;
+            int row = 0;
+            int shown = 0;
+
+            for (Label chip : chips) {
+                // Size each chip to its natural text width, capped at availWidth so an extra-long
+                // tool name truncates with an ellipsis ("...") instead of overflowing the card.
+                double chipWidth = Math.min(availWidth, snapSizeX(chip.prefWidth(-1)));
+                double chipHeight = snapSizeY(chip.prefHeight(-1));
+
+                // Wrap to the next row if the current row already holds at least one chip and
+                // adding this chip would exceed the available row width.
+                if (curX > 0 && curX + chipWidth > availWidth) {
+                    row++;
+                    if (row >= MAX_TOOL_ROWS) {
+                        // Stop packing as soon as MAX_TOOL_ROWS are full; remaining tools are
+                        // accounted for in the footer "+N more" label.
+                        break;
+                    }
+                    curX = 0;
+                    curY += rowHeight + CHIP_VGAP;
+                    rowHeight = 0;
+                }
+
+                if (!chip.isVisible()) {
+                    chip.setVisible(true);
+                }
+                chip.resizeRelocate(curX, curY, chipWidth, chipHeight);
+                curX += chipWidth + CHIP_HGAP;
+                rowHeight = Math.max(rowHeight, chipHeight);
+                shown++;
+            }
+
+            // Hide any candidate chips that did not fit into the allowed rows.
+            for (int i = shown; i < chips.size(); i++) {
+                Label hiddenChip = chips.get(i);
+                if (hiddenChip.isVisible()) {
+                    hiddenChip.setVisible(false);
+                }
+            }
+
+            updateMoreLabel(shown);
+        }
     }
 
     /**
@@ -133,12 +257,21 @@ public final class McpCard extends VBox {
     }
 
     /**
+     * Returns the full immutable {@link McpData} backing this card.
+     *
+     * @return the server and tool metadata
+     */
+    public McpData getMcpData() {
+        return mcpData;
+    }
+
+    /**
      * Returns the unique identifier of this card's MCP server.
      *
      * @return the MCP server ID
      */
     public String getMcpId() {
-        return mcpId;
+        return mcpData.mcpId();
     }
 
     /**
@@ -147,7 +280,7 @@ public final class McpCard extends VBox {
      * @return the MCP server name
      */
     public String getName() {
-        return name;
+        return mcpData.name();
     }
 
     /**
@@ -156,7 +289,16 @@ public final class McpCard extends VBox {
      * @return the server description, never {@code null}
      */
     public String getDescription() {
-        return description;
+        return mcpData.description();
+    }
+
+    /**
+     * Returns the immutable list of full tool metadata provided by this card's MCP server.
+     *
+     * @return the tool metadata entries
+     */
+    public List<McpData.ToolData> getTools() {
+        return mcpData.tools();
     }
 
     /**
@@ -165,6 +307,6 @@ public final class McpCard extends VBox {
      * @return the tool names
      */
     public List<String> getToolNames() {
-        return toolNames;
+        return mcpData.tools().stream().map(McpData.ToolData::name).toList();
     }
 }

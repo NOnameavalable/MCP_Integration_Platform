@@ -17,7 +17,7 @@ import javafx.scene.layout.Pane;
  */
 public final class OverlayLayer extends Pane {
 
-    private static final double SEARCH_WIDTH_FRACTION = 0.85;
+    public static final double SEARCH_WIDTH_FRACTION = 0.90;
     private static final double SEARCH_HEIGHT_FRACTION = 0.075;
     private static final double MIN_SEARCH_HEIGHT = 44;
     private static final double MAX_SEARCH_HEIGHT = 60;
@@ -38,17 +38,16 @@ public final class OverlayLayer extends Pane {
     /**
      * Constructs the Home overlay layer and binds responsive search-bar and auth-button sizing.
      *
-     * @param contentWidth observable width of the enclosing content view
      * @param contentHeight observable height of the enclosing content view
      * @param availableHeight observable height of the layered body area used to derive the initial
      *     expanded overlay height
      * @param onLogin callback invoked when the Log in button is clicked
      * @param onSignup callback invoked when the Sign up button is clicked
      */
-    public OverlayLayer(ReadOnlyDoubleProperty contentWidth, ReadOnlyDoubleProperty contentHeight,
+    public OverlayLayer(ReadOnlyDoubleProperty contentHeight,
                         ObservableDoubleValue availableHeight, Runnable onLogin,
                         Runnable onSignup) {
-        searchBar.maxWidthProperty().bind(contentWidth.multiply(SEARCH_WIDTH_FRACTION));
+        searchBar.maxWidthProperty().bind(widthProperty().multiply(SEARCH_WIDTH_FRACTION));
         DoubleBinding searchHeight = Bindings.createDoubleBinding(
                 () -> Math.clamp(contentHeight.get() * SEARCH_HEIGHT_FRACTION,
                         MIN_SEARCH_HEIGHT, MAX_SEARCH_HEIGHT),
@@ -108,6 +107,12 @@ public final class OverlayLayer extends Pane {
             double minimumHeight = Math.min(initialHeight, COLLAPSED_HEIGHT);
             return Math.max(minimumHeight, initialHeight - scrollOffset.get());
         }, expandedHeight, scrollOffset));
+        // Keep prefHeight eagerly validated across layout passes so layoutBounds updates inside the
+        // card scroller during a parent layout pass never leave the binding stuck invalid.
+        prefHeightProperty().addListener((observable, oldHeight, newHeight) -> {
+            requestParentLayout();
+            requestLayout();
+        });
     }
 
     /**

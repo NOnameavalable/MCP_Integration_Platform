@@ -11,27 +11,61 @@ import csc207.mcp.use_case.load_mcps.LoadMcpsInteractor;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Assembles catalog loading; callers may inject a DAO for testing. */
+/**
+ * Assembles the {@code LoadMcps} use case with either lazy remote HTTP data access or an injected
+ * {@link LoadMcpsDataAccessInterface} for testing.
+ */
 public final class LoadMcpsFactory {
-    private LoadMcpsFactory() { }
+    private LoadMcpsFactory() {}
 
-    /** Production entry point; resolves remote configuration when catalog loading runs. */
+    /**
+     * Assembles a production {@link LoadMcpsController} backed by remote HTTP catalog access.
+     *
+     * <p>Gateway URL and internal secret configuration are resolved lazily when catalog loading
+     * executes so controller construction on startup never blocks or throws.
+     *
+     * @param viewModel the shared marketplace view model updated by the presenter
+     * @return the assembled {@link LoadMcpsController}
+     */
     public static LoadMcpsController create(MarketViewModel viewModel) {
         return create(remoteDataAccess(), viewModel);
     }
 
+    /**
+     * Assembles a {@link LoadMcpsController} using the provided data-access implementation and the
+     * default JavaFX UI thread dispatcher.
+     *
+     * @param dataAccess data-access gateway supplying marketplace MCP entries
+     * @param viewModel the shared marketplace view model updated by the presenter
+     * @return the assembled {@link LoadMcpsController}
+     */
     public static LoadMcpsController create(LoadMcpsDataAccessInterface dataAccess,
                                             MarketViewModel viewModel) {
         return assemble(dataAccess, new LoadMcpsPresenter(viewModel));
     }
 
-    /** For tests or an application-provided UI dispatcher. */
+    /**
+     * Assembles a {@link LoadMcpsController} with a custom UI dispatcher for deterministic tests or
+     * custom thread scheduling.
+     *
+     * @param dataAccess data-access gateway supplying marketplace MCP entries
+     * @param viewModel the shared marketplace view model updated by the presenter
+     * @param uiDispatcher dispatcher used by the presenter to publish state updates
+     * @return the assembled {@link LoadMcpsController}
+     */
     public static LoadMcpsController create(LoadMcpsDataAccessInterface dataAccess,
                                             MarketViewModel viewModel,
                                             Consumer<Runnable> uiDispatcher) {
         return assemble(dataAccess, new LoadMcpsPresenter(viewModel, uiDispatcher));
     }
 
+    /**
+     * Creates a lazy {@link LoadMcpsDataAccessInterface} that initializes an
+     * {@link HttpLoadMcpsDataAccessObject} from system properties or environment variables on first
+     * invocation.
+     *
+     * @return lazy remote marketplace data-access adapter
+     */
     private static LoadMcpsDataAccessInterface remoteDataAccess() {
         return new LoadMcpsDataAccessInterface() {
             private HttpLoadMcpsDataAccessObject delegate;

@@ -2,13 +2,13 @@ package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
 import javafx.beans.value.ObservableDoubleValue;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Pane;
@@ -27,6 +27,7 @@ public final class McpCardsPane extends VBox {
     private final CardContainer cardContainer;
     private final ScrollPane scrollPane;
     private final DoubleBinding scrollOffset;
+    private Consumer<McpCard> cardRegistrar;
 
     /**
      * Creates a scrollable cards pane using a default {@link FlowCardContainer} with no top overlay
@@ -135,11 +136,25 @@ public final class McpCardsPane extends VBox {
     }
 
     /**
+     * Configures an optional callback invoked for every {@link McpCard} passed into
+     * {@link #setCards(List)} (for example, registering hover tracking with an overlay).
+     *
+     * @param cardRegistrar callback applied to each newly set card, or {@code null} to clear
+     */
+    public void setCardRegistrar(Consumer<McpCard> cardRegistrar) {
+        this.cardRegistrar = cardRegistrar;
+    }
+
+    /**
      * Replaces the displayed cards and resets the vertical scroll position back to the top.
      *
-     * @param cards the new card nodes to display
+     * @param cards the new {@link McpCard} items to display
      */
-    public void setCards(List<? extends Node> cards) {
+    public void setCards(List<McpCard> cards) {
+        Objects.requireNonNull(cards);
+        if (cardRegistrar != null) {
+            cards.forEach(cardRegistrar);
+        }
         cardContainer.setCards(cards);
         scrollPane.setVvalue(0);
     }

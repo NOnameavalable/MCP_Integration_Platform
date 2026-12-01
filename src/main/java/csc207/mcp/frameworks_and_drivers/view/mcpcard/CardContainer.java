@@ -1,7 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 
 import java.util.List;
-import javafx.scene.Node;
 import javafx.scene.layout.Pane;
 
 /**
@@ -17,9 +16,9 @@ public interface CardContainer {
     Pane getView();
 
     /**
-     * Replaces all currently displayed cards or placeholder nodes in the container.
+     * Replaces all currently displayed {@link McpCard} items in the container.
      *
-     * @param cards the new card nodes to render
+     * @param cards the new MCP cards to render
      */
-    void setCards(List<? extends Node> cards);
+    void setCards(List<McpCard> cards);
 }

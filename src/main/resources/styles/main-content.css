@@ -1,5 +1,5 @@
 .content-view {
-    -fx-background-color: #E8ECF1;
+    -fx-background-color: #ECEFF3;
     -fx-background-radius: 16 0 0 16;
     -fx-padding: 7;
 }
@@ -9,8 +9,8 @@
 }
 
 .content-panel {
-    -fx-background-color: #F4F5F7;
-    -fx-background-radius: 28;
+    -fx-background-color: #F7F9FB;
+    -fx-background-radius: 24;
     -fx-padding: 28;
 }
 
@@ -28,35 +28,39 @@
 
 .overlay-login-button {
     -fx-background-color: transparent;
-    -fx-text-fill: #445063;
+    -fx-text-fill: #6B7280;
 }
 
 .overlay-login-button:hover,
 .overlay-login-button:focused {
-    -fx-background-color: #E5E9EE;
+    -fx-background-color: #E9EDF2;
+    -fx-text-fill: #18181B;
 }
 
 .overlay-signup-button {
-    -fx-background-color: #374151;
-    -fx-text-fill: white;
+    -fx-background-color: #18181B;
+    -fx-text-fill: #FFFFFF;
 }
 
 .overlay-signup-button:hover,
 .overlay-signup-button:focused {
-    -fx-background-color: #4B5563;
+    -fx-background-color: #27272A;
 }
 
 .home-search-bar {
-    -fx-background-color: white;
-    -fx-background-radius: 20;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14;
+    -fx-border-color: #E4E7EC;
+    -fx-border-width: 1;
+    -fx-border-radius: 14;
 }
 
 .home-search-input {
     -fx-background-color: transparent;
     -fx-padding: 0;
     -fx-font-size: 14px;
-    -fx-text-fill: #333943;
-    -fx-prompt-text-fill: #636C7B;
+    -fx-text-fill: #18181B;
+    -fx-prompt-text-fill: #71717A;
 }
 
 .home-search-input .scroll-pane,

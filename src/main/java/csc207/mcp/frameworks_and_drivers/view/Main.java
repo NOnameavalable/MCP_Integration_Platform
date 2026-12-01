@@ -9,6 +9,7 @@ import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpGatewayContent;
 import csc207.mcp.frameworks_and_drivers.view.content.SignupContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ToolkitContent;
+import csc207.mcp.frameworks_and_drivers.view.mcpcard.ExpandedMcpCardOverlay;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.FixedSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
@@ -30,6 +31,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
@@ -81,9 +83,10 @@ public class Main extends Application {
                 () -> root.setCenter(login), signupWorker);
 
         // -- Home & Marketplace --
+        ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         var loadMcpsController = LoadMcpsFactory.create(marketViewModel);
-        HomeContent home = new HomeContent(marketViewModel, () -> root.setCenter(login),
-                () -> root.setCenter(signup));
+        HomeContent home = new HomeContent(marketViewModel, expandedCardOverlay,
+                () -> root.setCenter(login), () -> root.setCenter(signup));
 
         // -- Account & API Keys --
         ContentView account = new AccountContent();
@@ -129,8 +132,10 @@ public class Main extends Application {
         });
 
         // -- Scene & Stage --
-        Scene scene = new Scene(root, 1000, 700);
+        StackPane sceneRoot = new StackPane(root, expandedCardOverlay);
+        Scene scene = new Scene(sceneRoot, 1000, 700);
         scene.getStylesheets().add(stylesheet("background.css"));
+        expandedCardOverlay.attach(scene, stage);
 
         stage.setScene(scene);
         header.configureWindow(stage);
