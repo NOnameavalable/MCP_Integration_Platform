@@ -25,7 +25,7 @@ public final class SearchMarketPresenter implements SearchMarketOutputBoundary {
     @Override
     public void prepareSuccessView(SearchMarketOutputData data) {
         Objects.requireNonNull(data);
-        uiDispatcher.accept(() -> viewModel.showSuccess(data.getKeyword(), data.getResults()));
+        uiDispatcher.accept(() -> viewModel.showSuccess(data.getKeyword(), data.getMatchedNames()));
     }
 
     @Override
