@@ -2,6 +2,7 @@ package csc207.mcp.frameworks_and_drivers.data_access_object;
 
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
+import csc207.mcp.use_case.add_to_toolkit.AddToToolkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 import java.util.ArrayList;
@@ -12,7 +13,8 @@ import org.json.JSONObject;
 
 /** Client-side HTTP DAO for user mcpkits and MCP server lookups. */
 public final class HttpMcpkitDataAccessObject
-        implements ListMcpkitDataAccessInterface, RemoveFromMcpkitDataAccessInterface {
+        implements ListMcpkitDataAccessInterface, RemoveFromMcpkitDataAccessInterface,
+        AddToToolkitDataAccessInterface {
     private final HttpDbClient client;
 
     public HttpMcpkitDataAccessObject(HttpDbClient client) {
@@ -34,6 +36,21 @@ public final class HttpMcpkitDataAccessObject
             return null;
         }
         return fromJson(res.getJSONObject("mcpServer"));
+    }
+
+    @Override
+    public boolean exists(String userId, String serverId) {
+        JSONObject req = new JSONObject().put("userId", userId).put("serverId", serverId);
+        return client.post("/db/mcpkit/exists", req).getBoolean("exists");
+    }
+
+    @Override
+    public void save(String userId, String serverId) {
+        JSONObject req = new JSONObject().put("userId", userId).put("serverId", serverId);
+        JSONObject res = client.post("/db/mcpkit/save", req);
+        if (!res.getBoolean("ok")) {
+            throw new IllegalStateException("Server did not save the toolkit association");
+        }
     }
 
     @Override

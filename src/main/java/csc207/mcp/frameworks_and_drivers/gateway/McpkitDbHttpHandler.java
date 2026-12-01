@@ -38,6 +38,14 @@ public final class McpkitDbHttpHandler implements HttpHandler {
                     }
                     DbHttpSupport.sendJson(exchange, 200, res);
                 }
+                case "/db/mcpkit/exists" -> {
+                    boolean exists = mcpkitDao.exists(req.getString("userId"), req.getString("serverId"));
+                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("exists", exists));
+                }
+                case "/db/mcpkit/save" -> {
+                    mcpkitDao.save(req.getString("userId"), req.getString("serverId"));
+                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("ok", true));
+                }
                 case "/db/mcpkit/get-by-user-id" -> {
                     List<McpServer> servers = mcpkitDao.getMcpkitByUserId(req.getString("userId"));
                     JSONArray array = new JSONArray();

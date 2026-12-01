@@ -2,6 +2,7 @@ package csc207.mcp.frameworks_and_drivers.data_access_object;
 
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
+import csc207.mcp.use_case.add_to_toolkit.AddToToolkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 
@@ -15,7 +16,8 @@ import org.json.JSONArray;
 
 /** SQLite DAO for user mcpkits and MCP server catalog lookups. */
 public class SqliteMcpkitDataAccessObject
-        implements ListMcpkitDataAccessInterface, RemoveFromMcpkitDataAccessInterface {
+        implements ListMcpkitDataAccessInterface, RemoveFromMcpkitDataAccessInterface,
+        AddToToolkitDataAccessInterface {
     private final SqliteDatabaseManager dbManager;
 
     public SqliteMcpkitDataAccessObject(SqliteDatabaseManager dbManager) {
@@ -60,6 +62,37 @@ public class SqliteMcpkitDataAccessObject
         }
     }
 
+    @Override
+    public boolean exists(String userId, String serverId) {
+        String sql = "SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE user_id = ?) "
+                + "AND EXISTS (SELECT 1 FROM mcp_servers WHERE mcp_id = ?)";
+        try (Connection conn = dbManager.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, userId);
+            ps.setString(2, serverId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to check whether the user and MCP server exist", e);
+        }
+    }
+
+    @Override
+    public void save(String userId, String serverId) {
+        String sql = "INSERT INTO user_mcpkit (user_id, mcp_id) VALUES (?, ?) "
+                + "ON CONFLICT(user_id, mcp_id) DO NOTHING";
+        try (Connection conn = dbManager.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, userId);
+            ps.setString(2, serverId);
+            if (ps.executeUpdate() == 0) {
+                throw new IllegalArgumentException("This MCP server is already in your toolkit.");
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to save the toolkit association", e);
+        }
+    }
+
     private void loadToolsForServer(Connection conn, McpServer server) throws SQLException {
         String sql = "SELECT name, description, parameters_json FROM tools WHERE mcp_id = ?";
 
@@ -83,12 +116,19 @@ public class SqliteMcpkitDataAccessObject
 
     @Override
     public List<McpServer> getMcpkitByUserId(String userId) {
+        try (Connection conn = dbManager.getConnection()) {
+            return getMcpkitByUserId(conn, userId);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to get MCPkits by user ID", e);
+        }
+    }
+
+    private List<McpServer> getMcpkitByUserId(Connection conn, String userId) throws SQLException {
         String sql = "SELECT m.mcp_id, m.name, m.description "
                 + "FROM user_mcpkit um "
                 + "JOIN mcp_servers m ON um.mcp_id = m.mcp_id "
                 + "WHERE um.user_id = ?";
-        try (Connection conn = dbManager.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 List<McpServer> servers = new ArrayList<>();
@@ -102,8 +142,6 @@ public class SqliteMcpkitDataAccessObject
                 }
                 return servers;
             }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Failed to get MCPkits by user ID", e);
         }
     }
 
