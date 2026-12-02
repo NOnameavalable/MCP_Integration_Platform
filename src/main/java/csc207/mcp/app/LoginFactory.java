@@ -5,20 +5,16 @@ import csc207.mcp.frameworks_and_drivers.data_access_object.HttpDbClient;
 import csc207.mcp.frameworks_and_drivers.data_access_object.HttpUserDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.security.Pbkdf2PasswordHasher;
 import csc207.mcp.interface_adapter.login.LoginController;
-import csc207.mcp.interface_adapter.login.LoginPresenter;
-import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.use_case.login.LoginDataAccessInterface;
 import csc207.mcp.use_case.login.LoginInteractor;
-import csc207.mcp.use_case.login.LoginOutputData;
-import java.util.function.Consumer;
+import csc207.mcp.use_case.login.LoginOutputBoundary;
 
 /** Assembles the login use case with the same gateway as registration. */
 public final class LoginFactory {
     private LoginFactory() { }
 
     /** Resolves gateway configuration when the first login is submitted. */
-    public static LoginController create(LoginViewModel viewModel, Consumer<LoginOutputData> onLoginSuccess) {
-        LoginPresenter presenter = new LoginPresenter(viewModel, onLoginSuccess);
+    public static LoginController create(LoginOutputBoundary presenter) {
         LoginInteractor interactor = new LoginInteractor(remoteDataAccess(), presenter, new Pbkdf2PasswordHasher());
         return new LoginController(interactor);
     }

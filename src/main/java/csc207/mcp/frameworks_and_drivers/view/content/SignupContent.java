@@ -1,12 +1,10 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import csc207.mcp.interface_adapter.signup.SignupController;
-import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.util.Objects;
-import java.util.concurrent.Executor;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
-import javafx.concurrent.Task;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -18,8 +16,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * Registration form view using the shared {@link ContentView} panel and observing
- * {@link SignupViewModel} results asynchronously.
+ * Passive registration form using the shared {@link ContentView} panel.
  */
 public final class SignupContent extends ContentView {
   private final TextField username = new TextField();
@@ -29,23 +26,13 @@ public final class SignupContent extends ContentView {
   private final Label message = new Label();
   private final Button submit = new Button("Create account");
   private final BooleanProperty busy = new SimpleBooleanProperty(false);
-  private final SignupController controller;
-  private final Executor executor;
+  private final ObjectProperty<SubmitHandler> onSubmit = new SimpleObjectProperty<>();
+  private final ObjectProperty<Runnable> onLogin = new SimpleObjectProperty<>();
 
   /**
-   * Constructs the signup form and wires input controls, async submission, and result handling.
-   *
-   * @param controller controller executing the signup use case
-   * @param viewModel observable view model receiving signup outcomes
-   * @param showLogin callback that navigates back to the login page
-   * @param executor background executor used to run signup requests off the JavaFX thread
+   * Constructs a standalone signup form with submission disabled until a callback is supplied.
    */
-  public SignupContent(SignupController controller, SignupViewModel viewModel,
-      Runnable showLogin, Executor executor) {
-    this.controller = Objects.requireNonNull(controller);
-    this.executor = Objects.requireNonNull(executor);
-    Objects.requireNonNull(viewModel);
-    Objects.requireNonNull(showLogin);
+  public SignupContent() {
     getStylesheets().add(Objects.requireNonNull(
         getClass().getResource("/styles/signup.css")).toExternalForm());
 
@@ -73,7 +60,7 @@ public final class SignupContent extends ContentView {
     submit.getStyleClass().addAll("overlay-auth-button", "overlay-signup-button");
     submit.setMaxWidth(Double.MAX_VALUE);
     submit.setMinHeight(44);
-    submit.disableProperty().bind(busy);
+    submit.disableProperty().bind(busy.or(onSubmit.isNull()));
     submit.textProperty().bind(javafx.beans.binding.Bindings.when(busy)
         .then("Creating account…").otherwise("Create account"));
     submit.setOnAction(event -> submit());
@@ -82,11 +69,14 @@ public final class SignupContent extends ContentView {
     Button login = new Button("Log in");
     login.setId("signup-login");
     login.getStyleClass().addAll("overlay-auth-button", "overlay-login-button");
-    login.disableProperty().bind(busy);
+    login.disableProperty().bind(busy.or(onLogin.isNull()));
     login.setOnAction(event -> {
+      if (busy.get() || onLogin.get() == null) {
+        return;
+      }
       clearPasswords();
       message.setText("");
-      showLogin.run();
+      onLogin.get().run();
     });
     HBox loginRow = new HBox(4, new Label("Already have an account?"), login);
     loginRow.setAlignment(Pos.CENTER);
@@ -117,15 +107,6 @@ public final class SignupContent extends ContentView {
     for (TextField field : new TextField[] {username, email, password, repeatPassword}) {
       field.disableProperty().bind(busy);
     }
-    viewModel.stateProperty().addListener((observable, oldResult, result) -> {
-      busy.set(false);
-      clearPasswords();
-      message.setText(result.getErrorMessage());
-      if (result.isSuccessful()) {
-        username.clear();
-        email.clear();
-      }
-    });
     // Leaving through the sidebar must not leave password fields populated.
     parentProperty().addListener((observable, oldParent, newParent) -> {
       if (newParent == null) {
@@ -144,43 +125,74 @@ public final class SignupContent extends ContentView {
   }
 
   private void submit() {
-    // Guard against duplicate submissions while a registration request is already in flight.
-    if (busy.get()) {
+    if (busy.get() || onSubmit.get() == null) {
       return;
     }
-    // Snapshot field values on the FX thread before dispatching to the worker thread.
-    String submittedUsername = username.getText();
-    String submittedEmail = email.getText();
-    String submittedPassword = password.getText();
-    String confirmation = repeatPassword.getText();
     message.setText("");
-    busy.set(true);
-    Task<Void> task = new Task<>() {
-      @Override
-      protected Void call() {
-        controller.execute(submittedUsername, submittedEmail, submittedPassword, confirmation);
-        return null;
-      }
-    };
-    // Recover UI state if the background task throws an unexpected runtime exception (normal
-    // validation/domain failures are reported through viewModel instead).
-    task.setOnFailed(event -> {
-      busy.set(false);
-      clearPasswords();
-      message.setText("Registration is temporarily unavailable. Please try again.");
-    });
-    try {
-      executor.execute(task);
-    } catch (RuntimeException failure) {
-      // Also recover if the executor itself rejects the task (e.g., during shutdown).
-      busy.set(false);
-      clearPasswords();
-      message.setText("Registration is temporarily unavailable. Please try again.");
-    }
+    onSubmit.get().submit(username.getText(), email.getText(), password.getText(),
+        repeatPassword.getText());
   }
 
-  private void clearPasswords() {
+  /**
+   * Supplies the callback receiving the four input values without business validation.
+   *
+   * @param callback submission callback, or null to disable submission
+   */
+  public void setOnSubmit(SubmitHandler callback) {
+    onSubmit.set(callback);
+  }
+
+  /**
+   * Supplies navigation to the login page.
+   *
+   * @param callback navigation callback, or null to disable navigation
+   */
+  public void setOnLogin(Runnable callback) {
+    onLogin.set(callback);
+  }
+
+  /**
+   * Updates input availability, progress visibility, and the submission button label.
+   *
+   * @param value whether a registration request is in progress
+   */
+  public void setBusy(boolean value) {
+    busy.set(value);
+  }
+
+  /**
+   * Displays a message without interpreting business state.
+   *
+   * @param text message text, or an empty string to clear it
+   */
+  public void showMessage(String text) {
+    message.setText(text);
+  }
+
+  /** Clears both password inputs. */
+  public void clearPasswords() {
     password.clear();
     repeatPassword.clear();
+  }
+
+  /** Clears all four input fields. */
+  public void clearForm() {
+    username.clear();
+    email.clear();
+    clearPasswords();
+  }
+
+  /** Receives a snapshot of the signup form inputs on the JavaFX application thread. */
+  @FunctionalInterface
+  public interface SubmitHandler {
+    /**
+     * Handles a submission without retaining or modifying the form controls.
+     *
+     * @param username entered username
+     * @param email entered email address
+     * @param password entered password
+     * @param repeatPassword entered password confirmation
+     */
+    void submit(String username, String email, String password, String repeatPassword);
   }
 }
