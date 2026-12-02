@@ -1,5 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
+import csc207.mcp.app.AppPageBindings;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
 import csc207.mcp.app.SignupFactory;
@@ -19,7 +20,11 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
+import csc207.mcp.interface_adapter.load_mcps.LoadMcpsPresenter;
+import csc207.mcp.interface_adapter.login.LoginPresenter;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
+import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,7 +35,6 @@ import java.util.concurrent.Executors;
 import javafx.application.Application;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -71,27 +75,32 @@ public class Main extends Application {
         // ===== 2. Pages & Use Case Wiring =====
         // -- Auth (Login & Signup) --
         LoginViewModel loginModel = new LoginViewModel();
-        var loginController = LoginFactory.create(loginModel, session::login);
-        LoginContent login = new LoginContent(loginController, loginModel);
+        var loginPresenter = new LoginPresenter(loginModel, session::login);
+        var loginController = LoginFactory.create(loginPresenter);
+        LoginContent login = new LoginContent();
+        SignupContent signup = new SignupContent();
         SignupViewModel signupModel = new SignupViewModel();
-        var signupController = SignupFactory.create(signupModel, () -> {
-            root.setCenter(login);
-            Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
-            confirmation.initOwner(stage);
-            confirmation.setTitle("Account created");
-            confirmation.setHeaderText("Welcome, " + signupModel.getUsername() + "!");
-            confirmation.setContentText("You can now log in with your username or email.");
-            confirmation.show();
+        Runnable showLogin = () -> root.setCenter(login);
+        var signupPresenter = new SignupPresenter(signupModel, () -> {
+            showLogin.run();
+            signup.showAccountCreated(stage, signupModel.getUsername());
         });
-        ContentView signup = new SignupContent(signupController, signupModel,
-                () -> root.setCenter(login), signupWorker);
-        login.setOnSignup(() -> root.setCenter(signup));
+        var signupController = SignupFactory.create(signupPresenter);
+        AppPageBindings.bindSignup(signup, signupController, signupModel,
+                signupPresenter, showLogin, signupWorker);
+        AppPageBindings.bindLogin(login, loginController, loginModel, loginPresenter,
+                () -> root.setCenter(signup));
 
         // -- Home & Marketplace --
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
-        var loadMcpsController = LoadMcpsFactory.create(marketViewModel);
-        HomeContent home = new HomeContent(marketViewModel, expandedCardOverlay,
-                () -> root.setCenter(login), () -> root.setCenter(signup));
+        HomeContent home = new HomeContent(expandedCardOverlay);
+        marketViewModel.stateProperty().addListener(
+                (observable, before, state) -> home.showMcps(state.getMcps()));
+        home.showMcps(marketViewModel.getMcps());
+        LoadMcpsPresenter loadMcpsPresenter = new LoadMcpsPresenter(marketViewModel);
+        LoadMcpsController loadMcpsController = LoadMcpsFactory.create(loadMcpsPresenter);
+        AppPageBindings.bindHome(home, loadMcpsController, loadMcpsPresenter,
+                session, showLogin, () -> root.setCenter(signup), loadMcpsWorker);
 
         // -- Account & API Keys --
         ContentView account = new AccountContent();
@@ -104,14 +113,10 @@ public class Main extends Application {
 
         // ===== 3. Cross-Page State & Startup =====
         session.addAuthStateListener(loggedIn -> {
-            home.onAuthStateChanged(loggedIn);
             if (loggedIn && root.getCenter() == login) {
                 root.setCenter(home);
             }
         });
-        home.onAuthStateChanged(session.isLoggedIn());
-        // Fetch the initial marketplace catalog off the JavaFX thread so startup stays responsive.
-        loadMcpsWorker.execute(loadMcpsController::execute);
 
         // ===== 4. App Shell, Theme & Window =====
         // -- Header & Sidebars --

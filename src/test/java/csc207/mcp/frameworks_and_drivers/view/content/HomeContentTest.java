@@ -1,0 +1,227 @@
+package csc207.mcp.frameworks_and_drivers.view.content;
+
+import csc207.mcp.app.AppPageBindings;
+import csc207.mcp.interface_adapter.MarketViewModel;
+import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
+import csc207.mcp.interface_adapter.load_mcps.LoadMcpsPresenter;
+import csc207.mcp.use_case.load_mcps.LoadMcpsOutputData;
+import csc207.mcp.use_case.login.LoginOutputData;
+import csc207.mcp.use_case.mcp_data.McpData;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.stage.Stage;
+
+/** Regression checks for passive home navigation, session binding, and background loading. */
+public final class HomeContentTest {
+  private static int checks;
+
+  private HomeContentTest() {}
+
+  /**
+   * Runs with real JavaFX controls and controlled workers, without a server or database.
+   *
+   * @param args unused command-line arguments
+   * @throws Exception if a UI action or assertion fails
+   */
+  public static void main(String[] args) throws Exception {
+    Platform.startup(() -> {});
+    Platform.setImplicitExit(false);
+    Stage stage = fx(Stage::new);
+    try {
+      passiveView(stage);
+      catalogAndSession(stage);
+      requestFailures(stage);
+      virtualWorker(stage);
+      System.out.println("Home JavaFX checks passed: " + checks);
+    } finally {
+      fx(() -> {
+        stage.close();
+        return null;
+      });
+      Platform.exit();
+    }
+  }
+
+  private static void passiveView(Stage stage) throws Exception {
+    fx(() -> {
+      Form form = open(stage);
+      check(form.login().isDisabled() && form.signup().isDisabled(),
+          "standalone home navigation is disabled until callbacks are provided");
+      AtomicInteger logins = new AtomicInteger();
+      AtomicInteger signups = new AtomicInteger();
+      form.view().setOnLogin(logins::incrementAndGet);
+      form.view().setOnSignup(signups::incrementAndGet);
+      form.login().fire();
+      form.signup().fire();
+      check(logins.get() == 1 && signups.get() == 1, "navigation invokes each callback once");
+      form.view().setLoggedIn(true);
+      check(!form.login().getParent().isVisible() && !form.login().getParent().isManaged(),
+          "signed-in layout hides and unmanages authentication controls");
+      form.view().setLoggedIn(false);
+      check(form.login().getParent().isVisible() && form.login().getParent().isManaged(),
+          "signed-out layout restores authentication controls");
+      form.view().setOnLogin(null);
+      form.view().setOnSignup(null);
+      form.login().fire();
+      form.signup().fire();
+      check(form.login().isDisabled() && form.signup().isDisabled()
+          && logins.get() == 1 && signups.get() == 1, "removing callbacks disables navigation");
+      return null;
+    });
+  }
+
+  private static void catalogAndSession(Stage stage) throws Exception {
+    AtomicReference<Runnable> queued = new AtomicReference<>();
+    AtomicBoolean offFx = new AtomicBoolean();
+    AtomicBoolean presentedOnFx = new AtomicBoolean();
+    AtomicInteger loads = new AtomicInteger();
+    AtomicInteger logins = new AtomicInteger();
+    AtomicInteger signups = new AtomicInteger();
+    MarketViewModel model = new MarketViewModel();
+    Session session = new Session();
+    List<McpData> entries = List.of(new McpData("m1", "Example", "Example server", List.of()));
+    Form form = fx(() -> {
+      Form current = open(stage);
+      session.login(new LoginOutputData("u1", "alice", "alice@example.test"));
+      LoadMcpsPresenter presenter = new LoadMcpsPresenter(model);
+      model.stateProperty().addListener((observable, before, state) ->
+          presentedOnFx.set(Platform.isFxApplicationThread()));
+      LoadMcpsController controller = new LoadMcpsController(() -> {
+        offFx.set(!Platform.isFxApplicationThread());
+        loads.incrementAndGet();
+        presenter.prepareSuccessView(new LoadMcpsOutputData(entries));
+      });
+      AppPageBindings.bindHome(current.view(), controller, presenter, session,
+          logins::incrementAndGet, signups::incrementAndGet, task -> {
+            check(queued.compareAndSet(null, task), "exactly one startup load is queued");
+          });
+      check(loads.get() == 0 && queued.get() != null,
+          "binding queues rather than executes loading");
+      check(!current.login().getParent().isVisible(),
+          "binding applies an existing signed-in state");
+      session.logout();
+      check(current.login().getParent().isVisible(), "logout updates the home controls");
+      current.login().fire();
+      current.signup().fire();
+      check(logins.get() == 1 && signups.get() == 1, "binding registers navigation callbacks");
+      return current;
+    });
+    queued.getAndSet(null).run();
+    fx(() -> {
+      check(offFx.get() && loads.get() == 1, "initial controller call runs once off the FX thread");
+      check(model.isLoaded() && model.getMcps().equals(entries), "catalog results reach the model");
+      check(presentedOnFx.get(), "catalog results are published on the FX thread");
+      session.login(new LoginOutputData("u1", "alice", "alice@example.test"));
+      check(!form.login().getParent().isVisible(), "later login updates the home controls");
+      session.logout();
+      check(form.login().getParent().isVisible() && !form.login().isDisabled(),
+          "logout restores usable navigation");
+      check(loads.get() == 1, "authentication changes do not repeat the catalog request");
+      return null;
+    });
+  }
+
+  private static void requestFailures(Stage stage) throws Exception {
+    AtomicReference<Runnable> queued = new AtomicReference<>();
+    MarketViewModel failed = new MarketViewModel();
+    fx(() -> {
+      LoadMcpsPresenter presenter = new LoadMcpsPresenter(failed);
+      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+        throw new IllegalStateException("private controller details");
+      }), presenter, new Session(), () -> {}, () -> {}, queued::set);
+      return null;
+    });
+    queued.getAndSet(null).run();
+    fx(() -> {
+      assertFailure(failed);
+      MarketViewModel rejected = new MarketViewModel();
+      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+        throw new AssertionError("rejected work must not execute");
+      }), new LoadMcpsPresenter(rejected), new Session(), () -> {}, () -> {}, task -> {
+        throw new RejectedExecutionException("private executor details");
+      });
+      assertFailure(rejected);
+      return null;
+    });
+
+    MarketViewModel cancelled = new MarketViewModel();
+    fx(() -> {
+      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+        throw new AssertionError("cancelled work must not execute");
+      }), new LoadMcpsPresenter(cancelled), new Session(),
+          () -> {}, () -> {}, queued::set);
+      ((Task<?>) queued.getAndSet(null)).cancel();
+      return null;
+    });
+    fx(() -> {
+      assertFailure(cancelled);
+      return null;
+    });
+  }
+
+  private static void virtualWorker(Stage stage) throws Exception {
+    CountDownLatch ran = new CountDownLatch(1);
+    AtomicBoolean virtual = new AtomicBoolean();
+    MarketViewModel model = new MarketViewModel();
+    fx(() -> {
+      LoadMcpsPresenter presenter = new LoadMcpsPresenter(model);
+      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+        virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
+        presenter.prepareFailView("Catalog unavailable");
+        ran.countDown();
+      }), presenter, new Session(), () -> {}, () -> {});
+      return null;
+    });
+    check(ran.await(10, TimeUnit.SECONDS), "default home worker executes");
+    fx(() -> {
+      check(virtual.get(), "default binding uses a virtual background thread");
+      check(model.getErrorMessage().equals("Catalog unavailable"),
+          "normal load failure keeps the presenter's message");
+      return null;
+    });
+  }
+
+  private static Form open(Stage stage) {
+    HomeContent home = new HomeContent();
+    stage.setScene(new Scene(home, 900, 650));
+    stage.show();
+    home.applyCss();
+    home.layout();
+    return new Form(home, (Button) home.lookup(".overlay-login-button"),
+        (Button) home.lookup(".overlay-signup-button"));
+  }
+
+  private static void assertFailure(MarketViewModel model) {
+    check(!model.isLoaded() && model.getMcps().isEmpty(),
+        "request failure publishes failure state");
+    check(model.getErrorMessage().equals("Unable to load marketplace servers. Please try again."),
+        "request failure publishes the existing sanitized fallback message");
+  }
+
+  private static void check(boolean condition, String message) {
+    if (!condition) {
+      throw new AssertionError(message);
+    }
+    checks++;
+  }
+
+  private static <T> T fx(Callable<T> action) throws Exception {
+    FutureTask<T> task = new FutureTask<>(action);
+    Platform.runLater(task);
+    return task.get(15, TimeUnit.SECONDS);
+  }
+
+  private record Form(HomeContent view, Button login, Button signup) {}
+}

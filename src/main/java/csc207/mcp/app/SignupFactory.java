@@ -9,6 +9,7 @@ import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import csc207.mcp.use_case.signup.SignupInteractor;
+import csc207.mcp.use_case.signup.SignupOutputBoundary;
 import java.util.function.Consumer;
 
 /** Assembles signup dependencies; callers may inject a DAO for testing. */
@@ -16,8 +17,8 @@ public final class SignupFactory {
     private SignupFactory() { }
 
     /** Production entry point; resolves remote configuration when registration is submitted. */
-    public static SignupController create(SignupViewModel viewModel, Runnable showLoginView) {
-        return create(remoteDataAccess(), viewModel, showLoginView);
+    public static SignupController create(SignupOutputBoundary presenter) {
+        return create(remoteDataAccess(), presenter);
     }
 
     private static SignupDataAccessInterface remoteDataAccess() {
@@ -44,17 +45,17 @@ public final class SignupFactory {
     public static SignupController create(SignupDataAccessInterface dataAccess,
                                           SignupViewModel viewModel, Runnable showLoginView) {
         SignupPresenter presenter = new SignupPresenter(viewModel, showLoginView);
-        return assemble(dataAccess, presenter);
+        return create(dataAccess, presenter);
     }
     /** For tests or an application-provided UI dispatcher. */
     public static SignupController create(SignupDataAccessInterface dataAccess,
                                           SignupViewModel viewModel, Runnable showLoginView,
                                           Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new SignupPresenter(viewModel, showLoginView, uiDispatcher));
+        return create(dataAccess, new SignupPresenter(viewModel, showLoginView, uiDispatcher));
     }
 
-    private static SignupController assemble(SignupDataAccessInterface dataAccess,
-                                             SignupPresenter presenter) {
+    /** Creates a controller using the supplied DAO and the page's presenter. */
+    public static SignupController create(SignupDataAccessInterface dataAccess, SignupOutputBoundary presenter) {
         SignupInteractor interactor = new SignupInteractor(dataAccess, presenter, new Pbkdf2PasswordHasher());
         return new SignupController(interactor);
     }
