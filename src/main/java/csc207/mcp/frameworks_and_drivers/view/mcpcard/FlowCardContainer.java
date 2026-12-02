@@ -98,7 +98,7 @@ public final class FlowCardContainer implements CardContainer {
      * {@inheritDoc}
      */
     @Override
-    public void setCards(List<McpCard> cards) {
+    public void setCards(List<? extends McpCard> cards) {
         Objects.requireNonNull(cards);
         for (Node child : pane.getChildren()) {
             if (child instanceof McpCard existingCard) {

@@ -14,6 +14,23 @@
     -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.09), 16, 0, 0, 5);
 }
 
+.toolkit-mcp-card {
+    -fx-cursor: hand;
+    -fx-padding: 12 14 10 14;
+}
+
+.toolkit-mcp-card .mcp-tool-chip {
+    -fx-font-size: 11px;
+    -fx-padding: 2 8 2 8;
+    -fx-alignment: center;
+    -fx-translate-y: 3;
+}
+
+.mcp-card:selected {
+    -fx-border-color: #18181B;
+    -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.09), 14, 0, 0, 4);
+}
+
 .mcp-card-title {
     -fx-text-fill: #18181B;
     -fx-font-size: 19px;
@@ -92,14 +109,56 @@
     -fx-text-fill: #3E4450;
 }
 
-/* Expanded MCP card overlay (max 540 x 500) */
-.expanded-mcp-card {
+/* Shared MCP detail card surface */
+.mcp-detail-card {
     -fx-background-color: #FFFFFF;
     -fx-background-radius: 20;
     -fx-border-color: #D0D5DD;
     -fx-border-width: 1;
     -fx-border-radius: 20;
+}
+
+/* Expanded MCP card overlay (max 540 x 500) */
+.expanded-mcp-card {
     -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.18), 48, 0, 0, 20);
+}
+
+/* Embedded Toolkit detail card */
+.toolkit-detail-card {
+    -fx-border-color: #E4E7EC;
+    -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.05), 12, 0, 0, 3);
+}
+
+.mcp-remove-button {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 999;
+    -fx-background-insets: 0;
+    -fx-border-color: #E4E7EC;
+    -fx-border-width: 1;
+    -fx-border-radius: 999;
+    -fx-text-fill: #B42318;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 14 5 14;
+    -fx-cursor: hand;
+}
+
+.mcp-remove-button:hover {
+    -fx-background-color: #FEF3F2;
+    -fx-border-color: #FECDCA;
+    -fx-text-fill: #B42318;
+}
+
+.mcp-remove-button:confirming {
+    -fx-background-color: #D92D20;
+    -fx-border-color: #D92D20;
+    -fx-text-fill: #FFFFFF;
+}
+
+.mcp-remove-button:confirming:hover {
+    -fx-background-color: #B42318;
+    -fx-border-color: #B42318;
+    -fx-text-fill: #FFFFFF;
 }
 
 .expanded-mcp-header {

@@ -3,7 +3,6 @@ package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
-
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
 import javafx.beans.value.ObservableDoubleValue;
@@ -150,7 +149,7 @@ public final class McpCardsPane extends VBox {
      *
      * @param cards the new {@link McpCard} items to display
      */
-    public void setCards(List<McpCard> cards) {
+    public void setCards(List<? extends McpCard> cards) {
         Objects.requireNonNull(cards);
         if (cardRegistrar != null) {
             cards.forEach(cardRegistrar);
