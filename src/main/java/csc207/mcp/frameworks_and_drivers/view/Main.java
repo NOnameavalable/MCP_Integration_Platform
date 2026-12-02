@@ -1,5 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
+import csc207.mcp.app.AppPageBindings;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
 import csc207.mcp.app.SignupFactory;
@@ -19,7 +20,9 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.login.LoginPresenter;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
+import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
 import java.io.InputStream;
@@ -71,10 +74,11 @@ public class Main extends Application {
         // ===== 2. Pages & Use Case Wiring =====
         // -- Auth (Login & Signup) --
         LoginViewModel loginModel = new LoginViewModel();
-        var loginController = LoginFactory.create(loginModel, session::login);
-        LoginContent login = new LoginContent(loginController, loginModel);
+        var loginPresenter = new LoginPresenter(loginModel, session::login);
+        var loginController = LoginFactory.create(loginPresenter);
+        LoginContent login = new LoginContent();
         SignupViewModel signupModel = new SignupViewModel();
-        var signupController = SignupFactory.create(signupModel, () -> {
+        var signupPresenter = new SignupPresenter(signupModel, () -> {
             root.setCenter(login);
             Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
             confirmation.initOwner(stage);
@@ -83,9 +87,12 @@ public class Main extends Application {
             confirmation.setContentText("You can now log in with your username or email.");
             confirmation.show();
         });
-        ContentView signup = new SignupContent(signupController, signupModel,
+        var signupController = SignupFactory.create(signupPresenter);
+        SignupContent signup = new SignupContent();
+        AppPageBindings.bindSignup(signup, signupController, signupModel, signupPresenter,
                 () -> root.setCenter(login), signupWorker);
-        login.setOnSignup(() -> root.setCenter(signup));
+        AppPageBindings.bindLogin(login, loginController, loginModel, loginPresenter,
+                () -> root.setCenter(signup));
 
         // -- Home & Marketplace --
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();

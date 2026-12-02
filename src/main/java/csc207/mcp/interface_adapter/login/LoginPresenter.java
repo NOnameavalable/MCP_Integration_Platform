@@ -40,6 +40,11 @@ public final class LoginPresenter implements LoginOutputBoundary {
         uiDispatcher.accept(() -> viewModel.showFailure(errorMessage));
     }
 
+    /** Presents a generic error when a login request cannot complete. */
+    public void prepareRequestFailureView() {
+        prepareFailView("Unable to log in. Please try again.");
+    }
+
     private static void dispatchToJavaFx(Runnable action) {
         if (Platform.isFxApplicationThread()) {
             action.run();

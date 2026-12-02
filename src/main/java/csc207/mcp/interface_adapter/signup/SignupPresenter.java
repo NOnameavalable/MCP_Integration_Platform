@@ -40,6 +40,11 @@ public final class SignupPresenter implements SignupOutputBoundary {
         uiDispatcher.accept(() -> viewModel.showFailure(errorMessage));
     }
 
+    /** Presents a generic error when a signup request cannot complete. */
+    public void prepareRequestFailureView() {
+        prepareFailView("Registration is temporarily unavailable. Please try again.");
+    }
+
     private static void dispatchToJavaFx(Runnable action) {
         if (Platform.isFxApplicationThread()) {
             action.run();
