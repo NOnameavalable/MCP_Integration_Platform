@@ -119,7 +119,10 @@ public final class SignupContentTest {
       fx(() -> {
         check(navigations.get() == 1, "saved registration triggers success navigation once");
         check(field("signup-password").getText().isEmpty()
-            && field("signup-email").getText().isEmpty(), "success clears the form");
+            && field("signup-repeat-password").getText().isEmpty(), "success clears both passwords");
+        check(field("signup-username").getText().equals("alice")
+            && field("signup-email").getText().equals("alice@example.test"),
+            "success preserves username and email");
         fill("alice", "alice@example.test", "secret", "secret");
         button("signup-submit").fire();
         return null;

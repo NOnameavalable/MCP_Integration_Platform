@@ -45,7 +45,7 @@ public final class McpCardPreviewTest {
     /**
      * Launches the interactive desktop preview window directly from an IDE or Maven classpath.
      *
-     * @param args command-line arguments passed to JavaFX
+     * @param args optional {@code --smoke} argument to verify the cards and close
      */
     public static void main(String[] args) {
         // Required by JavaFX 25 for HeaderBar and StageStyle.EXTENDED.
@@ -75,12 +75,12 @@ public final class McpCardPreviewTest {
             ContentView account = new AccountContent();
             ContentView toolkit = new ToolkitContent();
             ContentView gateway = new McpGatewayContent();
-            HomeContent home = new HomeContent(
-                    marketViewModel,
-                    expandedOverlay,
-                    () -> root.setCenter(login),
-                    () -> root.setCenter(login));
-            home.onAuthStateChanged(false);
+            HomeContent home = new HomeContent(expandedOverlay);
+            home.setOnLogin(() -> root.setCenter(login));
+            home.setOnSignup(() -> root.setCenter(login));
+            home.setLoggedIn(false);
+            marketViewModel.stateProperty().addListener(
+                    (observable, before, state) -> home.showMcps(state.getMcps()));
 
             var loadController = LoadMcpsFactory.create(dummyCatalogDao(), marketViewModel);
             loadController.execute();
@@ -119,6 +119,18 @@ public final class McpCardPreviewTest {
             stage.setScene(scene);
             header.configureWindow(stage);
             stage.show();
+            if (getParameters().getRaw().contains("--smoke")) {
+                try {
+                    sceneRoot.applyCss();
+                    sceneRoot.layout();
+                    if (home.lookupAll(".mcp-card").size() != DUMMY_CARD_COUNT) {
+                        throw new AssertionError("The marketplace did not display all sample cards");
+                    }
+                    System.out.println("MCP card preview checks passed");
+                } finally {
+                    stage.close();
+                }
+            }
         }
     }
 

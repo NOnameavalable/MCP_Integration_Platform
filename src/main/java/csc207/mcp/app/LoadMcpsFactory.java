@@ -60,6 +60,16 @@ public final class LoadMcpsFactory {
     }
 
     /**
+     * Assembles catalog loading with an application-provided presenter.
+     *
+     * @param presenter shared presenter used by the interactor and page binding
+     * @return the assembled catalog load controller
+     */
+    public static LoadMcpsController create(LoadMcpsPresenter presenter) {
+        return assemble(remoteDataAccess(), presenter);
+    }
+
+    /**
      * Creates a lazy {@link LoadMcpsDataAccessInterface} that initializes an
      * {@link HttpLoadMcpsDataAccessObject} from system properties or environment variables on first
      * invocation.

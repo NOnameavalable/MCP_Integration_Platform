@@ -1,7 +1,11 @@
 package csc207.mcp.app;
 
+import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.SignupContent;
+import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
+import csc207.mcp.interface_adapter.load_mcps.LoadMcpsPresenter;
 import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginPresenter;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
@@ -15,6 +19,68 @@ import javafx.concurrent.Task;
 /** Connects passive application pages to use cases and observable presentation state. */
 public final class AppPageBindings {
   private AppPageBindings() {}
+
+  /**
+   * Wires home using a virtual background thread for the initial catalog request.
+   *
+   * @param view passive home page
+   * @param controller marketplace load controller
+   * @param presenter presenter for catalog request failures
+   * @param session current authentication session
+   * @param showLogin navigation callback for login
+   * @param showSignup navigation callback for registration
+   */
+  public static void bindHome(HomeContent view, LoadMcpsController controller,
+      LoadMcpsPresenter presenter, Session session,
+      Runnable showLogin, Runnable showSignup) {
+    bindHome(view, controller, presenter, session, showLogin, showSignup,
+        task -> Thread.ofVirtual().name("load-mcps-request").start(task));
+  }
+
+  /**
+   * Wires home and queues the initial catalog load on a caller-owned executor.
+   *
+   * <p>Call once per page on the JavaFX application thread. The executor must run requests off
+   * that thread; it remains owned by the caller. Presenters publish results on the JavaFX thread.
+   *
+   * @param view passive home page
+   * @param controller marketplace load controller
+   * @param presenter presenter for catalog request failures
+   * @param session current authentication session
+   * @param showLogin navigation callback for login
+   * @param showSignup navigation callback for registration
+   * @param executor background executor, injectable for deterministic tests
+   */
+  public static void bindHome(HomeContent view, LoadMcpsController controller,
+      LoadMcpsPresenter presenter, Session session,
+      Runnable showLogin, Runnable showSignup, Executor executor) {
+    Objects.requireNonNull(view);
+    Objects.requireNonNull(controller);
+    Objects.requireNonNull(presenter);
+    Objects.requireNonNull(session);
+    Objects.requireNonNull(showLogin);
+    Objects.requireNonNull(showSignup);
+    Objects.requireNonNull(executor);
+    view.setOnLogin(showLogin);
+    view.setOnSignup(showSignup);
+    session.addAuthStateListener(view::setLoggedIn);
+    view.setLoggedIn(session.isLoggedIn());
+
+    Task<Void> request = new Task<>() {
+      @Override
+      protected Void call() {
+        controller.execute();
+        return null;
+      }
+    };
+    request.setOnFailed(event -> presenter.prepareRequestFailureView());
+    request.setOnCancelled(event -> presenter.prepareRequestFailureView());
+    try {
+      executor.execute(request);
+    } catch (RuntimeException failure) {
+      presenter.prepareRequestFailureView();
+    }
+  }
 
   /**
    * Wires login using a virtual background thread for each request.
@@ -119,9 +185,6 @@ public final class AppPageBindings {
       view.setBusy(false);
       view.clearPasswords();
       view.showMessage(result.getErrorMessage());
-      if (result.isSuccessful()) {
-        view.clearForm();
-      }
     });
     view.setOnSubmit((username, email, password, repeatPassword) -> {
       view.setBusy(true);

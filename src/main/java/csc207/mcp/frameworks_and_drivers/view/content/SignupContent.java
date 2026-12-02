@@ -6,6 +6,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -14,6 +15,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 
 /**
  * Passive registration form using the shared {@link ContentView} panel.
@@ -169,17 +171,25 @@ public final class SignupContent extends ContentView {
     message.setText(text);
   }
 
+  /**
+   * Shows a confirmation after an account has been created.
+   *
+   * @param owner window that owns the confirmation dialog
+   * @param registeredUsername username for the new account
+   */
+  public void showAccountCreated(Window owner, String registeredUsername) {
+    Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
+    confirmation.initOwner(owner);
+    confirmation.setTitle("Account created");
+    confirmation.setHeaderText("Welcome, " + registeredUsername + "!");
+    confirmation.setContentText("You can now log in with your username or email.");
+    confirmation.show();
+  }
+
   /** Clears both password inputs. */
   public void clearPasswords() {
     password.clear();
     repeatPassword.clear();
-  }
-
-  /** Clears all four input fields. */
-  public void clearForm() {
-    username.clear();
-    email.clear();
-    clearPasswords();
   }
 
   /** Receives a snapshot of the signup form inputs on the JavaFX application thread. */
