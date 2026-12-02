@@ -33,6 +33,8 @@ public final class OverlayLayer extends Pane {
 
     private final SearchBar searchBar = new SearchBar();
     private final HBox authControls = new HBox(4);
+    private final Button loginButton = new Button("Log in");
+    private final Button signupButton = new Button("Sign up");
     private final DoubleBinding expandedHeight;
 
     /**
@@ -72,19 +74,37 @@ public final class OverlayLayer extends Pane {
                 () -> Math.clamp(contentHeight.get() * AUTH_BUTTON_HEIGHT_FRACTION,
                         MIN_AUTH_BUTTON_HEIGHT, MAX_AUTH_BUTTON_HEIGHT),
                 contentHeight);
-        Button loginButton = new Button("Log in");
         loginButton.getStyleClass().addAll("overlay-auth-button", "overlay-login-button");
         loginButton.prefHeightProperty().bind(authButtonHeight);
-        loginButton.setOnAction(event -> onLogin.run());
-        Button signupButton = new Button("Sign up");
+        setOnLogin(onLogin);
         signupButton.getStyleClass().addAll("overlay-auth-button", "overlay-signup-button");
         signupButton.prefHeightProperty().bind(authButtonHeight);
-        signupButton.setOnAction(event -> onSignup.run());
+        setOnSignup(onSignup);
         authControls.setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
         authControls.setPickOnBounds(false);
         authControls.getChildren().addAll(loginButton, signupButton);
 
         getChildren().addAll(searchBar, authControls);
+    }
+
+    /**
+     * Supplies the login action independently of the overlay layout.
+     *
+     * @param callback navigation callback, or null to disable the button
+     */
+    public void setOnLogin(Runnable callback) {
+        loginButton.setOnAction(callback == null ? null : event -> callback.run());
+        loginButton.setDisable(callback == null);
+    }
+
+    /**
+     * Supplies the signup action independently of the overlay layout.
+     *
+     * @param callback navigation callback, or null to disable the button
+     */
+    public void setOnSignup(Runnable callback) {
+        signupButton.setOnAction(callback == null ? null : event -> callback.run());
+        signupButton.setDisable(callback == null);
     }
 
     /**

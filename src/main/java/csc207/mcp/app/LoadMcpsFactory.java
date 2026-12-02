@@ -32,6 +32,16 @@ public final class LoadMcpsFactory {
         return assemble(dataAccess, new LoadMcpsPresenter(viewModel, uiDispatcher));
     }
 
+    /**
+     * Assembles catalog loading with an application-provided presenter.
+     *
+     * @param presenter shared presenter used by the interactor and page binding
+     * @return the assembled catalog load controller
+     */
+    public static LoadMcpsController create(LoadMcpsPresenter presenter) {
+        return assemble(remoteDataAccess(), presenter);
+    }
+
     private static LoadMcpsDataAccessInterface remoteDataAccess() {
         return new LoadMcpsDataAccessInterface() {
             private HttpLoadMcpsDataAccessObject delegate;
