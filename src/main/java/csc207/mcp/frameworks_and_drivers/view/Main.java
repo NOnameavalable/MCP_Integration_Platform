@@ -87,22 +87,20 @@ public class Main extends Application {
         });
         var signupController = SignupFactory.create(signupPresenter);
         AppPageBindings.bindSignup(signup, signupController, signupModel,
-                signupPresenter, showLogin, signupWorker);
-        AppPageBindings.bindLogin(login, loginController, loginModel, loginPresenter,
-                () -> root.setCenter(signup));
+                signupPresenter::prepareRequestFailureView, showLogin, signupWorker);
+        AppPageBindings.bindLogin(login, loginController, loginModel,
+                loginPresenter::prepareRequestFailureView, () -> root.setCenter(signup));
 
         // -- Home & Marketplace --
         // TODO: Pass shared McpkitViewModel and AddToToolkit callback into HomeContent (HomeContent
         // owns wiring ToolkitAddable on both MarketMcpCard and expandedCardOverlay).
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
-        marketViewModel.stateProperty().addListener(
-                (observable, before, state) -> home.showMcps(state.getMcps()));
-        home.showMcps(marketViewModel.getMcps());
         LoadMcpsPresenter loadMcpsPresenter = new LoadMcpsPresenter(marketViewModel);
         LoadMcpsController loadMcpsController = LoadMcpsFactory.create(loadMcpsPresenter);
-        AppPageBindings.bindHome(home, loadMcpsController, loadMcpsPresenter,
-                session, showLogin, () -> root.setCenter(signup), loadMcpsWorker);
+        AppPageBindings.bindHome(home, marketViewModel, loadMcpsController,
+                loadMcpsPresenter::prepareRequestFailureView, session, showLogin,
+                () -> root.setCenter(signup), loadMcpsWorker);
 
         // -- Account & API Keys --
         ContentView account = new AccountContent();

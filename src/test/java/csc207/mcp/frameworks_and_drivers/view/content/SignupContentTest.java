@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -76,9 +77,10 @@ public final class SignupContentTest {
         SignupPresenter presenter = new SignupPresenter(model, navigations::incrementAndGet);
         var controller = SignupFactory.create(dao, presenter);
         view = new SignupContent();
-        AppPageBindings.bindSignup(view, controller, model, presenter, navigations::incrementAndGet, task -> {
-          check(queued.compareAndSet(null, task), "one background submission at a time");
-        });
+        AppPageBindings.bindSignup(view, controller, model, presenter::prepareRequestFailureView,
+            navigations::incrementAndGet, task -> {
+              check(queued.compareAndSet(null, task), "one background submission at a time");
+            });
         BorderPane root = new BorderPane(view);
         root.setTop(new PlatformHeader());
         Scene scene = new Scene(root, 1000, 700);
@@ -238,7 +240,8 @@ public final class SignupContentTest {
         throw new IllegalStateException("private server details");
       });
       SignupPresenter presenter = new SignupPresenter(failedModel, () -> {});
-      AppPageBindings.bindSignup(view, controller, failedModel, presenter, () -> {}, queued::set);
+      AppPageBindings.bindSignup(view, controller, failedModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set);
       fill("alice", "alice@example.test", "secret", "secret");
       button("signup-submit").fire();
       return null;
@@ -255,10 +258,33 @@ public final class SignupContentTest {
       };
       AppPageBindings.bindSignup(view, new SignupController(input -> {
         throw new AssertionError("rejected work must not execute");
-      }), rejectedModel, presenter, () -> {}, reject);
+      }), rejectedModel, presenter::prepareRequestFailureView, () -> {}, reject);
       fill("alice", "alice@example.test", "secret", "secret");
       button("signup-submit").fire();
       assertRecovered(rejectedModel);
+      return null;
+    });
+
+    SignupViewModel cancelledModel = new SignupViewModel();
+    AtomicBoolean started = new AtomicBoolean();
+    fx(() -> {
+      openStandalone();
+      SignupPresenter presenter = new SignupPresenter(cancelledModel, () -> {});
+      SignupController controller = new SignupController(input -> started.set(true));
+      AppPageBindings.bindSignup(view, controller, cancelledModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set);
+      fill("alice", "alice@example.test", "secret", "secret");
+      button("signup-submit").fire();
+      check(button("signup-submit").isDisabled(),
+          "pending signup disables submit before cancellation");
+      return null;
+    });
+    Task<?> cancelledRequest = (Task<?>) queued.getAndSet(null);
+    check(cancelledRequest.cancel(), "queued signup accepts cancellation");
+    cancelledRequest.run();
+    check(!started.get(), "cancelled signup skips controller execution");
+    fx(() -> {
+      assertRecovered(cancelledModel);
       return null;
     });
   }
@@ -275,7 +301,8 @@ public final class SignupContentTest {
         presenter.prepareFailView("The passwords do not match.");
         ran.countDown();
       });
-      AppPageBindings.bindSignup(view, controller, model, presenter, () -> {});
+      AppPageBindings.bindSignup(view, controller, model, presenter::prepareRequestFailureView,
+          () -> {});
       fill("alice", "alice@example.test", "secret", "different");
       button("signup-submit").fire();
       return null;

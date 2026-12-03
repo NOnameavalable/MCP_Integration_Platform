@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -134,9 +135,10 @@ public final class LoginContentTest {
           presenter.prepareSuccessView(new LoginOutputData("u1", "alice", "a@example.test"));
         }
       });
-      AppPageBindings.bindLogin(current.view(), controller, model, presenter, () -> {}, task -> {
-        check(queued.compareAndSet(null, task), "only one request is queued");
-      });
+      AppPageBindings.bindLogin(current.view(), controller, model,
+          presenter::prepareRequestFailureView, () -> {}, task -> {
+            check(queued.compareAndSet(null, task), "only one request is queued");
+          });
       check(!current.progress().isVisible() && !current.progress().getParent().isManaged(),
           "idle form hides the progress indicator and its row");
       current.password().setText("bad");
@@ -180,7 +182,8 @@ public final class LoginContentTest {
         throw new IllegalStateException("private server details");
       });
       LoginPresenter presenter = new LoginPresenter(failedModel, data -> {});
-      AppPageBindings.bindLogin(form.view(), controller, failedModel, presenter, () -> {}, queued::set);
+      AppPageBindings.bindLogin(form.view(), controller, failedModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set);
       fill(form, "alice", "secret");
       return form;
     });
@@ -195,9 +198,30 @@ public final class LoginContentTest {
       };
       AppPageBindings.bindLogin(rejected.view(), new LoginController(input -> {
         throw new AssertionError("rejected work must not execute");
-      }), rejectedModel, presenter, () -> {}, reject);
+      }), rejectedModel, presenter::prepareRequestFailureView, () -> {}, reject);
       fill(rejected, "alice", "secret");
       assertRecovered(rejected, rejectedModel);
+      return null;
+    });
+
+    LoginViewModel cancelledModel = new LoginViewModel();
+    AtomicBoolean started = new AtomicBoolean();
+    Form cancelled = fx(() -> {
+      Form form = open(stage);
+      LoginPresenter presenter = new LoginPresenter(cancelledModel, data -> {});
+      LoginController controller = new LoginController(input -> started.set(true));
+      AppPageBindings.bindLogin(form.view(), controller, cancelledModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set);
+      fill(form, "alice", "secret");
+      check(form.submit().isDisabled(), "pending login disables submit before cancellation");
+      return form;
+    });
+    Task<?> cancelledRequest = (Task<?>) queued.getAndSet(null);
+    check(cancelledRequest.cancel(), "queued login accepts cancellation");
+    cancelledRequest.run();
+    check(!started.get(), "cancelled login skips controller execution");
+    fx(() -> {
+      assertRecovered(cancelled, cancelledModel);
       return null;
     });
   }
@@ -213,7 +237,7 @@ public final class LoginContentTest {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
         presenter.prepareFailView("Wrong Password");
         ran.countDown();
-      }), model, presenter, () -> {});
+      }), model, presenter::prepareRequestFailureView, () -> {});
       fill(form, "alice", "secret");
       return null;
     });

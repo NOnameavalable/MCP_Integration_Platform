@@ -103,8 +103,9 @@ public final class HomeContentTest {
         loads.incrementAndGet();
         presenter.prepareSuccessView(new LoadMcpsOutputData(entries));
       });
-      AppPageBindings.bindHome(current.view(), controller, presenter, session,
-          logins::incrementAndGet, signups::incrementAndGet, task -> {
+      AppPageBindings.bindHome(current.view(), model, controller,
+          presenter::prepareRequestFailureView, session, logins::incrementAndGet,
+          signups::incrementAndGet, task -> {
             check(queued.compareAndSet(null, task), "exactly one startup load is queued");
           });
       check(loads.get() == 0 && queued.get() != null,
@@ -123,6 +124,13 @@ public final class HomeContentTest {
       check(offFx.get() && loads.get() == 1, "initial controller call runs once off the FX thread");
       check(model.isLoaded() && model.getMcps().equals(entries), "catalog results reach the model");
       check(presentedOnFx.get(), "catalog results are published on the FX thread");
+      check(form.view().lookupAll(".mcp-card").size() == entries.size(),
+          "binding renders the loaded catalog");
+      model.showFailure("Catalog unavailable");
+      check(form.view().lookupAll(".mcp-card").isEmpty(), "load failure clears the cards");
+      model.showSuccess(entries);
+      model.showSuccess(List.of());
+      check(form.view().lookupAll(".mcp-card").isEmpty(), "an empty catalog clears the cards");
       session.login(new LoginOutputData("u1", "alice", "alice@example.test"));
       check(!form.login().getParent().isVisible(), "later login updates the home controls");
       session.logout();
@@ -138,18 +146,19 @@ public final class HomeContentTest {
     MarketViewModel failed = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(failed);
-      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+      AppPageBindings.bindHome(open(stage).view(), failed, new LoadMcpsController(() -> {
         throw new IllegalStateException("private controller details");
-      }), presenter, new Session(), () -> {}, () -> {}, queued::set);
+      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, queued::set);
       return null;
     });
     queued.getAndSet(null).run();
     fx(() -> {
       assertFailure(failed);
       MarketViewModel rejected = new MarketViewModel();
-      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+      LoadMcpsPresenter presenter = new LoadMcpsPresenter(rejected);
+      AppPageBindings.bindHome(open(stage).view(), rejected, new LoadMcpsController(() -> {
         throw new AssertionError("rejected work must not execute");
-      }), new LoadMcpsPresenter(rejected), new Session(), () -> {}, () -> {}, task -> {
+      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, task -> {
         throw new RejectedExecutionException("private executor details");
       });
       assertFailure(rejected);
@@ -158,9 +167,10 @@ public final class HomeContentTest {
 
     MarketViewModel cancelled = new MarketViewModel();
     fx(() -> {
-      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+      LoadMcpsPresenter presenter = new LoadMcpsPresenter(cancelled);
+      AppPageBindings.bindHome(open(stage).view(), cancelled, new LoadMcpsController(() -> {
         throw new AssertionError("cancelled work must not execute");
-      }), new LoadMcpsPresenter(cancelled), new Session(),
+      }), presenter::prepareRequestFailureView, new Session(),
           () -> {}, () -> {}, queued::set);
       ((Task<?>) queued.getAndSet(null)).cancel();
       return null;
@@ -177,11 +187,11 @@ public final class HomeContentTest {
     MarketViewModel model = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(model);
-      AppPageBindings.bindHome(open(stage).view(), new LoadMcpsController(() -> {
+      AppPageBindings.bindHome(open(stage).view(), model, new LoadMcpsController(() -> {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
         presenter.prepareFailView("Catalog unavailable");
         ran.countDown();
-      }), presenter, new Session(), () -> {}, () -> {});
+      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {});
       return null;
     });
     check(ran.await(10, TimeUnit.SECONDS), "default home worker executes");

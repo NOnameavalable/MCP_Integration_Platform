@@ -3,14 +3,12 @@ package csc207.mcp.app;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.SignupContent;
+import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
-import csc207.mcp.interface_adapter.load_mcps.LoadMcpsPresenter;
 import csc207.mcp.interface_adapter.login.LoginController;
-import csc207.mcp.interface_adapter.login.LoginPresenter;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.signup.SignupController;
-import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -24,17 +22,18 @@ public final class AppPageBindings {
    * Wires home using a virtual background thread for the initial catalog request.
    *
    * @param view passive home page
+   * @param model observable marketplace results
    * @param controller marketplace load controller
-   * @param presenter presenter for catalog request failures
+   * @param onRequestFailure callback for catalog request failures on the JavaFX thread
    * @param session current authentication session
    * @param showLogin navigation callback for login
    * @param showSignup navigation callback for registration
    */
-  public static void bindHome(HomeContent view, LoadMcpsController controller,
-      LoadMcpsPresenter presenter, Session session,
+  public static void bindHome(HomeContent view, MarketViewModel model,
+      LoadMcpsController controller, Runnable onRequestFailure, Session session,
       Runnable showLogin, Runnable showSignup) {
-    bindHome(view, controller, presenter, session, showLogin, showSignup,
-        task -> Thread.ofVirtual().name("load-mcps-request").start(task));
+    bindHome(view, model, controller, onRequestFailure, session, showLogin, showSignup,
+        virtualExecutor("load-mcps-request"));
   }
 
   /**
@@ -44,19 +43,21 @@ public final class AppPageBindings {
    * that thread; it remains owned by the caller. Presenters publish results on the JavaFX thread.
    *
    * @param view passive home page
+   * @param model observable marketplace results
    * @param controller marketplace load controller
-   * @param presenter presenter for catalog request failures
+   * @param onRequestFailure callback for catalog request failures on the JavaFX thread
    * @param session current authentication session
    * @param showLogin navigation callback for login
    * @param showSignup navigation callback for registration
    * @param executor background executor, injectable for deterministic tests
    */
-  public static void bindHome(HomeContent view, LoadMcpsController controller,
-      LoadMcpsPresenter presenter, Session session,
+  public static void bindHome(HomeContent view, MarketViewModel model,
+      LoadMcpsController controller, Runnable onRequestFailure, Session session,
       Runnable showLogin, Runnable showSignup, Executor executor) {
     Objects.requireNonNull(view);
+    Objects.requireNonNull(model);
     Objects.requireNonNull(controller);
-    Objects.requireNonNull(presenter);
+    Objects.requireNonNull(onRequestFailure);
     Objects.requireNonNull(session);
     Objects.requireNonNull(showLogin);
     Objects.requireNonNull(showSignup);
@@ -66,20 +67,9 @@ public final class AppPageBindings {
     session.addAuthStateListener(view::setLoggedIn);
     view.setLoggedIn(session.isLoggedIn());
 
-    Task<Void> request = new Task<>() {
-      @Override
-      protected Void call() {
-        controller.execute();
-        return null;
-      }
-    };
-    request.setOnFailed(event -> presenter.prepareRequestFailureView());
-    request.setOnCancelled(event -> presenter.prepareRequestFailureView());
-    try {
-      executor.execute(request);
-    } catch (RuntimeException failure) {
-      presenter.prepareRequestFailureView();
-    }
+    model.stateProperty().addListener((observable, before, state) -> renderMarket(view, state));
+    renderMarket(view, model.getState());
+    runAsync(executor, controller::execute, onRequestFailure);
   }
 
   /**
@@ -88,13 +78,13 @@ public final class AppPageBindings {
    * @param view passive login page
    * @param controller login use-case controller
    * @param model observable login results
-   * @param presenter presenter for login request failures
+   * @param onRequestFailure callback for login request failures on the JavaFX thread
    * @param showSignup navigation callback for registration
    */
   public static void bindLogin(LoginContent view, LoginController controller,
-      LoginViewModel model, LoginPresenter presenter, Runnable showSignup) {
-    bindLogin(view, controller, model, presenter, showSignup,
-        task -> Thread.ofVirtual().name("login-request").start(task));
+      LoginViewModel model, Runnable onRequestFailure, Runnable showSignup) {
+    bindLogin(view, controller, model, onRequestFailure, showSignup,
+        virtualExecutor("login-request"));
   }
 
   /**
@@ -106,16 +96,16 @@ public final class AppPageBindings {
    * @param view passive login page
    * @param controller login use-case controller
    * @param model observable login results
-   * @param presenter presenter for login request failures
+   * @param onRequestFailure callback for login request failures on the JavaFX thread
    * @param showSignup navigation callback for registration
    * @param executor background executor, injectable for deterministic tests
    */
   public static void bindLogin(LoginContent view, LoginController controller,
-      LoginViewModel model, LoginPresenter presenter, Runnable showSignup, Executor executor) {
+      LoginViewModel model, Runnable onRequestFailure, Runnable showSignup, Executor executor) {
     Objects.requireNonNull(view);
     Objects.requireNonNull(controller);
     Objects.requireNonNull(model);
-    Objects.requireNonNull(presenter);
+    Objects.requireNonNull(onRequestFailure);
     Objects.requireNonNull(showSignup);
     Objects.requireNonNull(executor);
     view.setOnSignup(showSignup);
@@ -126,21 +116,7 @@ public final class AppPageBindings {
     });
     view.setOnSubmit((identifier, password) -> {
       view.setBusy(true);
-      Task<Void> request = new Task<>() {
-        @Override
-        protected Void call() {
-          controller.execute(identifier, password);
-          return null;
-        }
-      };
-      request.setOnFailed(event -> presenter.prepareRequestFailureView());
-      request.setOnCancelled(event -> presenter.prepareRequestFailureView());
-      try {
-        executor.execute(request);
-      } catch (RuntimeException failure) {
-        // Recover if starting the worker is rejected, including during application shutdown.
-        presenter.prepareRequestFailureView();
-      }
+      runAsync(executor, () -> controller.execute(identifier, password), onRequestFailure);
     });
   }
 
@@ -150,13 +126,13 @@ public final class AppPageBindings {
    * @param view passive signup page
    * @param controller signup use-case controller
    * @param model observable signup results
-   * @param presenter presenter for signup request failures
+   * @param onRequestFailure callback for signup request failures on the JavaFX thread
    * @param showLogin navigation callback for login
    */
   public static void bindSignup(SignupContent view, SignupController controller,
-      SignupViewModel model, SignupPresenter presenter, Runnable showLogin) {
-    bindSignup(view, controller, model, presenter, showLogin,
-        task -> Thread.ofVirtual().name("signup-request").start(task));
+      SignupViewModel model, Runnable onRequestFailure, Runnable showLogin) {
+    bindSignup(view, controller, model, onRequestFailure, showLogin,
+        virtualExecutor("signup-request"));
   }
 
   /**
@@ -168,16 +144,16 @@ public final class AppPageBindings {
    * @param view passive signup page
    * @param controller signup use-case controller
    * @param model observable signup results
-   * @param presenter presenter for signup request failures
+   * @param onRequestFailure callback for signup request failures on the JavaFX thread
    * @param showLogin navigation callback for login
    * @param executor background executor, injectable for deterministic tests
    */
   public static void bindSignup(SignupContent view, SignupController controller,
-      SignupViewModel model, SignupPresenter presenter, Runnable showLogin, Executor executor) {
+      SignupViewModel model, Runnable onRequestFailure, Runnable showLogin, Executor executor) {
     Objects.requireNonNull(view);
     Objects.requireNonNull(controller);
     Objects.requireNonNull(model);
-    Objects.requireNonNull(presenter);
+    Objects.requireNonNull(onRequestFailure);
     Objects.requireNonNull(showLogin);
     Objects.requireNonNull(executor);
     view.setOnLogin(showLogin);
@@ -188,21 +164,42 @@ public final class AppPageBindings {
     });
     view.setOnSubmit((username, email, password, repeatPassword) -> {
       view.setBusy(true);
-      Task<Void> request = new Task<>() {
-        @Override
-        protected Void call() {
-          controller.execute(username, email, password, repeatPassword);
-          return null;
-        }
-      };
-      request.setOnFailed(event -> presenter.prepareRequestFailureView());
-      request.setOnCancelled(event -> presenter.prepareRequestFailureView());
-      try {
-        executor.execute(request);
-      } catch (RuntimeException failure) {
-        // Recover if starting the worker is rejected, including during application shutdown.
-        presenter.prepareRequestFailureView();
-      }
+      runAsync(executor, () -> controller.execute(username, email, password, repeatPassword),
+          onRequestFailure);
     });
+  }
+
+  private static void renderMarket(HomeContent view, MarketViewModel.State state) {
+    if (!state.isLoaded() && state.getErrorMessage().isEmpty()) {
+      view.showLoading();
+    } else if (!state.isLoaded()) {
+      view.showMcps(state.getMcps());
+      view.showError(state.getErrorMessage());
+    } else if (state.getMcps().isEmpty()) {
+      view.showEmpty();
+    } else {
+      view.showMcps(state.getMcps());
+    }
+  }
+
+  private static void runAsync(Executor executor, Runnable work, Runnable onRequestFailure) {
+    Task<Void> request = new Task<>() {
+      @Override
+      protected Void call() {
+        work.run();
+        return null;
+      }
+    };
+    request.setOnFailed(event -> onRequestFailure.run());
+    request.setOnCancelled(event -> onRequestFailure.run());
+    try {
+      executor.execute(request);
+    } catch (RuntimeException failure) {
+      onRequestFailure.run();
+    }
+  }
+
+  private static Executor virtualExecutor(String threadName) {
+    return task -> Thread.ofVirtual().name(threadName).start(task);
   }
 }
