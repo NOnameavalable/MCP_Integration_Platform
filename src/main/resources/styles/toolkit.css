@@ -1,0 +1,9 @@
+/* Tighten outer panel padding on Toolkit without affecting other ContentView pages */
+.toolkit-content .content-panel {
+    -fx-padding: 14 20 14 10;
+}
+
+/* Toolkit page split layout */
+.toolkit-split {
+    -fx-spacing: 16;
+}

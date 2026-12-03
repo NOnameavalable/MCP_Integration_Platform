@@ -92,6 +92,8 @@ public class Main extends Application {
                 () -> root.setCenter(signup));
 
         // -- Home & Marketplace --
+        // TODO: Pass shared McpkitViewModel and AddToToolkit callback into HomeContent (HomeContent
+        // owns wiring ToolkitAddable on both MarketMcpCard and expandedCardOverlay).
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
         marketViewModel.stateProperty().addListener(
@@ -106,6 +108,8 @@ public class Main extends Application {
         ContentView account = new AccountContent();
 
         // -- Toolkit (Mcpkit) --
+        // TODO: Wire shared McpkitViewModel, AuthStateListener, ListMcpkitController on login,
+        // and RemoveFromMcpkitController via setOnRemoveMcp.
         ContentView toolkit = new ToolkitContent();
 
         // -- MCP Gateway --

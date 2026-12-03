@@ -20,5 +20,5 @@ public interface CardContainer {
      *
      * @param cards the new MCP cards to render
      */
-    void setCards(List<McpCard> cards);
+    void setCards(List<? extends McpCard> cards);
 }

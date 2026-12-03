@@ -22,9 +22,13 @@ Region (JavaFX)
     │       ├── content.SignupContent
     │       └── content.ToolkitContent
     ├── VBox (JavaFX)
-    │   ├── mcpcard.ExpandedMcpCardOverlay
-    │   ├── mcpcard.McpCard
+    │   ├── mcpcard.McpCard (abstract)
+    │   │   ├── mcpcard.MarketMcpCard
+    │   │   └── mcpcard.ToolkitMcpCard
     │   ├── mcpcard.McpCardsPane
+    │   ├── mcpcard.McpDetailCard (abstract)
+    │   │   ├── mcpcard.ExpandedMcpCardOverlay
+    │   │   └── mcpcard.ToolkitDetailCard
     │   └── navigation.Sidebar (abstract)
     │       ├── navigation.FixedSidebar
     │       └── navigation.ToggleableSidebar (abstract)

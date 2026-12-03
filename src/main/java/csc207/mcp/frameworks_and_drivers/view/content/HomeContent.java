@@ -1,7 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.ExpandedMcpCardOverlay;
-import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpCard;
+import csc207.mcp.frameworks_and_drivers.view.mcpcard.MarketMcpCard;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpCardsPane;
 import csc207.mcp.frameworks_and_drivers.view.search.OverlayLayer;
 import csc207.mcp.use_case.mcp_data.McpData;
@@ -89,7 +89,8 @@ public final class HomeContent extends ContentView {
 
   /** Reserves the empty-marketplace presentation entry point; rendering remains deferred. */
   public void showEmpty() {
-    // TODO: Clear cards and render empty-marketplace state.
+    cards.setCards(List.of());
+    // TODO: Render empty-marketplace state.
   }
 
   /**
@@ -98,6 +99,12 @@ public final class HomeContent extends ContentView {
    * @param mcps marketplace entries to display
    */
   public void showMcps(List<McpData> mcps) {
-    cards.setCards(mcps.stream().map(McpCard::new).toList());
+    // TODO: Retain expandedOverlay reference, listen to McpkitViewModel state changes, and
+    // wire ToolkitAddable#setAdded + setOnAddAction on both MarketMcpCard instances and
+    // ExpandedMcpCardOverlay.
+    List<MarketMcpCard> cardNodes = mcps.stream()
+        .map(MarketMcpCard::new)
+        .toList();
+    cards.setCards(cardNodes);
   }
 }

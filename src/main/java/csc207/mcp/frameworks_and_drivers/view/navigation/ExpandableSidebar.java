@@ -22,8 +22,8 @@ import java.util.Objects;
  */
 public class ExpandableSidebar extends ToggleableSidebar {
 
-    private static final double WIDTH_FRACTION = 0.20;
-    private static final double MIN_EXPANDED_WIDTH = 180;
+    private static final double WIDTH_FRACTION = 0.15;
+    private static final double MIN_EXPANDED_WIDTH = 160;
     private static final double MAX_EXPANDED_WIDTH = 280;
     private static final Duration TOGGLE_DURATION = Duration.millis(250);
 
