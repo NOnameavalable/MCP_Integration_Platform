@@ -1,9 +1,12 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
-import csc207.mcp.app.AppPageBindings;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
 import csc207.mcp.app.SignupFactory;
+import csc207.mcp.app.binding.HomePageBinder;
+import csc207.mcp.app.binding.LoginPageBinder;
+import csc207.mcp.app.binding.PageBinder;
+import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
@@ -86,10 +89,12 @@ public class Main extends Application {
             signup.showAccountCreated(stage, signupModel.getUsername());
         });
         var signupController = SignupFactory.create(signupPresenter);
-        AppPageBindings.bindSignup(signup, signupController, signupModel,
+        PageBinder signupBinder = new SignupPageBinder(signup, signupController, signupModel,
                 signupPresenter::prepareRequestFailureView, showLogin, signupWorker);
-        AppPageBindings.bindLogin(login, loginController, loginModel,
+        signupBinder.bind();
+        PageBinder loginBinder = new LoginPageBinder(login, loginController, loginModel,
                 loginPresenter::prepareRequestFailureView, () -> root.setCenter(signup));
+        loginBinder.bind();
 
         // -- Home & Marketplace --
         // TODO: Pass shared McpkitViewModel and AddToToolkit callback into HomeContent (HomeContent
@@ -98,9 +103,10 @@ public class Main extends Application {
         HomeContent home = new HomeContent(expandedCardOverlay);
         LoadMcpsPresenter loadMcpsPresenter = new LoadMcpsPresenter(marketViewModel);
         LoadMcpsController loadMcpsController = LoadMcpsFactory.create(loadMcpsPresenter);
-        AppPageBindings.bindHome(home, marketViewModel, loadMcpsController,
+        PageBinder homeBinder = new HomePageBinder(home, marketViewModel, loadMcpsController,
                 loadMcpsPresenter::prepareRequestFailureView, session, showLogin,
                 () -> root.setCenter(signup), loadMcpsWorker);
+        homeBinder.bind();
 
         // -- Account & API Keys --
         ContentView account = new AccountContent();

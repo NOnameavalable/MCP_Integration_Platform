@@ -1,7 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import csc207.mcp.app.AppPageBindings;
 import csc207.mcp.app.SignupFactory;
+import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.entity.User;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteDatabaseManager;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteUserDataAccessObject;
@@ -77,10 +77,10 @@ public final class SignupContentTest {
         SignupPresenter presenter = new SignupPresenter(model, navigations::incrementAndGet);
         var controller = SignupFactory.create(dao, presenter);
         view = new SignupContent();
-        AppPageBindings.bindSignup(view, controller, model, presenter::prepareRequestFailureView,
+        new SignupPageBinder(view, controller, model, presenter::prepareRequestFailureView,
             navigations::incrementAndGet, task -> {
               check(queued.compareAndSet(null, task), "one background submission at a time");
-            });
+            }).bind();
         BorderPane root = new BorderPane(view);
         root.setTop(new PlatformHeader());
         Scene scene = new Scene(root, 1000, 700);
@@ -240,8 +240,8 @@ public final class SignupContentTest {
         throw new IllegalStateException("private server details");
       });
       SignupPresenter presenter = new SignupPresenter(failedModel, () -> {});
-      AppPageBindings.bindSignup(view, controller, failedModel,
-          presenter::prepareRequestFailureView, () -> {}, queued::set);
+      new SignupPageBinder(view, controller, failedModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
       fill("alice", "alice@example.test", "secret", "secret");
       button("signup-submit").fire();
       return null;
@@ -256,9 +256,9 @@ public final class SignupContentTest {
       Executor reject = task -> {
         throw new RejectedExecutionException("private executor details");
       };
-      AppPageBindings.bindSignup(view, new SignupController(input -> {
+      new SignupPageBinder(view, new SignupController(input -> {
         throw new AssertionError("rejected work must not execute");
-      }), rejectedModel, presenter::prepareRequestFailureView, () -> {}, reject);
+      }), rejectedModel, presenter::prepareRequestFailureView, () -> {}, reject).bind();
       fill("alice", "alice@example.test", "secret", "secret");
       button("signup-submit").fire();
       assertRecovered(rejectedModel);
@@ -271,8 +271,8 @@ public final class SignupContentTest {
       openStandalone();
       SignupPresenter presenter = new SignupPresenter(cancelledModel, () -> {});
       SignupController controller = new SignupController(input -> started.set(true));
-      AppPageBindings.bindSignup(view, controller, cancelledModel,
-          presenter::prepareRequestFailureView, () -> {}, queued::set);
+      new SignupPageBinder(view, controller, cancelledModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
       fill("alice", "alice@example.test", "secret", "secret");
       button("signup-submit").fire();
       check(button("signup-submit").isDisabled(),
@@ -301,8 +301,8 @@ public final class SignupContentTest {
         presenter.prepareFailView("The passwords do not match.");
         ran.countDown();
       });
-      AppPageBindings.bindSignup(view, controller, model, presenter::prepareRequestFailureView,
-          () -> {});
+      new SignupPageBinder(view, controller, model, presenter::prepareRequestFailureView,
+          () -> {}).bind();
       fill("alice", "alice@example.test", "secret", "different");
       button("signup-submit").fire();
       return null;

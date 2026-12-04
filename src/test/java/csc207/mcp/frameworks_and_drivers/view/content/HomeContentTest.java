@@ -1,6 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import csc207.mcp.app.AppPageBindings;
+import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
@@ -103,11 +103,11 @@ public final class HomeContentTest {
         loads.incrementAndGet();
         presenter.prepareSuccessView(new LoadMcpsOutputData(entries));
       });
-      AppPageBindings.bindHome(current.view(), model, controller,
+      new HomePageBinder(current.view(), model, controller,
           presenter::prepareRequestFailureView, session, logins::incrementAndGet,
           signups::incrementAndGet, task -> {
             check(queued.compareAndSet(null, task), "exactly one startup load is queued");
-          });
+          }).bind();
       check(loads.get() == 0 && queued.get() != null,
           "binding queues rather than executes loading");
       check(!current.login().getParent().isVisible(),
@@ -146,9 +146,10 @@ public final class HomeContentTest {
     MarketViewModel failed = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(failed);
-      AppPageBindings.bindHome(open(stage).view(), failed, new LoadMcpsController(() -> {
+      new HomePageBinder(open(stage).view(), failed, new LoadMcpsController(() -> {
         throw new IllegalStateException("private controller details");
-      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, queued::set);
+      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, queued::set)
+          .bind();
       return null;
     });
     queued.getAndSet(null).run();
@@ -156,11 +157,11 @@ public final class HomeContentTest {
       assertFailure(failed);
       MarketViewModel rejected = new MarketViewModel();
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(rejected);
-      AppPageBindings.bindHome(open(stage).view(), rejected, new LoadMcpsController(() -> {
+      new HomePageBinder(open(stage).view(), rejected, new LoadMcpsController(() -> {
         throw new AssertionError("rejected work must not execute");
       }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, task -> {
         throw new RejectedExecutionException("private executor details");
-      });
+      }).bind();
       assertFailure(rejected);
       return null;
     });
@@ -168,10 +169,10 @@ public final class HomeContentTest {
     MarketViewModel cancelled = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(cancelled);
-      AppPageBindings.bindHome(open(stage).view(), cancelled, new LoadMcpsController(() -> {
+      new HomePageBinder(open(stage).view(), cancelled, new LoadMcpsController(() -> {
         throw new AssertionError("cancelled work must not execute");
       }), presenter::prepareRequestFailureView, new Session(),
-          () -> {}, () -> {}, queued::set);
+          () -> {}, () -> {}, queued::set).bind();
       ((Task<?>) queued.getAndSet(null)).cancel();
       return null;
     });
@@ -187,11 +188,11 @@ public final class HomeContentTest {
     MarketViewModel model = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(model);
-      AppPageBindings.bindHome(open(stage).view(), model, new LoadMcpsController(() -> {
+      new HomePageBinder(open(stage).view(), model, new LoadMcpsController(() -> {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
         presenter.prepareFailView("Catalog unavailable");
         ran.countDown();
-      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {});
+      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}).bind();
       return null;
     });
     check(ran.await(10, TimeUnit.SECONDS), "default home worker executes");
