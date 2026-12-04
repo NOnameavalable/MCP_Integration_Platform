@@ -14,7 +14,7 @@ import java.util.Objects;
 public final class InvokeFactory {
     private InvokeFactory() {}
 
-    /** Creates a production {@link GatewayHandler} backed by SQLite and {@link McpSdkToolExecutor}. */
+    /** Creates a production {@link GatewayHandler} backed by SQLite and MCP SDK execution. */
     public static GatewayHandler create(SqliteDatabaseManager databaseManager) {
         Objects.requireNonNull(databaseManager, "databaseManager must not be null");
         SqliteMcpkitDataAccessObject mcpkitDao = new SqliteMcpkitDataAccessObject(databaseManager);

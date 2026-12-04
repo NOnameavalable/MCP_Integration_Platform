@@ -1,6 +1,6 @@
 package csc207.mcp.interface_adapter.invoke;
 
-/** HTTP status code and optional body ({@code null} for 202 notifications) for a gateway response. */
+/** HTTP status code and optional body ({@code null} for 202 notifications). */
 public class InvokeResponse {
     private final String response;
     private final String statusCode;

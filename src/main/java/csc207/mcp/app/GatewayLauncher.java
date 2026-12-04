@@ -26,6 +26,7 @@ public final class GatewayLauncher {
     /** Validated runtime configuration parsed from environment variables. */
     public record GatewayConfig(
             String internalSecret, int port, String dbPath, int maxConcurrent) {
+        /** Validates non-null fields. */
         public GatewayConfig {
             Objects.requireNonNull(internalSecret, "internalSecret must not be null");
             Objects.requireNonNull(dbPath, "dbPath must not be null");
