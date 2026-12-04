@@ -65,12 +65,13 @@ public class InvokeInteractor implements InvokeInputBoundary {
         }
 
         if ("tools/call".equals(method)) {
-            if (!hasToolAccess(userId, toolName)) {
+            McpServer server = findServerForTool(userId, toolName);
+            if (server == null) {
                 presenter.prepareFailView("404", "Tool not found");
                 return;
             }
             try {
-                JSONObject toolCall = toolsCallRequest(toolName, arguments, id);
+                JSONObject toolCall = toolsCallRequest(server, toolName, arguments, id);
                 presenter.prepareSuccessView("200", toolCall.toString());
             } catch (ToolExecutionException e) {
                 presenter.prepareFailView(e.getStatusCode(), e.getMessage());
@@ -99,38 +100,37 @@ public class InvokeInteractor implements InvokeInputBoundary {
         }
     }
 
-    private boolean hasToolAccess(String userId, String toolName) {
+    /**
+     * Finds the {@link McpServer} in the user's mcpkit that provides {@code toolName}.
+     *
+     * <p>If multiple servers in the same user's mcpkit expose a tool with the same name, the
+     * first matching server is returned. Disambiguating colliding tool names (for example with a
+     * {@code server__tool} prefix) would also alter {@code tools/list} output and is deferred to
+     * a separate PR.
+     */
+    private McpServer findServerForTool(String userId, String toolName) {
         List<McpServer> mcpServers = dataAccess.getMcpkitByUserId(userId);
         if (mcpServers == null) {
-            return false;
+            return null;
         }
         for (McpServer mcpServer : mcpServers) {
             for (Tool tool : mcpServer.getTools()) {
                 if (toolName.equals(tool.getName())) {
-                    return true;
+                    return mcpServer;
                 }
             }
         }
-        return false;
+        return null;
     }
 
-    private JSONObject toolsCallRequest(String toolName, Map<String, Object> arguments, Object id) {
-        String toolOutput = toolExecutor.execute(toolName, arguments);
-
-        JSONObject textItem = new JSONObject();
-        textItem.put("type", "text");
-        textItem.put("text", toolOutput);
-
-        JSONArray content = new JSONArray();
-        content.put(textItem);
-
-        JSONObject result = new JSONObject();
-        result.put("content", content);
+    private JSONObject toolsCallRequest(
+            McpServer server, String toolName, Map<String, Object> arguments, Object id) {
+        ToolCallResult toolCallResult = toolExecutor.execute(server, toolName, arguments);
 
         JSONObject response = new JSONObject();
         response.put("jsonrpc", "2.0");
         response.put("id", id);
-        response.put("result", result);
+        response.put("result", new JSONObject(toolCallResult.resultJson()));
         return response;
     }
 

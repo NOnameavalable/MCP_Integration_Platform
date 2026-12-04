@@ -41,7 +41,7 @@ public final class InvokeToolListSchemaTest {
             }
         };
 
-        McpToolExecutor unusedExecutor = (toolName, arguments) -> {
+        McpToolExecutor unusedExecutor = (targetServer, toolName, arguments) -> {
             throw new AssertionError("tools/list must not invoke toolExecutor");
         };
 
