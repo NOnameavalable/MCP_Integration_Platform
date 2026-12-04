@@ -50,3 +50,20 @@ To launch the JavaFX window from the project directory, run:
 ```sh
 mvn javafx:run
 ```
+
+## Cloud Gateway Server
+
+To start the cloud HTTP server (hosting both `/mcp` for MCP clients and `/db/*` for the desktop client), set `MCP_INTERNAL_SECRET` and run:
+
+```sh
+MCP_INTERNAL_SECRET=change-me mvn compile exec:java@gateway
+```
+
+### Environment Variables
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `MCP_INTERNAL_SECRET` | Yes | — | Shared secret required by internal `/db/*` endpoints (must match the desktop client's `MCP_INTERNAL_SECRET`). |
+| `MCP_GATEWAY_PORT` | No | `8080` | TCP port the HTTP server listens on (`1`–`65535`). |
+| `MCP_DB_PATH` | No | `mcp-relay.db` | File path of the SQLite database (tables are initialized automatically on startup). |
+| `MCP_GATEWAY_MAX_CONCURRENT` | No | `64` | Maximum concurrent `/mcp` requests before returning `503 Server busy`. |
