@@ -82,7 +82,9 @@ public final class McpCardPreviewTest {
             marketViewModel.stateProperty().addListener(
                     (observable, before, state) -> home.showMcps(state.getMcps()));
 
-            var loadController = LoadMcpsFactory.create(dummyCatalogDao(), marketViewModel);
+            var loadController = LoadMcpsFactory.create(
+                    dummyCatalogDao(), marketViewModel, javafx.application.Platform::runLater)
+                    .controller();
             loadController.execute();
 
             Header header = new PlatformHeader();

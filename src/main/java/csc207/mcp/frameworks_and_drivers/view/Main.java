@@ -23,11 +23,7 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
-import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
-import csc207.mcp.interface_adapter.load_mcps.LoadMcpsPresenter;
-import csc207.mcp.interface_adapter.login.LoginPresenter;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
-import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
 import java.io.InputStream;
@@ -78,22 +74,17 @@ public class Main extends Application {
         // ===== 2. Pages & Use Case Wiring =====
         // -- Auth (Login & Signup) --
         LoginViewModel loginModel = new LoginViewModel();
-        var loginPresenter = new LoginPresenter(loginModel, session::login);
-        var loginController = LoginFactory.create(loginPresenter);
+        var loginWired = LoginFactory.create(loginModel);
         LoginContent login = new LoginContent();
         SignupContent signup = new SignupContent();
         SignupViewModel signupModel = new SignupViewModel();
         Runnable showLogin = () -> root.setCenter(login);
-        var signupPresenter = new SignupPresenter(signupModel, () -> {
-            showLogin.run();
-            signup.showAccountCreated(stage, signupModel.getUsername());
-        });
-        var signupController = SignupFactory.create(signupPresenter);
-        PageBinder signupBinder = new SignupPageBinder(signup, signupController, signupModel,
-                signupPresenter::prepareRequestFailureView, showLogin, signupWorker);
+        var signupWired = SignupFactory.create(signupModel);
+        PageBinder signupBinder = new SignupPageBinder(signup, signupWired.controller(),
+                signupModel, signupWired.onRequestFailure(), showLogin, signupWorker);
         signupBinder.bind();
-        PageBinder loginBinder = new LoginPageBinder(login, loginController, loginModel,
-                loginPresenter::prepareRequestFailureView, () -> root.setCenter(signup));
+        PageBinder loginBinder = new LoginPageBinder(login, loginWired.controller(), loginModel,
+                loginWired.onRequestFailure(), session, () -> root.setCenter(signup));
         loginBinder.bind();
 
         // -- Home & Marketplace --
@@ -101,10 +92,9 @@ public class Main extends Application {
         // owns wiring ToolkitAddable on both MarketMcpCard and expandedCardOverlay).
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
-        LoadMcpsPresenter loadMcpsPresenter = new LoadMcpsPresenter(marketViewModel);
-        LoadMcpsController loadMcpsController = LoadMcpsFactory.create(loadMcpsPresenter);
-        PageBinder homeBinder = new HomePageBinder(home, marketViewModel, loadMcpsController,
-                loadMcpsPresenter::prepareRequestFailureView, session, showLogin,
+        var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
+        PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
+                loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), session, showLogin,
                 () -> root.setCenter(signup), loadMcpsWorker);
         homeBinder.bind();
 

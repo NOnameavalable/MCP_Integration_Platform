@@ -1,14 +1,14 @@
 package csc207.mcp.interface_adapter.mcpkit;
 
-import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 
 /**
  * JavaFX-observable view model holding the current {@link McpkitState} for the user's toolkit.
  */
 public class McpkitViewModel {
-    private final ObjectProperty<McpkitState> state = new SimpleObjectProperty<>(new McpkitState());
+    private final ReadOnlyObjectWrapper<McpkitState> state =
+            new ReadOnlyObjectWrapper<>(this, "state", new McpkitState());
 
     /**
      * Replaces the current toolkit state snapshot and notifies observers.
@@ -34,6 +34,6 @@ public class McpkitViewModel {
      * @return the observable {@link McpkitState} property
      */
     public ReadOnlyObjectProperty<McpkitState> stateProperty() {
-        return this.state;
+        return this.state.getReadOnlyProperty();
     }
 }
