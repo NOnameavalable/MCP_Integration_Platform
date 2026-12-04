@@ -1,13 +1,11 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
-import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.app.CreateApiKeyFactory;
-import csc207.mcp.app.RevokeApiKeyFactory;
-import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
-import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
+import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.SignupFactory;
+import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.app.binding.PageBinder;
@@ -28,7 +26,10 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.account.AccountViewModel;
+import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
+import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
 import java.io.InputStream;
@@ -109,7 +110,7 @@ public class Main extends Application {
         RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
         var createKeyWired = CreateApiKeyFactory.create(createKeyModel);
         var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel);
-        PageBinder accountBinder = new AccountPageBinder(account, session, showLogin,
+        PageBinder accountBinder = new AccountPageBinder(account, new AccountViewModel(), session, showLogin,
                 createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
                 revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
         accountBinder.bind();

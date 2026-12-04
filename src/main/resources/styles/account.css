@@ -4,3 +4,9 @@
 .account-section-title { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #333943; }
 .account-muted { -fx-text-fill: #636C7B; -fx-font-size: 12px; }
 .account-form .text-field { -fx-background-color: white; -fx-background-radius: 10; -fx-padding: 10 12; -fx-text-fill: #333943; }
+
+.account-button { -fx-padding: 8 16; -fx-background-radius: 16; -fx-cursor: hand; }
+.account-primary { -fx-background-color: #374151; -fx-text-fill: white; }
+.account-primary:hover { -fx-background-color: #4B5563; }
+.account-danger { -fx-background-color: #FFF1F0; -fx-text-fill: #B42318; -fx-border-color: #FDA29B; -fx-border-radius: 16; }
+.account-danger:hover { -fx-background-color: #FEE4E2; }

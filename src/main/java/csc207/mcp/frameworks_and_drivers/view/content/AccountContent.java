@@ -1,9 +1,17 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.interface_adapter.account.AccountViewModel;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 
 /** Passive account details and API key management page. */
@@ -16,12 +24,11 @@ public final class AccountContent extends ContentView {
   private final TextField userId = value("account-user-id");
   private final TextField keyId = new TextField();
   private final Label message = new Label();
+  private final Label metadata = new Label();
   private final Button create = new Button("Create API key");
   private final Button revoke = new Button("Revoke key");
-  private final Button logout = new Button("Log out");
   private final Button login = new Button("Log in");
   private Runnable onCreate;
-  private Runnable onLogout;
   private Consumer<String> onRevoke;
   private boolean busy;
 
@@ -56,16 +63,15 @@ public final class AccountContent extends ContentView {
     create.setOnAction(event -> { if (onCreate != null && !busy) { onCreate.run(); } });
     create.setId("account-create-key");
     revoke.setId("account-revoke-key");
-    logout.setId("account-logout");
     login.setId("account-login");
     message.setId("account-message");
     message.setWrapText(true);
-    Label scope = new Label("To revoke an existing key, use its Key ID saved at creation. A list of previous keys is not available here yet.");
+    Label scope = new Label("To revoke an existing key, use its Key ID saved at creation. Keep this identifier with your saved key.");
     scope.setWrapText(true);
     scope.getStyleClass().add("account-muted");
     profile.getChildren().addAll(heading, field("Username", username), field("Email", email),
         field("Account ID", userId), new Separator(), keys, help, create,
-        field("Key ID", keyId), revoke, scope, message, new Separator(), logout);
+        field("Key ID", keyId), revoke, scope, metadata, message);
     profile.setId("account-profile");
     VBox body = new VBox(signedOut, profile);
     body.setMaxWidth(520);
@@ -77,12 +83,16 @@ public final class AccountContent extends ContentView {
     scroll.getStyleClass().add("account-scroll");
     scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
     setFillingBodyContent(scroll);
-    for (Button button : new Button[] {create, revoke, logout, login}) {
-      button.getStyleClass().addAll("overlay-auth-button", "overlay-signup-button");
+    for (Button button : new Button[] {create, revoke, login}) {
+      button.getStyleClass().add("account-button");
       button.setMinHeight(40);
     }
+    create.getStyleClass().add("account-primary");
+    login.getStyleClass().add("account-primary");
+    revoke.getStyleClass().add("account-danger");
+    metadata.setId("account-key-metadata");
+    metadata.setWrapText(true);
     setOnLogin(null);
-    setOnLogout(null);
     renderProfile(null, null, null);
     updateActions();
   }
@@ -113,6 +123,33 @@ public final class AccountContent extends ContentView {
     heading.setText(authenticated ? "Hi, " + name : "Account");
     keyId.clear();
     message.setText("");
+    metadata.setText("");
+  }
+
+  /** Renders the complete account snapshot; all user-facing wording stays in the view. */
+  public void render(AccountViewModel.State state) {
+    if (!Objects.equals(userId.getText(), Objects.requireNonNullElse(state.userId(), ""))) {
+      renderProfile(state.userId(), state.username(), state.email());
+    }
+    setBusy(state.operation() != AccountViewModel.Operation.IDLE);
+    create.setText(state.operation() == AccountViewModel.Operation.CREATING
+        ? "Creating key…" : "Create API key");
+    revoke.setText(state.operation() == AccountViewModel.Operation.REVOKING
+        ? "Revoking key…" : "Revoke key");
+    metadata.setText(state.createdAt() == null ? ""
+        : "Latest created key: " + state.displayPrefix() + "…\nKey ID: " + state.keyId()
+            + "\nCreated: " + state.createdAt());
+    showMessage(switch (state.outcome()) {
+      case NONE -> "";
+      case CREATED -> "API key created. Save the secret before closing the dialog.";
+      case REVOKED -> "API key revoked.";
+      case ALREADY_REVOKED -> "This API key was already revoked.";
+      case ERROR -> state.error();
+    });
+    if (state.outcome() == AccountViewModel.Outcome.REVOKED
+        || state.outcome() == AccountViewModel.Outcome.ALREADY_REVOKED) {
+      keyId.clear();
+    }
   }
 
   /** Binds creation without exposing business dependencies to the view. */
@@ -124,18 +161,11 @@ public final class AccountContent extends ContentView {
     login.setDisable(callback == null);
     login.setOnAction(event -> { if (callback != null) { callback.run(); } });
   }
-  /** Binds logout. */
-  public void setOnLogout(Runnable callback) {
-    onLogout = callback;
-    logout.setDisable(callback == null || busy);
-    logout.setOnAction(event -> { if (callback != null) { callback.run(); } });
-  }
   /** Displays request progress and prevents duplicate operations. */
   public void setBusy(boolean value) {
     busy = value;
-    logout.setDisable(value || onLogout == null);
     keyId.setDisable(value);
-    create.setText(value ? "Working…" : "Create API key");
+
     updateActions();
   }
   private void updateActions() {
@@ -146,7 +176,6 @@ public final class AccountContent extends ContentView {
   public void showMessage(String text) { message.setText(text); }
   /** Displays a freshly created secret once; closes without retaining it in page state. */
   public void showCreatedKey(String id, String rawKey) {
-    keyId.setText(id);
     Dialog<Void> dialog = new Dialog<>();
     dialog.setTitle("API key created");
     if (getScene() != null) { dialog.initOwner(getScene().getWindow()); }
