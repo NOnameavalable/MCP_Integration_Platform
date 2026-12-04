@@ -1,6 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import csc207.mcp.app.AccountPageBindings;
+import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.create_api_key.*;
 import csc207.mcp.interface_adapter.revoke_api_key.*;
@@ -60,15 +60,16 @@ public final class AccountContentTest {
         view.applyCss(); view.layout();
         check(((Button) view.lookup("#account-create-key")).isDisabled());
         CreateApiKeyViewModel model = new CreateApiKeyViewModel();
-        var presenter = new CreateApiKeyPresenter(model, result -> { });
+        var presenter = new CreateApiKeyPresenter(model);
         var create = new CreateApiKeyController(input -> {
           check(!Platform.isFxApplicationThread());
           check("u1".equals(input.getUserId()));
           if (requests.getAndIncrement() == 0) { throw new IllegalStateException("private details"); }
           presenter.prepareSuccessView(new CreateApiKeyOutputData("key1", "mcp_123", Instant.now(), "secret"));
         });
-        AccountPageBindings.bind(view, session, navigations::incrementAndGet, create,
-            new RevokeApiKeyController(input -> { }), model, new RevokeApiKeyViewModel(), queued::set);
+        new AccountPageBinder(view, session, navigations::incrementAndGet, create,
+            new RevokeApiKeyController(input -> { }), model, new RevokeApiKeyViewModel(),
+            presenter::prepareRequestFailureView, presenter::prepareRequestFailureView, queued::set).bind();
         check(view.lookup("#account-signed-out").isVisible());
         ((Button) view.lookup("#account-login")).fire();
         check(navigations.get() == 1);
@@ -93,6 +94,9 @@ public final class AccountContentTest {
       queued.getAndSet(null).run();
       fx(() -> {
         AccountContent view = page.get();
+        for (var window : java.util.List.copyOf(javafx.stage.Window.getWindows())) {
+          if (window != stage.get()) { window.hide(); }
+        }
         check(((Label) view.lookup("#account-message")).getText().contains("key1"));
         check(!((Label) view.lookup("#account-message")).getText().contains("secret"));
         ((TextField) view.lookup("#account-key-id")).setText("key1");

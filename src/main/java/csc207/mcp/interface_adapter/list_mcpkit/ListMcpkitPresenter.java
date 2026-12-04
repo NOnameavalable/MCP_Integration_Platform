@@ -4,18 +4,36 @@ import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitOutputBoundary;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitOutputData;
+import java.util.Objects;
+import java.util.function.Consumer;
+import javafx.application.Platform;
 
+/** Updates JavaFX-observable toolkit state for list operations on the UI thread. */
 public class ListMcpkitPresenter implements ListMcpkitOutputBoundary {
     private final McpkitViewModel mcpkitViewModel;
+    private final Consumer<Runnable> uiDispatcher;
 
     public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel) {
-        this.mcpkitViewModel = mcpkitViewModel;
+        this(mcpkitViewModel, ListMcpkitPresenter::dispatchToJavaFx);
+    }
+
+    public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel, Consumer<Runnable> uiDispatcher) {
+        this.mcpkitViewModel = Objects.requireNonNull(mcpkitViewModel);
+        this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
     }
 
     @Override
     public void prepareView(ListMcpkitOutputData outputdata) {
-        mcpkitViewModel.setState(new McpkitState(outputdata.getMessage(),
-                outputdata.isSuccess(), outputdata.getMcpkitList()));
+        Objects.requireNonNull(outputdata);
+        uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(outputdata.getMessage(),
+                outputdata.isSuccess(), outputdata.getMcpkitList())));
     }
 
+    private static void dispatchToJavaFx(Runnable action) {
+        if (Platform.isFxApplicationThread()) {
+            action.run();
+        } else {
+            Platform.runLater(action);
+        }
+    }
 }

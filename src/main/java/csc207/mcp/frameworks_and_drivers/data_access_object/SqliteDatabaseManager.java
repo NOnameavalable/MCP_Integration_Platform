@@ -1,12 +1,12 @@
 package csc207.mcp.frameworks_and_drivers.data_access_object;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.io.IOException;
 
 public class SqliteDatabaseManager {
     private final String dbUrl;
@@ -55,7 +55,8 @@ public class SqliteDatabaseManager {
                     CREATE TABLE IF NOT EXISTS mcp_servers (
                         mcp_id TEXT PRIMARY KEY,
                         name TEXT NOT NULL UNIQUE,
-                        description TEXT NOT NULL
+                        description TEXT NOT NULL,
+                        url TEXT NOT NULL
                     );
                 """;
 

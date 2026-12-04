@@ -1,5 +1,8 @@
 package csc207.mcp.interface_adapter.create_api_key;
 
+import csc207.mcp.use_case.create_api_key.CreateApiKeyOutputData;
+import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 
@@ -7,10 +10,25 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
  * JavaFX-observable presentation state for API key creation results.
  *
  * <p>Snapshots intentionally omit raw API key secrets and hashes; only display metadata is stored.
+ * A one-shot {@link #setOnKeyCreated(Consumer)} listener receives the transient creation DTO
+ * directly without retaining the secret in this view model.
  */
 public final class CreateApiKeyViewModel {
     private final ReadOnlyObjectWrapper<Result> state = new ReadOnlyObjectWrapper<>(
             this, "state", new Result(false, "", "", null, ""));
+    private Consumer<CreateApiKeyOutputData> onKeyCreated;
+
+    /**
+     * Registers the one-shot listener that displays the newly created raw API key secret once.
+     *
+     * <p>Must be registered before a key creation succeeds so the one-time secret is never silently
+     * dropped.
+     *
+     * @param listener consumer receiving the transient {@link CreateApiKeyOutputData}
+     */
+    public void setOnKeyCreated(Consumer<CreateApiKeyOutputData> listener) {
+        this.onKeyCreated = Objects.requireNonNull(listener);
+    }
 
     /**
      * Returns the read-only property exposing API key creation result snapshots.
@@ -30,8 +48,15 @@ public final class CreateApiKeyViewModel {
         return state.get();
     }
 
-    void showSuccess(String keyId, String displayPrefix, java.time.Instant createdAt) {
-        state.set(new Result(true, keyId, displayPrefix, createdAt, ""));
+    void showSuccess(CreateApiKeyOutputData output) {
+        Objects.requireNonNull(output);
+        if (onKeyCreated == null) {
+            throw new IllegalStateException(
+                    "CreateApiKeyViewModel.setOnKeyCreated(...) must be registered before key creation succeeds");
+        }
+        state.set(new Result(true, output.getKeyId(), output.getDisplayPrefix(),
+                output.getCreatedAt(), ""));
+        onKeyCreated.accept(output);
     }
 
     void showFailure(String errorMessage) {

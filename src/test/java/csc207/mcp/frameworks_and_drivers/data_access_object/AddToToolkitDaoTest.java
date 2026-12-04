@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
+import org.json.JSONObject;
 
 /** Integration checks against a disposable SQLite database. Run through main(). */
 public final class AddToToolkitDaoTest {
@@ -31,9 +32,11 @@ public final class AddToToolkitDaoTest {
             users.save(new User("u1", "alice", "alice@example.com", "hash"));
             users.save(new User("u2", "bob", "bob@example.com", "other-hash"));
             try (var conn = database.getConnection(); var stmt = conn.createStatement()) {
-                stmt.execute("INSERT INTO mcp_servers VALUES "
-                        + "('m1', 'Weather', 'Weather MCP'), ('m2', 'Search', 'Search MCP')");
-                stmt.execute("INSERT INTO tools VALUES ('m1', 'forecast', 'Get forecast', '[\"city\"]')");
+                stmt.execute("INSERT INTO mcp_servers (mcp_id, name, description, url) VALUES "
+                        + "('m1', 'Weather', 'Weather MCP', 'https://weather.example.com/mcp'), "
+                        + "('m2', 'Search', 'Search MCP', 'https://search.example.com/mcp')");
+                stmt.execute("INSERT INTO tools VALUES ('m1', 'forecast', 'Get forecast', "
+                        + "'{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"}},\"required\":[\"city\"]}')");
             }
 
             SqliteMcpkitDataAccessObject dao = new SqliteMcpkitDataAccessObject(database);
@@ -45,9 +48,11 @@ public final class AddToToolkitDaoTest {
             dao.save("u1", "m1");
             McpServer weather = dao.getMcpkitByUserId("u1").getFirst();
             check(weather.getMcpId().equals("m1") && weather.getDescription().equals("Weather MCP")
+                    && weather.getUrl().equals("https://weather.example.com/mcp")
                     && weather.getTools().get(0).getName().equals("forecast")
-                    && weather.getTools().get(0).getParameters().equals(List.of("city")),
-                    "restores MCP metadata, tools, and parameters");
+                    && new JSONObject(weather.getTools().get(0).getInputSchema())
+                            .getJSONObject("properties").has("city"),
+                    "restores MCP metadata, url, tools, and inputSchema");
 
             Result result = new Result(dao);
             AddToToolkitInteractor interactor = new AddToToolkitInteractor(dao, result);

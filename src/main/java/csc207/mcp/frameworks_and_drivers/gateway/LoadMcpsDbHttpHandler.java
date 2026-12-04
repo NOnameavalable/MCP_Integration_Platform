@@ -41,12 +41,13 @@ public final class LoadMcpsDbHttpHandler implements HttpHandler {
         obj.put("mcpId", mcp.getMcpId());
         obj.put("name", mcp.getMcpName());
         obj.put("description", mcp.getDescription());
+        obj.put("url", mcp.getUrl());
         JSONArray toolsArray = new JSONArray();
         for (Tool tool : mcp.getTools()) {
             JSONObject toolObj = new JSONObject();
             toolObj.put("name", tool.getName());
             toolObj.put("description", tool.getDescription());
-            toolObj.put("parameters", new JSONArray(tool.getParameters()));
+            toolObj.put("inputSchema", new JSONObject(tool.getInputSchema()));
             toolsArray.put(toolObj);
         }
         obj.put("tools", toolsArray);

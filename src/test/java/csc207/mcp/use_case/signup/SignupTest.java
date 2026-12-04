@@ -116,9 +116,12 @@ public final class SignupTest {
         javafx.beans.value.ChangeListener<SignupViewModel.Result> listener = (observable, oldState, newState) -> {
             check(newState == model.getState(), "JavaFX listener sees complete current state");
             events.incrementAndGet();
+            if (newState.isSuccessful()) {
+                navigation.incrementAndGet();
+            }
         };
         model.stateProperty().addListener(listener);
-        SignupPresenter presenter = new SignupPresenter(model, navigation::incrementAndGet, Runnable::run);
+        SignupPresenter presenter = new SignupPresenter(model, Runnable::run);
         SignupController controller = new SignupController(
                 new SignupInteractor(dao, presenter, p -> "encoded-hash", () -> "u1"));
         controller.execute("alice", "alice@example.test", "secret", "secret");
@@ -164,7 +167,12 @@ public final class SignupTest {
         MemoryDao dao = new MemoryDao();
         SignupViewModel model = new SignupViewModel();
         AtomicInteger navigation = new AtomicInteger();
-        SignupController controller = SignupFactory.create(dao, model, navigation::incrementAndGet, Runnable::run);
+        model.stateProperty().addListener((observable, oldState, newState) -> {
+            if (newState.isSuccessful()) {
+                navigation.incrementAndGet();
+            }
+        });
+        SignupController controller = SignupFactory.create(dao, model, Runnable::run).controller();
         controller.execute("bob", "bob@example.test", "password", "password");
         check(model.isSuccessful() && navigation.get() == 1, "production assembly runs registration");
         check(hasher.matches("password", dao.users.get("bob").getPasswordHash()), "saved hash usable by login");
@@ -176,11 +184,14 @@ public final class SignupTest {
         java.util.List<Runnable> queue = new java.util.ArrayList<>();
         AtomicInteger navigation = new AtomicInteger();
         AtomicInteger events = new AtomicInteger();
-        model.stateProperty().addListener((observable, oldState, newState) -> events.incrementAndGet());
-        SignupPresenter presenter = new SignupPresenter(model, () -> {
-            check(model.isSuccessful(), "success state is set before navigation");
-            navigation.incrementAndGet();
-        }, queue::add);
+        model.stateProperty().addListener((observable, oldState, newState) -> {
+            events.incrementAndGet();
+            if (newState.isSuccessful()) {
+                check(model.isSuccessful(), "success state is set before navigation");
+                navigation.incrementAndGet();
+            }
+        });
+        SignupPresenter presenter = new SignupPresenter(model, queue::add);
         SignupViewModel.Result initial = model.getState();
         presenter.prepareSuccessView(new SignupOutputData("u1", "alice", "alice@example.test"));
         check(queue.size() == 1 && model.getState() == initial, "worker result is queued, not applied immediately");

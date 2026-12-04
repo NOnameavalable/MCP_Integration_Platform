@@ -200,10 +200,11 @@ public abstract class McpDetailCard extends VBox implements McpDetailView {
         chip.getStyleClass().add("mcp-tool-chip");
         chip.setMinWidth(USE_PREF_SIZE);
 
-        if (tool.parameters().isEmpty()) {
+        List<String> parameterNames = tool.parameterNames();
+        if (parameterNames.isEmpty()) {
             row.getChildren().add(chip);
         } else {
-            Label paramsLabel = new Label("(" + String.join(", ", tool.parameters()) + ")");
+            Label paramsLabel = new Label("(" + String.join(", ", parameterNames) + ")");
             paramsLabel.getStyleClass().add("expanded-mcp-tool-params");
             paramsLabel.setWrapText(true);
             HBox titleRow = new HBox(8, chip, paramsLabel);

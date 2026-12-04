@@ -33,20 +33,21 @@ public final class HttpLoadMcpsDataAccessObject implements LoadMcpsDataAccessInt
         List<Tool> tools = new ArrayList<>(toolsArray.length());
         for (int i = 0; i < toolsArray.length(); i++) {
             JSONObject toolObj = toolsArray.getJSONObject(i);
-            JSONArray paramsArray = toolObj.getJSONArray("parameters");
-            List<String> params = new ArrayList<>(paramsArray.length());
-            for (int j = 0; j < paramsArray.length(); j++) {
-                params.add(paramsArray.getString(j));
-            }
+            String inputSchema = readInputSchema(toolObj);
             tools.add(new Tool(
                     toolObj.getString("name"),
                     toolObj.getString("description"),
-                    params));
+                    inputSchema));
         }
         return new Mcp(
                 obj.getString("name"),
                 obj.getString("description"),
                 obj.getString("mcpId"),
+                obj.optString("url", ""),
                 tools);
+    }
+
+    private static String readInputSchema(JSONObject toolObj) {
+        return toolObj.getJSONObject("inputSchema").toString();
     }
 }

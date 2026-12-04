@@ -10,7 +10,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import org.json.JSONArray;
 
 /** SQLite DAO for loading all marketplace MCP servers and their tools. */
 public final class SqliteLoadMcpsDataAccessObject implements LoadMcpsDataAccessInterface {
@@ -22,7 +21,7 @@ public final class SqliteLoadMcpsDataAccessObject implements LoadMcpsDataAccessI
 
     @Override
     public List<Mcp> loadAllMcps() {
-        String sql = "SELECT mcp_id, name, description FROM mcp_servers ORDER BY name, mcp_id";
+        String sql = "SELECT mcp_id, name, description, url FROM mcp_servers ORDER BY name, mcp_id";
         try (Connection conn = dbManager.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql);
                 ResultSet rs = ps.executeQuery()) {
@@ -31,8 +30,9 @@ public final class SqliteLoadMcpsDataAccessObject implements LoadMcpsDataAccessI
                 String mcpId = rs.getString("mcp_id");
                 String name = rs.getString("name");
                 String description = rs.getString("description");
+                String url = rs.getString("url");
                 List<Tool> tools = loadToolsForMcp(conn, mcpId);
-                mcps.add(new Mcp(name, description, mcpId, tools));
+                mcps.add(new Mcp(name, description, mcpId, url, tools));
             }
             return mcps;
         } catch (SQLException e) {
@@ -48,15 +48,11 @@ public final class SqliteLoadMcpsDataAccessObject implements LoadMcpsDataAccessI
             try (ResultSet rs = ps.executeQuery()) {
                 List<Tool> tools = new ArrayList<>();
                 while (rs.next()) {
-                    JSONArray paramsJson = new JSONArray(rs.getString("parameters_json"));
-                    List<String> parameters = new ArrayList<>();
-                    for (int i = 0; i < paramsJson.length(); i++) {
-                        parameters.add(paramsJson.getString(i));
-                    }
+                    String inputSchema = rs.getString("parameters_json");
                     tools.add(new Tool(
                             rs.getString("name"),
                             rs.getString("description"),
-                            parameters));
+                            inputSchema));
                 }
                 return tools;
             }
