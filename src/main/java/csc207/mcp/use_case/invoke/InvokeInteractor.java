@@ -144,6 +144,7 @@ public class InvokeInteractor implements InvokeInputBoundary {
                     JSONObject toolJson = new JSONObject();
                     toolJson.put("name", tool.getName());
                     toolJson.put("description", tool.getDescription());
+                    toolJson.put("inputSchema", new JSONObject(tool.getInputSchema()));
                     toolsArray.put(toolJson);
                 }
             }

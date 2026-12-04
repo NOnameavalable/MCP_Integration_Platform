@@ -72,7 +72,7 @@ public final class AddToToolkitTest {
         Session session = new Session();
         session.login(new LoginOutputData("u1", "user", "user@example.com"));
         McpkitViewModel model = new McpkitViewModel();
-        McpData existingData = new McpData("existing", "Existing", "", List.of());
+        McpData existingData = new McpData("existing", "Existing", "", "https://existing.example.com/mcp", List.of());
         model.setState(new McpkitState("", false, List.of(existingData)));
         AtomicInteger notifications = new AtomicInteger();
         model.stateProperty().addListener((observable, previous, current) -> notifications.incrementAndGet());
@@ -111,7 +111,7 @@ public final class AddToToolkitTest {
 
         // A failure dispatched later should preserve the state present when it is displayed.
         presenter.prepareFailView("Unable to add.");
-        McpData refreshed = new McpData("refreshed", "Refreshed", "", List.of());
+        McpData refreshed = new McpData("refreshed", "Refreshed", "", "https://refreshed.example.com/mcp", List.of());
         model.setState(new McpkitState("Loaded", true, List.of(refreshed)));
         queue.remove(0).run();
         check(!model.getState().getStatus() && model.getState().getMcpkitList().equals(List.of(refreshed)),

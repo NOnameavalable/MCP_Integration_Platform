@@ -8,12 +8,12 @@ import java.util.UUID;
  * Represents an MCP server and all the tools it provides.
  */
 public class McpServer extends Mcp {
-    public McpServer(String name, String description) {
-        this(name, description, UUID.randomUUID().toString());
+    public McpServer(String name, String description, String url) {
+        this(name, description, UUID.randomUUID().toString(), url);
     }
 
-    public McpServer(String name, String description, String mcpId) {
-        super(name, description, mcpId, List.of());
+    public McpServer(String name, String description, String mcpId, String url) {
+        super(name, description, mcpId, url, List.of());
     }
 
     public void addTool(Tool tool) {

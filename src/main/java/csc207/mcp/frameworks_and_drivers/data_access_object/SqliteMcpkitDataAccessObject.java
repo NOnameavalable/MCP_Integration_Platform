@@ -12,7 +12,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import org.json.JSONArray;
 
 /** SQLite DAO for user mcpkits and MCP server catalog lookups. */
 public class SqliteMcpkitDataAccessObject
@@ -41,7 +40,7 @@ public class SqliteMcpkitDataAccessObject
 
     @Override
     public McpServer getMcpById(String mcpId) {
-        String sql = "SELECT mcp_id, name, description FROM mcp_servers WHERE mcp_id = ?";
+        String sql = "SELECT mcp_id, name, description, url FROM mcp_servers WHERE mcp_id = ?";
 
         try (Connection conn = dbManager.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -51,7 +50,8 @@ public class SqliteMcpkitDataAccessObject
                     McpServer server = new McpServer(
                             rs.getString("name"),
                             rs.getString("description"),
-                            rs.getString("mcp_id"));
+                            rs.getString("mcp_id"),
+                            rs.getString("url"));
                     loadToolsForServer(conn, server);
                     return server;
                 }
@@ -100,15 +100,11 @@ public class SqliteMcpkitDataAccessObject
             ps.setString(1, server.getMcpId());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    JSONArray paramsJson = new JSONArray(rs.getString("parameters_json"));
-                    List<String> parameters = new ArrayList<>();
-                    for (int i = 0; i < paramsJson.length(); i++) {
-                        parameters.add(paramsJson.getString(i));
-                    }
+                    String inputSchema = rs.getString("parameters_json");
                     server.addTool(new Tool(
                             rs.getString("name"),
                             rs.getString("description"),
-                            parameters));
+                            inputSchema));
                 }
             }
         }
@@ -124,7 +120,7 @@ public class SqliteMcpkitDataAccessObject
     }
 
     private List<McpServer> getMcpkitByUserId(Connection conn, String userId) throws SQLException {
-        String sql = "SELECT m.mcp_id, m.name, m.description "
+        String sql = "SELECT m.mcp_id, m.name, m.description, m.url "
                 + "FROM user_mcpkit um "
                 + "JOIN mcp_servers m ON um.mcp_id = m.mcp_id "
                 + "WHERE um.user_id = ?";
@@ -136,7 +132,8 @@ public class SqliteMcpkitDataAccessObject
                     McpServer server = new McpServer(
                             rs.getString("name"),
                             rs.getString("description"),
-                            rs.getString("mcp_id"));
+                            rs.getString("mcp_id"),
+                            rs.getString("url"));
                     loadToolsForServer(conn, server);
                     servers.add(server);
                 }

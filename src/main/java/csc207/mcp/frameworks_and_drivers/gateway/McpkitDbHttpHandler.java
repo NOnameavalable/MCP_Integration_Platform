@@ -68,12 +68,13 @@ public final class McpkitDbHttpHandler implements HttpHandler {
         obj.put("mcpId", server.getMcpId());
         obj.put("name", server.getMcpName());
         obj.put("description", server.getDescription());
+        obj.put("url", server.getUrl());
         JSONArray toolsArray = new JSONArray();
         for (Tool tool : server.getTools()) {
             JSONObject toolObj = new JSONObject();
             toolObj.put("name", tool.getName());
             toolObj.put("description", tool.getDescription());
-            toolObj.put("parameters", new JSONArray(tool.getParameters()));
+            toolObj.put("inputSchema", new JSONObject(tool.getInputSchema()));
             toolsArray.put(toolObj);
         }
         obj.put("tools", toolsArray);
