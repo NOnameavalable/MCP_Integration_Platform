@@ -5,6 +5,7 @@ import csc207.mcp.interface_adapter.signup.SignupController;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import javafx.stage.Window;
 
 /** Connects the signup form to the signup use case and its presentation state. */
 public final class SignupPageBinder extends PageBinder {
@@ -36,6 +37,14 @@ public final class SignupPageBinder extends PageBinder {
       view.setBusy(false);
       view.clearPasswords();
       view.showMessage(result.getErrorMessage());
+      if (result.isSuccessful()) {
+        // Capture window before showLogin detaches the signup view from the scene graph.
+        Window owner = view.getScene() == null ? null : view.getScene().getWindow();
+        showLogin.run();
+        if (owner != null) {
+          view.showAccountCreated(owner, result.getUsername());
+        }
+      }
     });
     view.setOnSubmit((username, email, password, repeatPassword) -> {
       view.setBusy(true);

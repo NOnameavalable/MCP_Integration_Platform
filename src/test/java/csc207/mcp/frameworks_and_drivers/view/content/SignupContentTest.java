@@ -74,10 +74,9 @@ public final class SignupContentTest {
       passiveView();
       fx(() -> {
         SignupViewModel model = new SignupViewModel();
-        SignupPresenter presenter = new SignupPresenter(model, navigations::incrementAndGet);
-        var controller = SignupFactory.create(dao, presenter);
+        var wired = SignupFactory.create(dao, model, Platform::runLater);
         view = new SignupContent();
-        new SignupPageBinder(view, controller, model, presenter::prepareRequestFailureView,
+        new SignupPageBinder(view, wired.controller(), model, wired.onRequestFailure(),
             navigations::incrementAndGet, task -> {
               check(queued.compareAndSet(null, task), "one background submission at a time");
             }).bind();
@@ -239,7 +238,7 @@ public final class SignupContentTest {
         offFx.set(!Platform.isFxApplicationThread());
         throw new IllegalStateException("private server details");
       });
-      SignupPresenter presenter = new SignupPresenter(failedModel, () -> {});
+      SignupPresenter presenter = new SignupPresenter(failedModel);
       new SignupPageBinder(view, controller, failedModel,
           presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
       fill("alice", "alice@example.test", "secret", "secret");
@@ -252,7 +251,7 @@ public final class SignupContentTest {
       assertRecovered(failedModel);
       openStandalone();
       SignupViewModel rejectedModel = new SignupViewModel();
-      SignupPresenter presenter = new SignupPresenter(rejectedModel, () -> {});
+      SignupPresenter presenter = new SignupPresenter(rejectedModel);
       Executor reject = task -> {
         throw new RejectedExecutionException("private executor details");
       };
@@ -269,7 +268,7 @@ public final class SignupContentTest {
     AtomicBoolean started = new AtomicBoolean();
     fx(() -> {
       openStandalone();
-      SignupPresenter presenter = new SignupPresenter(cancelledModel, () -> {});
+      SignupPresenter presenter = new SignupPresenter(cancelledModel);
       SignupController controller = new SignupController(input -> started.set(true));
       new SignupPageBinder(view, controller, cancelledModel,
           presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
@@ -295,7 +294,7 @@ public final class SignupContentTest {
     fx(() -> {
       openStandalone();
       SignupViewModel model = new SignupViewModel();
-      SignupPresenter presenter = new SignupPresenter(model, () -> {});
+      SignupPresenter presenter = new SignupPresenter(model);
       SignupController controller = new SignupController(input -> {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
         presenter.prepareFailView("The passwords do not match.");

@@ -109,16 +109,17 @@ public final class ApiKeyManagementTest {
         List<Runnable> queue = new ArrayList<>(); AtomicInteger displayed = new AtomicInteger();
         CreateApiKeyViewModel created = new CreateApiKeyViewModel(); AtomicInteger events = new AtomicInteger();
         created.stateProperty().addListener((o,a,b) -> events.incrementAndGet());
-        CreateApiKeyController controller = CreateApiKeyFactory.create(new Dao(), created, out -> {
+        created.setOnKeyCreated(out -> {
             check(created.getState().isSuccessful(), "state precedes secret display");
             check(out.getRawKey().startsWith("mcp_"), "one-time display receives credential"); displayed.incrementAndGet();
-        }, queue::add);
+        });
+        CreateApiKeyController controller = CreateApiKeyFactory.create(new Dao(), created, queue::add).controller();
         controller.execute("u1");
         check(!created.getState().isSuccessful() && displayed.get() == 0 && queue.size() == 1, "creation waits for UI dispatch");
         queue.remove(0).run();
         check(displayed.get() == 1 && events.get() == 1, "one confirmed creation presentation");
         CreateApiKeyViewModel.Result prior = created.getState();
-        CreateApiKeyPresenter presenter = new CreateApiKeyPresenter(created, out -> { throw new AssertionError(); }, queue::add);
+        CreateApiKeyPresenter presenter = new CreateApiKeyPresenter(created, queue::add);
         presenter.prepareFailView("failed"); queue.remove(0).run();
         presenter.prepareFailView("failed"); queue.remove(0).run();
         check(events.get() == 3 && prior.isSuccessful(), "repeated errors notify; previous snapshot immutable");
@@ -129,9 +130,13 @@ public final class ApiKeyManagementTest {
         }
         Dao dao = new Dao(); dao.keys.put("k1", key("u1")); RevokeApiKeyViewModel revoked = new RevokeApiKeyViewModel();
         AtomicInteger refresh = new AtomicInteger();
-        RevokeApiKeyController revoke = RevokeApiKeyFactory.create(dao, revoked, () -> {
-            check(revoked.getState().isSuccessful(), "state precedes profile refresh"); refresh.incrementAndGet();
-        }, queue::add);
+        revoked.stateProperty().addListener((o, a, b) -> {
+            if (b.isSuccessful()) {
+                check(revoked.getState().isSuccessful(), "state precedes profile refresh");
+                refresh.incrementAndGet();
+            }
+        });
+        RevokeApiKeyController revoke = RevokeApiKeyFactory.create(dao, revoked, queue::add).controller();
         revoke.execute("u1", "k1");
         check(refresh.get() == 0 && queue.size() == 1, "revocation callback queued"); queue.remove(0).run();
         check(refresh.get() == 1 && revoked.getState().getKeyId().equals("k1"), "revoke controller/factory/model integration");

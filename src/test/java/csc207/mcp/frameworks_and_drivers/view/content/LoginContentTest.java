@@ -122,10 +122,12 @@ public final class LoginContentTest {
       Form current = open(stage);
       LoginViewModel model = new LoginViewModel();
       Session session = new Session();
-      LoginPresenter presenter = new LoginPresenter(model, data -> {
-        session.login(data);
-        successes.incrementAndGet();
+      session.addAuthStateListener(loggedIn -> {
+        if (loggedIn) {
+          successes.incrementAndGet();
+        }
       });
+      LoginPresenter presenter = new LoginPresenter(model);
       LoginController controller = new LoginController(input -> {
         offFx.set(!Platform.isFxApplicationThread());
         submitted.set(input);
@@ -136,7 +138,7 @@ public final class LoginContentTest {
         }
       });
       new LoginPageBinder(current.view(), controller, model,
-          presenter::prepareRequestFailureView, () -> {}, task -> {
+          presenter::prepareRequestFailureView, session, () -> {}, task -> {
             check(queued.compareAndSet(null, task), "only one request is queued");
           }).bind();
       check(!current.progress().isVisible() && !current.progress().getParent().isManaged(),
@@ -181,9 +183,9 @@ public final class LoginContentTest {
       LoginController controller = new LoginController(input -> {
         throw new IllegalStateException("private server details");
       });
-      LoginPresenter presenter = new LoginPresenter(failedModel, data -> {});
+      LoginPresenter presenter = new LoginPresenter(failedModel);
       new LoginPageBinder(form.view(), controller, failedModel,
-          presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
+          presenter::prepareRequestFailureView, new Session(), () -> {}, queued::set).bind();
       fill(form, "alice", "secret");
       return form;
     });
@@ -192,13 +194,14 @@ public final class LoginContentTest {
       assertRecovered(failed, failedModel);
       Form rejected = open(stage);
       LoginViewModel rejectedModel = new LoginViewModel();
-      LoginPresenter presenter = new LoginPresenter(rejectedModel, data -> {});
+      LoginPresenter presenter = new LoginPresenter(rejectedModel);
       Executor reject = task -> {
         throw new RejectedExecutionException("private executor details");
       };
       new LoginPageBinder(rejected.view(), new LoginController(input -> {
         throw new AssertionError("rejected work must not execute");
-      }), rejectedModel, presenter::prepareRequestFailureView, () -> {}, reject).bind();
+      }), rejectedModel, presenter::prepareRequestFailureView, new Session(), () -> {}, reject)
+          .bind();
       fill(rejected, "alice", "secret");
       assertRecovered(rejected, rejectedModel);
       return null;
@@ -208,10 +211,10 @@ public final class LoginContentTest {
     AtomicBoolean started = new AtomicBoolean();
     Form cancelled = fx(() -> {
       Form form = open(stage);
-      LoginPresenter presenter = new LoginPresenter(cancelledModel, data -> {});
+      LoginPresenter presenter = new LoginPresenter(cancelledModel);
       LoginController controller = new LoginController(input -> started.set(true));
       new LoginPageBinder(form.view(), controller, cancelledModel,
-          presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
+          presenter::prepareRequestFailureView, new Session(), () -> {}, queued::set).bind();
       fill(form, "alice", "secret");
       check(form.submit().isDisabled(), "pending login disables submit before cancellation");
       return form;
@@ -232,12 +235,12 @@ public final class LoginContentTest {
     fx(() -> {
       Form form = open(stage);
       LoginViewModel model = new LoginViewModel();
-      LoginPresenter presenter = new LoginPresenter(model, data -> {});
+      LoginPresenter presenter = new LoginPresenter(model);
       new LoginPageBinder(form.view(), new LoginController(input -> {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
         presenter.prepareFailView("Wrong Password");
         ran.countDown();
-      }), model, presenter::prepareRequestFailureView, () -> {}).bind();
+      }), model, presenter::prepareRequestFailureView, new Session(), () -> {}).bind();
       fill(form, "alice", "secret");
       return null;
     });

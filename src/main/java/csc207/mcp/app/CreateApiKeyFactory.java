@@ -1,24 +1,44 @@
 package csc207.mcp.app;
 
-import csc207.mcp.use_case.create_api_key.*;
-import csc207.mcp.interface_adapter.create_api_key.*;
-import java.util.function.Consumer;
+import csc207.mcp.frameworks_and_drivers.data_access_object.HttpApiKeyDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.security.SecureApiKeyCredentials;
+import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyController;
+import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyPresenter;
+import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
+import csc207.mcp.use_case.create_api_key.CreateApiKeyDataAccessInterface;
+import csc207.mcp.use_case.create_api_key.CreateApiKeyInteractor;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
-/** Frontend supplies a real DAO, observable model, and UI callback. */
+/** Assembles API key creation with either lazy remote HTTP data access or an injected DAO. */
 public final class CreateApiKeyFactory {
-    private CreateApiKeyFactory() { }
-    public static CreateApiKeyController create(CreateApiKeyDataAccessInterface dataAccess,
-            CreateApiKeyViewModel viewModel, Consumer<CreateApiKeyOutputData> onCreated) {
-        return assemble(dataAccess, new CreateApiKeyPresenter(viewModel, onCreated));
+    private CreateApiKeyFactory() {}
+
+    /** Production entry point; resolves remote gateway configuration on first key creation. */
+    public static WiredController<CreateApiKeyController> create(CreateApiKeyViewModel viewModel) {
+        return assemble(remoteDataAccess(), new CreateApiKeyPresenter(viewModel));
     }
-    public static CreateApiKeyController create(CreateApiKeyDataAccessInterface dataAccess,
-            CreateApiKeyViewModel viewModel, Consumer<CreateApiKeyOutputData> onCreated,
+
+    /** Testing entry point with an injected DAO and custom UI dispatcher. */
+    public static WiredController<CreateApiKeyController> create(
+            CreateApiKeyDataAccessInterface dataAccess,
+            CreateApiKeyViewModel viewModel,
             Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new CreateApiKeyPresenter(viewModel, onCreated, uiDispatcher));
+        return assemble(dataAccess, new CreateApiKeyPresenter(viewModel, uiDispatcher));
     }
-    private static CreateApiKeyController assemble(CreateApiKeyDataAccessInterface dataAccess,
-            CreateApiKeyPresenter presenter) {
-        return new CreateApiKeyController(new CreateApiKeyInteractor(dataAccess, presenter, new SecureApiKeyCredentials()));
+
+    private static CreateApiKeyDataAccessInterface remoteDataAccess() {
+        Supplier<HttpApiKeyDataAccessObject> delegate =
+                RemoteDbClientSupplier.lazyDao("API key management",
+                        HttpApiKeyDataAccessObject::new);
+        return apiKey -> delegate.get().save(apiKey);
+    }
+
+    private static WiredController<CreateApiKeyController> assemble(
+            CreateApiKeyDataAccessInterface dataAccess, CreateApiKeyPresenter presenter) {
+        CreateApiKeyInteractor interactor =
+                new CreateApiKeyInteractor(dataAccess, presenter, new SecureApiKeyCredentials());
+        return new WiredController<>(
+                new CreateApiKeyController(interactor), presenter::prepareRequestFailureView);
     }
 }
