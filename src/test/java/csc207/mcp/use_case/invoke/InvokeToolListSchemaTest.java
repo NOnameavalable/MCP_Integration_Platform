@@ -58,6 +58,16 @@ public final class InvokeToolListSchemaTest {
             public void prepareFailView(String statusCode, String errorMessage) {
                 throw new AssertionError("Unexpected failure: " + statusCode + " " + errorMessage);
             }
+
+            @Override
+            public void prepareRpcError(Object id, int code, String message) {
+                throw new AssertionError("Unexpected RPC error: " + code + " " + message);
+            }
+
+            @Override
+            public void prepareNoContent() {
+                throw new AssertionError("Unexpected 202 no-content response");
+            }
         };
 
         InvokeInteractor interactor = new InvokeInteractor(fakeDao, unusedExecutor);

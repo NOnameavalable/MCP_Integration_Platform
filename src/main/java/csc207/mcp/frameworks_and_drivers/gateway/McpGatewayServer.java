@@ -92,7 +92,14 @@ public class McpGatewayServer {
         return apiKey.isEmpty() ? null : apiKey;
     }
 
-    private void sendResponse(HttpExchange exchange, int statusCode, String message) throws IOException {
+    private void sendResponse(HttpExchange exchange, int statusCode, String message)
+            throws IOException {
+        if (statusCode == 202 || message == null) {
+            exchange.sendResponseHeaders(202, -1);
+            exchange.close();
+            return;
+        }
+
         String jsonString;
         if (statusCode >= 400) {
             JSONObject body = new JSONObject();

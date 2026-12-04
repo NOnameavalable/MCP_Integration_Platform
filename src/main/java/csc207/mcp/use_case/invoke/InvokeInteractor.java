@@ -2,23 +2,36 @@ package csc207.mcp.use_case.invoke;
 
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
-
+import csc207.mcp.entity.Tool;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
-
+import java.util.List;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import java.util.List;
-import java.util.Map;
-import csc207.mcp.entity.Tool;
+import org.json.JSONTokener;
 
+/** Authenticates gateway API keys and dispatches MCP JSON-RPC 2.0 requests and notifications. */
 public class InvokeInteractor implements InvokeInputBoundary {
+    public static final int RPC_PARSE_ERROR = -32700;
+    public static final int RPC_INVALID_REQUEST = -32600;
+    public static final int RPC_METHOD_NOT_FOUND = -32601;
+    public static final int RPC_INVALID_PARAMS = -32602;
+    public static final int RPC_INTERNAL_ERROR = -32603;
+
+    static final String DOWNSTREAM_UNAVAILABLE_MESSAGE = "Downstream MCP server unavailable";
+    static final String DOWNSTREAM_TIMEOUT_MESSAGE = "Downstream MCP server timed out";
+
+    private static final System.Logger LOGGER =
+            System.getLogger(InvokeInteractor.class.getName());
+
     private final InvokeDataAccessInterface dataAccess;
     private final McpToolExecutor toolExecutor;
 
+    /** Creates an interactor with the given data access and downstream tool executor. */
     public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor) {
         this.dataAccess = dataAccess;
         this.toolExecutor = toolExecutor;
@@ -28,6 +41,10 @@ public class InvokeInteractor implements InvokeInputBoundary {
     public void execute(InvokeInputData inputData, InvokeOutputBoundary presenter) {
         String key = inputData.getKey();
         String request = inputData.getRequest();
+        if (key == null || key.isBlank()) {
+            presenter.prepareFailView("401", "Invalid API Key");
+            return;
+        }
         String keyHash = hashApiKey(key);
         ApiKey apikey = dataAccess.findApiKeyByHash(keyHash);
 
@@ -35,26 +52,39 @@ public class InvokeInteractor implements InvokeInputBoundary {
             presenter.prepareFailView("401", "Invalid API Key");
             return;
         }
-        String method;
-        Object id;
-        String toolName = null;
-        String userId = apikey.getOwnerUserId();
-        Map<String, Object> arguments = Map.of();
 
+        final JSONObject root;
         try {
-            JSONObject root = new JSONObject(request);
-            method = root.getString("method");
-            id = root.opt("id");
-            if ("tools/call".equals(method)) {
-                JSONObject params = root.getJSONObject("params");
-                toolName = params.getString("name");
-                JSONObject argsJson = params.optJSONObject("arguments");
-                if (argsJson != null) {
-                    arguments = argsJson.toMap();
-                }
+            if (request == null || request.isBlank()) {
+                presenter.prepareRpcError(null, RPC_PARSE_ERROR, "Parse error");
+                return;
             }
+            JSONTokener tokener = new JSONTokener(request);
+            Object parsed = tokener.nextValue();
+            if (tokener.more() && tokener.nextClean() != 0) {
+                presenter.prepareRpcError(null, RPC_PARSE_ERROR, "Parse error");
+                return;
+            }
+            if (!(parsed instanceof JSONObject obj)) {
+                presenter.prepareRpcError(null, RPC_INVALID_REQUEST, "Invalid Request");
+                return;
+            }
+            root = obj;
         } catch (JSONException e) {
-            presenter.prepareFailView("400", "Invalid Request");
+            presenter.prepareRpcError(null, RPC_PARSE_ERROR, "Parse error");
+            return;
+        }
+
+        boolean hasId = root.has("id");
+        Object id = hasId ? root.opt("id") : null;
+        Object rawMethod = root.opt("method");
+        if (!(rawMethod instanceof String method) || method.isBlank()) {
+            presenter.prepareRpcError(id, RPC_INVALID_REQUEST, "Invalid Request");
+            return;
+        }
+
+        if (!hasId) {
+            presenter.prepareNoContent();
             return;
         }
 
@@ -64,22 +94,13 @@ public class InvokeInteractor implements InvokeInputBoundary {
             return;
         }
 
-        if ("tools/call".equals(method)) {
-            McpServer server = findServerForTool(userId, toolName);
-            if (server == null) {
-                presenter.prepareFailView("404", "Tool not found");
-                return;
-            }
-            try {
-                JSONObject toolCall = toolsCallRequest(server, toolName, arguments, id);
-                presenter.prepareSuccessView("200", toolCall.toString());
-            } catch (ToolExecutionException e) {
-                presenter.prepareFailView(e.getStatusCode(), e.getMessage());
-            } catch (Exception e) {
-                presenter.prepareFailView("500", "Internal Server Error");
-            }
+        if ("ping".equals(method)) {
+            JSONObject pingResponse = pingRequest(id);
+            presenter.prepareSuccessView("200", pingResponse.toString());
             return;
         }
+
+        String userId = apikey.getOwnerUserId();
 
         if ("tools/list".equals(method)) {
             JSONObject toolList = toolListRequest(userId, id);
@@ -87,7 +108,68 @@ public class InvokeInteractor implements InvokeInputBoundary {
             return;
         }
 
-        presenter.prepareFailView("400", "Unsupported method: " + method);
+        if ("tools/call".equals(method)) {
+            handleToolsCall(userId, root, id, presenter);
+            return;
+        }
+
+        presenter.prepareRpcError(id, RPC_METHOD_NOT_FOUND, "Method not found: " + method);
+    }
+
+    private void handleToolsCall(
+            String userId, JSONObject root, Object id, InvokeOutputBoundary presenter) {
+        Object rawParams = root.opt("params");
+        if (!(rawParams instanceof JSONObject params)) {
+            presenter.prepareRpcError(id, RPC_INVALID_REQUEST, "Invalid Request");
+            return;
+        }
+        Object rawName = params.opt("name");
+        if (!(rawName instanceof String toolName) || toolName.isBlank()) {
+            presenter.prepareRpcError(id, RPC_INVALID_REQUEST, "Invalid Request");
+            return;
+        }
+
+        Map<String, Object> arguments = Map.of();
+        if (params.has("arguments") && !params.isNull("arguments")) {
+            Object rawArgs = params.opt("arguments");
+            if (!(rawArgs instanceof JSONObject argsJson)) {
+                presenter.prepareRpcError(
+                        id, RPC_INVALID_PARAMS, "Invalid params: arguments must be an object");
+                return;
+            }
+            arguments = argsJson.toMap();
+        }
+
+        McpServer server = findServerForTool(userId, toolName);
+        if (server == null) {
+            presenter.prepareRpcError(id, RPC_INVALID_PARAMS, "Unknown tool: " + toolName);
+            return;
+        }
+
+        try {
+            JSONObject toolCall = toolsCallRequest(server, toolName, arguments, id);
+            presenter.prepareSuccessView("200", toolCall.toString());
+        } catch (ToolExecutionException e) {
+            String clientMessage =
+                    "504".equals(e.getStatusCode())
+                            ? DOWNSTREAM_TIMEOUT_MESSAGE
+                            : DOWNSTREAM_UNAVAILABLE_MESSAGE;
+            LOGGER.log(
+                    System.Logger.Level.WARNING,
+                    "Tool execution failed (statusCode="
+                            + e.getStatusCode()
+                            + ", tool="
+                            + toolName
+                            + ")",
+                    e);
+            presenter.prepareRpcError(id, RPC_INTERNAL_ERROR, clientMessage);
+        } catch (Exception e) {
+            LOGGER.log(
+                    System.Logger.Level.ERROR,
+                    "Unexpected error during tools/call for tool=" + toolName,
+                    e);
+            presenter.prepareRpcError(id, RPC_INTERNAL_ERROR, "Internal error");
+        }
     }
 
     private String hashApiKey(String key) {
@@ -157,6 +239,14 @@ public class InvokeInteractor implements InvokeInputBoundary {
         response.put("jsonrpc", "2.0");
         response.put("id", id);
         response.put("result", result);
+        return response;
+    }
+
+    private JSONObject pingRequest(Object id) {
+        JSONObject response = new JSONObject();
+        response.put("jsonrpc", "2.0");
+        response.put("id", id);
+        response.put("result", new JSONObject());
         return response;
     }
 
