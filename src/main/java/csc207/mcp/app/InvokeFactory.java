@@ -1,0 +1,34 @@
+package csc207.mcp.app;
+
+import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteDatabaseManager;
+import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteInvokeDataAccessObject;
+import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteMcpkitDataAccessObject;
+import csc207.mcp.frameworks_and_drivers.mcp_sdk.McpSdkToolExecutor;
+import csc207.mcp.interface_adapter.invoke.GatewayHandler;
+import csc207.mcp.use_case.invoke.InvokeDataAccessInterface;
+import csc207.mcp.use_case.invoke.InvokeInteractor;
+import csc207.mcp.use_case.invoke.McpToolExecutor;
+import java.util.Objects;
+
+/** Assembles the cloud {@code Invoke} use case into a {@link GatewayHandler}. */
+public final class InvokeFactory {
+    private InvokeFactory() {}
+
+    /** Creates a production {@link GatewayHandler} backed by SQLite and MCP SDK execution. */
+    public static GatewayHandler create(SqliteDatabaseManager databaseManager) {
+        Objects.requireNonNull(databaseManager, "databaseManager must not be null");
+        SqliteMcpkitDataAccessObject mcpkitDao = new SqliteMcpkitDataAccessObject(databaseManager);
+        SqliteInvokeDataAccessObject invokeDao =
+                new SqliteInvokeDataAccessObject(databaseManager, mcpkitDao);
+        return create(invokeDao, new McpSdkToolExecutor());
+    }
+
+    /** Creates a {@link GatewayHandler} with injected dependencies for testing. */
+    public static GatewayHandler create(
+            InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor) {
+        Objects.requireNonNull(dataAccess, "dataAccess must not be null");
+        Objects.requireNonNull(toolExecutor, "toolExecutor must not be null");
+        InvokeInteractor interactor = new InvokeInteractor(dataAccess, toolExecutor);
+        return new GatewayHandler(interactor);
+    }
+}

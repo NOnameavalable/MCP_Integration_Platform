@@ -1,6 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
 import csc207.mcp.app.CreateApiKeyFactory;
+import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
@@ -10,6 +11,7 @@ import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.SignupPageBinder;
+import csc207.mcp.app.binding.ToolkitPageBinder;
 import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
@@ -29,6 +31,7 @@ import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.account.AccountViewModel;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
+import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
@@ -64,6 +67,7 @@ public class Main extends Application {
         return worker;
     });
     private final MarketViewModel marketViewModel = new MarketViewModel();
+    private final McpkitViewModel mcpkitViewModel = new McpkitViewModel();
 
     /**
      * Initializes bundled fonts, wires all content pages and use-case factories, configures the
@@ -116,9 +120,13 @@ public class Main extends Application {
         accountBinder.bind();
 
         // -- Toolkit (Mcpkit) --
-        // TODO: Wire shared McpkitViewModel, AuthStateListener, ListMcpkitController on login,
-        // and RemoveFromMcpkitController via setOnRemoveMcp.
-        ContentView toolkit = new ToolkitContent();
+        // TODO: Wire RemoveFromMcpkitController via ToolkitPageBinder / setOnRemoveMcp.
+        ToolkitContent toolkit = new ToolkitContent();
+        var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
+        PageBinder toolkitBinder = new ToolkitPageBinder(toolkit, mcpkitViewModel,
+                listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(), session, showLogin,
+                () -> root.setCenter(home));
+        toolkitBinder.bind();
 
         // -- MCP Gateway --
         ContentView gateway = new McpGatewayContent();

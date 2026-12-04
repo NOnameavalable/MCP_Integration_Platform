@@ -1,5 +1,8 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.app.ListMcpkitFactory;
+import csc207.mcp.app.binding.PageBinder;
+import csc207.mcp.app.binding.ToolkitPageBinder;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
@@ -8,11 +11,10 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
 import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
-import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
-import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitPresenter;
+import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
-import csc207.mcp.use_case.list_mcpkit.ListMcpkitInteractor;
+import csc207.mcp.use_case.login.LoginOutputData;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -28,11 +30,11 @@ import javafx.stage.Stage;
 
 /**
  * Interactive visual sandbox for previewing {@link ToolkitContent} populated through
- * {@link ListMcpkitController} and an in-memory dummy {@link ListMcpkitDataAccessInterface}
+ * {@link ListMcpkitFactory} and an in-memory dummy {@link ListMcpkitDataAccessInterface}
  * without a running backend server.
  */
 public final class ToolkitContentPreviewTest {
-    private static final int DUMMY_SERVER_COUNT = 12;
+    private static final int DUMMY_SERVER_COUNT = 10;
 
     private ToolkitContentPreviewTest() {}
 
@@ -49,7 +51,7 @@ public final class ToolkitContentPreviewTest {
 
     /**
      * Standalone JavaFX application hosting {@link ToolkitContent} populated via
-     * {@link ListMcpkitController}.
+     * {@link ListMcpkitFactory}.
      */
     public static final class PreviewApp extends Application {
         @Override
@@ -71,13 +73,15 @@ public final class ToolkitContentPreviewTest {
             home.setOnLogin(() -> root.setCenter(login));
             home.setOnSignup(() -> root.setCenter(login));
 
-            ToolkitContent toolkit = new ToolkitContent(mcpkitViewModel);
-            toolkit.onAuthStateChanged(true);
-
-            ListMcpkitController listController = new ListMcpkitController(
-                    new ListMcpkitInteractor(dummyToolkitDao(),
-                            new ListMcpkitPresenter(mcpkitViewModel)));
-            listController.execute("preview-user");
+            ToolkitContent toolkit = new ToolkitContent();
+            Session session = new Session();
+            session.login(new LoginOutputData("preview-user", "preview", "preview@example.test"));
+            var listMcpkitWired = ListMcpkitFactory.create(
+                    dummyToolkitDao(), mcpkitViewModel, Runnable::run);
+            PageBinder toolkitBinder = new ToolkitPageBinder(toolkit, mcpkitViewModel,
+                    listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(), session,
+                    () -> root.setCenter(login), () -> root.setCenter(home), Runnable::run);
+            toolkitBinder.bind();
 
             Header header = new PlatformHeader();
             ToggleableSidebar expandable = new ExpandableSidebar(

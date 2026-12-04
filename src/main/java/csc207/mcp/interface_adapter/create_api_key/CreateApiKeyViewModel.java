@@ -3,6 +3,7 @@ package csc207.mcp.interface_adapter.create_api_key;
 import csc207.mcp.use_case.create_api_key.CreateApiKeyOutputData;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 
@@ -10,21 +11,25 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
  * JavaFX-observable presentation state for API key creation results.
  *
  * <p>Snapshots intentionally omit raw API key secrets and hashes; only display metadata is stored.
- * A one-shot {@link #setOnKeyCreated(Consumer)} listener receives the transient creation DTO
- * directly without retaining the secret in this view model.
+ * A registered {@link #setOnKeyCreated(Consumer)} listener receives each transient creation DTO
+ * directly so the UI can display the one-time plaintext secret without retaining it in this view
+ * model.
  */
 public final class CreateApiKeyViewModel {
+    private static final Logger LOGGER = Logger.getLogger(CreateApiKeyViewModel.class.getName());
+
     private final ReadOnlyObjectWrapper<Result> state = new ReadOnlyObjectWrapper<>(
             this, "state", new Result(false, "", "", null, ""));
     private Consumer<CreateApiKeyOutputData> onKeyCreated;
 
     /**
-     * Registers the one-shot listener that displays the newly created raw API key secret once.
+     * Registers the listener notified on each successful key creation with the transient
+     * {@link CreateApiKeyOutputData} containing the one-time plaintext secret.
      *
-     * <p>Must be registered before a key creation succeeds so the one-time secret is never silently
-     * dropped.
+     * <p>The listener remains registered until replaced; callers should register it during page
+     * binding before triggering key creation.
      *
-     * @param listener consumer receiving the transient {@link CreateApiKeyOutputData}
+     * @param listener consumer receiving each transient {@link CreateApiKeyOutputData}
      */
     public void setOnKeyCreated(Consumer<CreateApiKeyOutputData> listener) {
         this.onKeyCreated = Objects.requireNonNull(listener);
@@ -50,13 +55,14 @@ public final class CreateApiKeyViewModel {
 
     void showSuccess(CreateApiKeyOutputData output) {
         Objects.requireNonNull(output);
-        if (onKeyCreated == null) {
-            throw new IllegalStateException(
-                    "CreateApiKeyViewModel.setOnKeyCreated(...) must be registered before key creation succeeds");
-        }
         state.set(new Result(true, output.getKeyId(), output.getDisplayPrefix(),
                 output.getCreatedAt(), ""));
-        onKeyCreated.accept(output);
+        if (onKeyCreated != null) {
+            onKeyCreated.accept(output);
+        } else {
+            LOGGER.warning("API key created (" + output.getKeyId()
+                    + ") with no onKeyCreated listener registered; one-time secret was not displayed.");
+        }
     }
 
     void showFailure(String errorMessage) {
