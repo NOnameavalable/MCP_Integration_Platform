@@ -68,7 +68,8 @@ public final class AddToToolkitDaoTest {
                     "toolkit writes preserve account fields");
 
             McpkitViewModel model = new McpkitViewModel();
-            new ListMcpkitController(new ListMcpkitInteractor(dao, new ListMcpkitPresenter(model))).execute("u1");
+            new ListMcpkitController(new ListMcpkitInteractor(dao, new ListMcpkitPresenter(model, Runnable::run)))
+                    .execute("u1");
             List<String> listedIds = model.getState().getMcpkitList().stream().map(McpData::mcpId).sorted().toList();
             check(model.getState().getStatus() && listedIds.equals(List.of("m1", "m2")),
                     "ListMcpkit refreshes the view with both persisted entries and no duplicate");
