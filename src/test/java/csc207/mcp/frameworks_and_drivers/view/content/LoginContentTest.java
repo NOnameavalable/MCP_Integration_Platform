@@ -1,6 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import csc207.mcp.app.AppPageBindings;
+import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginPresenter;
@@ -135,10 +135,10 @@ public final class LoginContentTest {
           presenter.prepareSuccessView(new LoginOutputData("u1", "alice", "a@example.test"));
         }
       });
-      AppPageBindings.bindLogin(current.view(), controller, model,
+      new LoginPageBinder(current.view(), controller, model,
           presenter::prepareRequestFailureView, () -> {}, task -> {
             check(queued.compareAndSet(null, task), "only one request is queued");
-          });
+          }).bind();
       check(!current.progress().isVisible() && !current.progress().getParent().isManaged(),
           "idle form hides the progress indicator and its row");
       current.password().setText("bad");
@@ -182,8 +182,8 @@ public final class LoginContentTest {
         throw new IllegalStateException("private server details");
       });
       LoginPresenter presenter = new LoginPresenter(failedModel, data -> {});
-      AppPageBindings.bindLogin(form.view(), controller, failedModel,
-          presenter::prepareRequestFailureView, () -> {}, queued::set);
+      new LoginPageBinder(form.view(), controller, failedModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
       fill(form, "alice", "secret");
       return form;
     });
@@ -196,9 +196,9 @@ public final class LoginContentTest {
       Executor reject = task -> {
         throw new RejectedExecutionException("private executor details");
       };
-      AppPageBindings.bindLogin(rejected.view(), new LoginController(input -> {
+      new LoginPageBinder(rejected.view(), new LoginController(input -> {
         throw new AssertionError("rejected work must not execute");
-      }), rejectedModel, presenter::prepareRequestFailureView, () -> {}, reject);
+      }), rejectedModel, presenter::prepareRequestFailureView, () -> {}, reject).bind();
       fill(rejected, "alice", "secret");
       assertRecovered(rejected, rejectedModel);
       return null;
@@ -210,8 +210,8 @@ public final class LoginContentTest {
       Form form = open(stage);
       LoginPresenter presenter = new LoginPresenter(cancelledModel, data -> {});
       LoginController controller = new LoginController(input -> started.set(true));
-      AppPageBindings.bindLogin(form.view(), controller, cancelledModel,
-          presenter::prepareRequestFailureView, () -> {}, queued::set);
+      new LoginPageBinder(form.view(), controller, cancelledModel,
+          presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
       fill(form, "alice", "secret");
       check(form.submit().isDisabled(), "pending login disables submit before cancellation");
       return form;
@@ -233,11 +233,11 @@ public final class LoginContentTest {
       Form form = open(stage);
       LoginViewModel model = new LoginViewModel();
       LoginPresenter presenter = new LoginPresenter(model, data -> {});
-      AppPageBindings.bindLogin(form.view(), new LoginController(input -> {
+      new LoginPageBinder(form.view(), new LoginController(input -> {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
         presenter.prepareFailView("Wrong Password");
         ran.countDown();
-      }), model, presenter::prepareRequestFailureView, () -> {});
+      }), model, presenter::prepareRequestFailureView, () -> {}).bind();
       fill(form, "alice", "secret");
       return null;
     });
