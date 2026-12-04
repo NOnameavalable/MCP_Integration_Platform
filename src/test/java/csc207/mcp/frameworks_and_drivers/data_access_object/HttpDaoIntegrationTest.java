@@ -122,11 +122,14 @@ public final class HttpDaoIntegrationTest {
                             .put("revokedAt", "not-a-date"));
 
             // 4. Mcpkit DAO over HTTP
+            String forecastSchema = "{\"type\":\"object\",\"properties\":"
+                    + "{\"city\":{\"type\":\"string\"},\"days\":{\"type\":\"integer\"}},"
+                    + "\"required\":[\"city\"]}";
             try (var conn = db.getConnection(); var stmt = conn.createStatement()) {
-                stmt.execute("INSERT INTO mcp_servers (mcp_id, name, description) "
-                        + "VALUES ('m1', 'weather', 'Weather MCP')");
+                stmt.execute("INSERT INTO mcp_servers (mcp_id, name, description, url) "
+                        + "VALUES ('m1', 'weather', 'Weather MCP', 'https://weather.example.com/mcp')");
                 stmt.execute("INSERT INTO tools (mcp_id, name, description, parameters_json) "
-                        + "VALUES ('m1', 'get_forecast', 'Get forecast', '[\"city\",\"days\"]')");
+                        + "VALUES ('m1', 'get_forecast', 'Get forecast', '" + forecastSchema + "')");
                 stmt.execute("INSERT INTO user_mcpkit (user_id, mcp_id) VALUES ('u1', 'm1')");
             }
 
@@ -137,10 +140,20 @@ public final class HttpDaoIntegrationTest {
             McpServer mcp = mcpkitDao.getMcpById("m1");
             check(mcp != null
                     && "weather".equals(mcp.getMcpName())
+                    && "https://weather.example.com/mcp".equals(mcp.getUrl())
                     && mcp.getTools().size() == 1
-                    && List.of("city", "days").equals(mcp.getTools().get(0).getParameters()),
-                    "getMcpById deserializes server and tools");
+                                        && new JSONObject(mcp.getTools().get(0).getInputSchema()).similar(new JSONObject(forecastSchema)),
+                    "getMcpById deserializes server, url, and tool inputSchema");
             check(mcpkitDao.getMcpById("missing-mcp") == null, "Missing MCP returns null");
+
+            HttpLoadMcpsDataAccessObject loadMcpsDao = new HttpLoadMcpsDataAccessObject(client);
+            var catalog = loadMcpsDao.loadAllMcps();
+            check(catalog.size() == 1
+                    && "https://weather.example.com/mcp".equals(catalog.get(0).getUrl())
+                    && catalog.get(0).getTools().size() == 1
+                    && new JSONObject(catalog.get(0).getTools().get(0).getInputSchema())
+                            .similar(new JSONObject(forecastSchema)),
+                    "loadAllMcps deserializes url and tool inputSchema");
 
             List<McpServer> kit = mcpkitDao.getMcpkitByUserId("u1");
             check(kit.size() == 1 && "m1".equals(kit.get(0).getMcpId()), "getMcpkitByUserId returns user's kit");
@@ -173,7 +186,8 @@ public final class HttpDaoIntegrationTest {
 
     private static void addToToolkitOverHttp(SqliteDatabaseManager db, HttpDbClient client) throws Exception {
         try (var conn = db.getConnection(); var stmt = conn.createStatement()) {
-            stmt.execute("INSERT INTO mcp_servers VALUES ('m2', 'search', 'Search MCP')");
+            stmt.execute("INSERT INTO mcp_servers (mcp_id, name, description, url) "
+                    + "VALUES ('m2', 'search', 'Search MCP', 'https://search.example.com/mcp')");
         }
         HttpMcpkitDataAccessObject dao = new HttpMcpkitDataAccessObject(client);
         check(!dao.exists("missing", "m1"), "HTTP existence check returns false for unknown user");

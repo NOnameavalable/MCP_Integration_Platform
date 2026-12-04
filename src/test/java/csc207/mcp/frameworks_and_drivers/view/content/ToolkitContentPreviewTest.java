@@ -124,13 +124,14 @@ public final class ToolkitContentPreviewTest {
                         "Sample MCP integration server #" + index
                                 + " exposing " + toolCount
                                 + " tools for testing the Toolkit split view.",
-                        "mcp-" + index);
+                        "mcp-" + index,
+                        "https://mcp-" + index + ".example.com/mcp");
                 for (int toolIndex = 1; toolIndex <= toolCount; toolIndex++) {
                     server.addTool(new Tool(
                             "tool_" + index + "_" + toolIndex,
                             "Executes sample action " + toolIndex
                                     + " on MCP server " + index + ".",
-                            List.of("query", "limit")));
+                            "{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}}}"));
                 }
                 servers.add(server);
             }

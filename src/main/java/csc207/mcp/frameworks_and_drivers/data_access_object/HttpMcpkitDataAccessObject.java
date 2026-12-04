@@ -77,20 +77,21 @@ public final class HttpMcpkitDataAccessObject
         McpServer server = new McpServer(
                 obj.getString("name"),
                 obj.getString("description"),
-                obj.getString("mcpId"));
+                obj.getString("mcpId"),
+                obj.optString("url", ""));
         JSONArray toolsArray = obj.getJSONArray("tools");
         for (int i = 0; i < toolsArray.length(); i++) {
             JSONObject toolObj = toolsArray.getJSONObject(i);
-            JSONArray paramsArray = toolObj.getJSONArray("parameters");
-            List<String> params = new ArrayList<>(paramsArray.length());
-            for (int j = 0; j < paramsArray.length(); j++) {
-                params.add(paramsArray.getString(j));
-            }
+            String inputSchema = readInputSchema(toolObj);
             server.addTool(new Tool(
                     toolObj.getString("name"),
                     toolObj.getString("description"),
-                    params));
+                    inputSchema));
         }
         return server;
+    }
+
+    private static String readInputSchema(JSONObject toolObj) {
+        return toolObj.getJSONObject("inputSchema").toString();
     }
 }

@@ -143,9 +143,9 @@ public final class McpCardPreviewTest {
                 List<Tool> tools = new ArrayList<>(toolCount);
                 for (int toolIndex = 0; toolIndex < toolCount; toolIndex++) {
                     String toolName = "a".repeat(random.nextInt(4, 28));
-                    tools.add(new Tool(toolName, "1", List.of("1", "1")));
+                    tools.add(new Tool(toolName, "1", "{\"type\":\"object\",\"properties\":{\"a\":{},\"b\":{}}}"));
                 }
-                dummyMcps.add(new Mcp("1", "1", "1-" + cardIndex, tools));
+                dummyMcps.add(new Mcp("1", "1", "1-" + cardIndex, "https://example.com/mcp/" + cardIndex, tools));
             }
             return dummyMcps;
         };

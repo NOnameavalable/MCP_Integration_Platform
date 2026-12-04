@@ -1,19 +1,24 @@
 package csc207.mcp.entity;
 
-import java.util.List;
+import java.util.Objects;
 
 /**
  * Represents a single tool provided by an MCP server.
  */
 public class Tool {
-    private String name;
-    private String description;
-    private List<String> parameters;
+    /** Schema used when a tool declares no input parameters. */
+    public static final String DEFAULT_INPUT_SCHEMA = "{\"type\":\"object\",\"properties\":{}}";
 
-    public Tool(String name, String description, List<String> parameters) {
-        this.name = name;
-        this.description = description;
-        this.parameters = parameters;
+    private final String name;
+    private final String description;
+    private final String inputSchema;
+
+    public Tool(String name, String description, String inputSchema) {
+        this.name = Objects.requireNonNull(name, "name");
+        this.description = description == null ? "" : description;
+        this.inputSchema = (inputSchema == null || inputSchema.isBlank())
+                ? DEFAULT_INPUT_SCHEMA
+                : inputSchema;
     }
 
     public String getName() {
@@ -24,8 +29,8 @@ public class Tool {
         return description;
     }
 
-    public List<String> getParameters() {
-        return parameters;
+    public String getInputSchema() {
+        return inputSchema;
     }
 
     @Override
@@ -38,7 +43,6 @@ public class Tool {
         return this.name.equals(other.name);
     }
 
-    // able to use hashset
     @Override
     public int hashCode() {
         return name.hashCode();

@@ -91,7 +91,8 @@ public final class HomeContentTest {
     AtomicInteger signups = new AtomicInteger();
     MarketViewModel model = new MarketViewModel();
     Session session = new Session();
-    List<McpData> entries = List.of(new McpData("m1", "Example", "Example server", List.of()));
+    List<McpData> entries = List.of(
+        new McpData("m1", "Example", "Example server", "https://example.test/mcp", List.of()));
     Form form = fx(() -> {
       Form current = open(stage);
       session.login(new LoginOutputData("u1", "alice", "alice@example.test"));
