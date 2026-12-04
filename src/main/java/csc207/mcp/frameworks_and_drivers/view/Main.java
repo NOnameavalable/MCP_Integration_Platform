@@ -1,6 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
 import csc207.mcp.app.AppPageBindings;
+import csc207.mcp.app.AccountPageBindings;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
 import csc207.mcp.app.SignupFactory;
@@ -103,7 +104,8 @@ public class Main extends Application {
                 () -> root.setCenter(signup), loadMcpsWorker);
 
         // -- Account & API Keys --
-        ContentView account = new AccountContent();
+        AccountContent account = new AccountContent();
+        AccountPageBindings.bind(account, session, showLogin);
 
         // -- Toolkit (Mcpkit) --
         // TODO: Wire shared McpkitViewModel, AuthStateListener, ListMcpkitController on login,

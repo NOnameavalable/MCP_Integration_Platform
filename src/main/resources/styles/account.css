@@ -1,0 +1,6 @@
+.account-scroll, .account-scroll > .viewport { -fx-background-color: transparent; }
+.account-form { -fx-padding: 12; -fx-spacing: 18; }
+.account-title { -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #333943; }
+.account-section-title { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #333943; }
+.account-muted { -fx-text-fill: #636C7B; -fx-font-size: 12px; }
+.account-form .text-field { -fx-background-color: white; -fx-background-radius: 10; -fx-padding: 10 12; -fx-text-fill: #333943; }
