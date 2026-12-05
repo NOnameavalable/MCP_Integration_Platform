@@ -154,10 +154,10 @@ public final class McpGatewayContentTest {
         check(!shown("history-message"), "no error after a successful load");
       });
 
-      // Toolkit summary follows the shared toolkit state.
+      // MCP kit summary follows the shared MCP kit state.
       fx(() -> mcpkitModel.setState(new McpkitState("ok", true, List.of(
           mcp("m-1", 3), mcp("m-2", 10)))));
-      fx(() -> check("13".equals(text("stat-tools")), "tool count sums the toolkit"));
+      fx(() -> check("13".equals(text("stat-tools")), "tool count sums the MCP kit"));
 
       // Refresh picks up new calls.
       Instant at = Instant.parse("2026-12-04T14:03:27Z");
@@ -282,6 +282,64 @@ public final class McpGatewayContentTest {
         check(!state.loading() && state.hasError(),
             "a rejected request ends loading and shows an error");
       });
+
+      // Answers and failures that arrive after logging out or switching accounts are dropped.
+      ListCallHistoryDataAccessInterface perUserDao = new ListCallHistoryDataAccessInterface() {
+        @Override
+        public List<CallRecord> getRecentCallRecords(String userId, int limit) {
+          if ("broken".equals(userId)) {
+            throw new IllegalStateException("gateway down");
+          }
+          return "alice".equals(userId) ? List.copyOf(stored) : List.of();
+        }
+
+        @Override
+        public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
+          return List.of();
+        }
+      };
+      CallHistoryViewModel switchModel = new CallHistoryViewModel();
+      WiredController<ListCallHistoryController> switchWired = ListCallHistoryFactory.create(
+          perUserDao, switchModel, Platform::runLater, Clock.fixed(now, ZoneOffset.UTC),
+          ZoneOffset.UTC);
+      Session switchSession = new Session();
+      List<Runnable> queued = new ArrayList<>();
+      fx(() -> new McpGatewayPageBinder(new McpGatewayContent(), switchSession, () -> { },
+          switchWired.controller(), switchModel, switchWired.onRequestFailure(), mcpkitModel,
+          ENDPOINT, queued::add).bind());
+      fx(() -> {
+        switchSession.login(new LoginOutputData("alice", "alice", "alice@example.test"));
+        switchSession.logout();
+        switchSession.login(new LoginOutputData("bob", "bob", "bob@example.test"));
+      });
+      check(queued.size() == 2, "each login starts its own request");
+      queued.get(0).run();
+      fx(() -> { });
+      fx(() -> check(switchModel.getState().isLoadingFor("bob")
+          && switchModel.getState().rows().isEmpty(),
+          "alice's late answer is not shown to bob"));
+      queued.get(1).run();
+      fx(() -> { });
+      fx(() -> check("bob".equals(switchModel.getState().owner())
+          && switchModel.getState().loaded() && switchModel.getState().rows().isEmpty(),
+          "bob's own answer is shown"));
+
+      fx(() -> {
+        switchSession.logout();
+        switchSession.login(new LoginOutputData("broken", "b", "b@example.test"));
+        switchSession.logout();
+        switchSession.login(new LoginOutputData("bob", "bob", "bob@example.test"));
+      });
+      check(queued.size() == 4, "the second round starts two more requests");
+      queued.get(2).run();
+      fx(() -> { });
+      fx(() -> check(switchModel.getState().isLoadingFor("bob")
+          && !switchModel.getState().hasError(),
+          "a late failure from the previous user does not end bob's loading"));
+      queued.get(3).run();
+      fx(() -> { });
+      fx(() -> check(!switchModel.getState().loading() && !switchModel.getState().hasError(),
+          "bob's request still finishes normally"));
 
       String snapshot = System.getProperty("gateway.snapshot");
       if (snapshot != null) {

@@ -1,6 +1,6 @@
 package csc207.mcp.interface_adapter.list_call_history;
 
-import csc207.mcp.entity.CallRecord;
+import csc207.mcp.use_case.list_call_history.CallOutcome;
 import csc207.mcp.use_case.list_call_history.CallRecordData;
 import csc207.mcp.use_case.list_call_history.ListCallHistoryOutputBoundary;
 import csc207.mcp.use_case.list_call_history.ListCallHistoryOutputData;
@@ -77,7 +77,9 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
             bars.add(bar(range, slot, i == slots.size() - 1));
             peak = Math.max(peak, slot.callCount());
         }
-        publish(new CallHistoryState(true, false, range == UsageRange.DAILY, "", rows,
+        String userId = outputData.getUserId();
+        publish(userId, new CallHistoryState(userId, true, false, range == UsageRange.DAILY,
+                "", rows,
                 Integer.toString(count), (count == 1 ? "call" : "calls") + " in the " + period,
                 successRate, latency, "over the " + period, bars, chartMax(peak)));
     }
@@ -121,25 +123,36 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
     }
 
     @Override
-    public void prepareFailView(String message) {
-        publishFailure(message == null || message.isBlank()
-                ? "Unable to load your call history." : message);
-    }
-
-    /** Presents a generic failure when a background request cannot complete. */
-    public void prepareRequestFailureView() {
-        publishFailure("Couldn't reach the gateway. Check your connection and try again.");
-    }
-
-    /** Ends loading but keeps the last loaded data, so a failed refresh does not blank the page. */
-    private void publishFailure(String message) {
+    public void prepareFailView(String userId, String message) {
+        String shown = message == null || message.isBlank()
+                ? "Unable to load your call history." : message;
         uiDispatcher.accept(() -> {
-            viewModel.setState(viewModel.getState().withError(message));
+            CallHistoryState current = viewModel.getState();
+            if (current.isLoadingFor(userId)) {
+                viewModel.setState(current.withError(shown));
+            }
         });
     }
 
-    private void publish(CallHistoryState state) {
-        uiDispatcher.accept(() -> viewModel.setState(state));
+    /**
+     * Presents a generic failure when a background request cannot complete. The caller checks
+     * that the failed request is still the one the page is waiting for.
+     */
+    public void prepareRequestFailureView() {
+        uiDispatcher.accept(() -> viewModel.setState(viewModel.getState().withError(
+                "Couldn't reach the gateway. Check your connection and try again.")));
+    }
+
+    /**
+     * Publishes {@code state} only if the page is still waiting for {@code userId}'s history, so
+     * an answer that arrives after logging out or switching accounts is dropped.
+     */
+    private void publish(String userId, CallHistoryState state) {
+        uiDispatcher.accept(() -> {
+            if (viewModel.getState().isLoadingFor(userId)) {
+                viewModel.setState(state);
+            }
+        });
     }
 
     static String formatLatency(long millis) {
@@ -149,7 +162,7 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
         return String.format(Locale.ENGLISH, "%.1f s", millis / 1000.0);
     }
 
-    static String statusLabel(CallRecord.Outcome outcome) {
+    static String statusLabel(CallOutcome outcome) {
         return switch (outcome) {
             case SUCCESS -> "OK";
             case TOOL_ERROR -> "Tool error";

@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * Connects the MCP Gateway page to the session, the shared toolkit state, and call history
+ * Connects the MCP Gateway page to the session, the shared MCP kit state, and call history
  * loading. History reloads on log-in, whenever the page is opened, on Refresh, and when the
  * usage range changes.
  */
@@ -24,6 +24,7 @@ public final class McpGatewayPageBinder extends PageBinder {
   private final CallHistoryViewModel historyModel;
   private final McpkitViewModel mcpkitModel;
   private final String endpoint;
+  private final Runnable onRequestFailure;
 
   /** Creates the production binder using a virtual thread for each request. */
   public McpGatewayPageBinder(McpGatewayContent view, Session session, Runnable showLogin,
@@ -46,6 +47,7 @@ public final class McpGatewayPageBinder extends PageBinder {
     this.historyModel = Objects.requireNonNull(historyModel);
     this.mcpkitModel = Objects.requireNonNull(mcpkitModel);
     this.endpoint = endpoint;
+    this.onRequestFailure = Objects.requireNonNull(onRequestFailure);
   }
 
   @Override
@@ -60,8 +62,8 @@ public final class McpGatewayPageBinder extends PageBinder {
         view.showHistory(state));
     view.showHistory(historyModel.getState());
 
-    mcpkitModel.stateProperty().addListener((observable, before, state) -> renderToolkit(state));
-    renderToolkit(mcpkitModel.getState());
+    mcpkitModel.stateProperty().addListener((observable, before, state) -> renderMcpkit(state));
+    renderMcpkit(mcpkitModel.getState());
 
     session.addAuthStateListener(this::handleAuthStateChanged);
     handleAuthStateChanged(session.isLoggedIn());
@@ -83,21 +85,26 @@ public final class McpGatewayPageBinder extends PageBinder {
 
   /**
    * Starts loading the given range unless a request is already running, so answers cannot
-   * arrive out of order. The presenter ends loading on success and on failure.
+   * arrive out of order. The presenter ends loading on success and on failure, and drops answers
+   * for a user who is no longer the one being loaded.
    */
   private void loadHistory(boolean daily) {
     String userId = session.getUserId();
     CallHistoryState current = historyModel.getState();
-    if (userId == null || userId.isBlank() || current.loading()) {
+    if (userId == null || userId.isBlank() || current.isLoadingFor(userId)) {
       return;
     }
-    historyModel.setState(current.withLoading());
+    historyModel.setState(current.withLoading(userId));
     UsageRange range = daily ? UsageRange.DAILY : UsageRange.HOURLY;
-    runAsync(() -> historyController.execute(userId, range));
+    runAsync(() -> historyController.execute(userId, range), () -> {
+      if (historyModel.getState().isLoadingFor(userId)) {
+        onRequestFailure.run();
+      }
+    });
   }
 
-  private void renderToolkit(McpkitState state) {
+  private void renderMcpkit(McpkitState state) {
     McpkitState shown = state == null ? new McpkitState() : state;
-    view.showToolkitSummary(shown.getMcpCount(), shown.getToolCount());
+    view.showMcpkitSummary(shown.getMcpCount(), shown.getToolCount());
   }
 }

@@ -43,7 +43,7 @@ public final class McpGatewayContent extends ContentView {
     private final Button copyClaudeCode = new Button("Copy");
     private final Button copyJson = new Button("Copy");
     private final Label toolsValue = new Label("—");
-    private final Label toolsCaption = new Label("in your toolkit");
+    private final Label toolsCaption = new Label("in your MCP kit");
     private final Label successValue = new Label("—");
     private final Label latencyValue = new Label("—");
     private final Label successCaption = new Label();
@@ -124,7 +124,7 @@ public final class McpGatewayContent extends ContentView {
     private Node header() {
         Label title = new Label("MCP Gateway");
         title.getStyleClass().add("gateway-title");
-        Label subtitle = new Label("One endpoint for every MCP in your toolkit. "
+        Label subtitle = new Label("One endpoint for every MCP in your MCP kit. "
                 + "Point any MCP client here with your API key.");
         subtitle.getStyleClass().add("gateway-muted");
         subtitle.setWrapText(true);
@@ -213,7 +213,7 @@ public final class McpGatewayContent extends ContentView {
         claudeCodeSnippet.setId("gateway-snippet-claude-code");
         jsonSnippet.setId("gateway-snippet-json");
         Label note = new Label("Replace " + KEY_PLACEHOLDER
-                + " with a key from the Account page. Every tool in your toolkit "
+                + " with a key from the Account page. Every tool in your MCP kit "
                 + "is exposed through this one server.");
         note.getStyleClass().add("gateway-muted");
         note.setWrapText(true);
@@ -278,10 +278,10 @@ public final class McpGatewayContent extends ContentView {
     }
 
     /** Shows how many MCP servers and tools the gateway currently exposes to the user. */
-    public void showToolkitSummary(int mcpCount, int toolCount) {
+    public void showMcpkitSummary(int mcpCount, int toolCount) {
         toolsValue.setText(Integer.toString(toolCount));
         toolsCaption.setText("from " + mcpCount + (mcpCount == 1 ? " MCP" : " MCPs")
-                + " in your toolkit");
+                + " in your MCP kit");
     }
 
     /** Renders loading, statistics, the usage chart, and recent calls from {@code state}. */
@@ -385,6 +385,8 @@ public final class McpGatewayContent extends ContentView {
                     row.success() ? "gateway-pill-ok" : "gateway-pill-bad");
             HBox statusCell = new HBox(status);
             statusCell.getStyleClass().add("gateway-table-cell");
+            statusCell.setAlignment(Pos.CENTER_LEFT);
+            statusCell.setMinWidth(0);
             callTable.add(statusCell, 5, line);
         }
     }

@@ -59,16 +59,16 @@ public class McpkitState {
     }
 
     /**
-     * Returns how many MCP servers are in the user's toolkit.
+     * Returns how many MCP servers are in the user's MCP kit.
      *
-     * @return the number of toolkit entries
+     * @return the number of MCP kit entries
      */
     public int getMcpCount() {
         return this.mcpkitList.size();
     }
 
     /**
-     * Returns how many tools the MCP servers in the user's toolkit expose in total.
+     * Returns how many tools the MCP servers in the user's MCP kit expose in total.
      *
      * @return the summed tool count
      */
