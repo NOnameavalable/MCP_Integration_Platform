@@ -194,6 +194,17 @@ public final class McpGatewayContentTest {
             "refresh button resets after loading");
       });
 
+      // Refreshing with unchanged data still ends loading (the state is equal, so no change event).
+      fx(() -> ((Button) node("refresh")).fire());
+      fx(() -> { });
+      fx(() -> { });
+      fx(() -> {
+        check(loads.get() == 3, "refresh with unchanged data loads again");
+        Button button = (Button) node("refresh");
+        check("Refresh".equals(button.getText()) && !button.isDisabled(),
+            "refresh button resets even when the data did not change");
+      });
+
       // Re-opening the page reloads; a failure keeps rows and shows an error.
       failNext.set(true);
       fx(() -> {
@@ -202,13 +213,18 @@ public final class McpGatewayContentTest {
       });
       fx(() -> { });
       fx(() -> {
-        check(loads.get() == 3, "re-opening the page reloads history");
+        check(loads.get() == 4, "re-opening the page reloads history");
         check(shown("history-message"), "a failed load shows an error");
         check("21".equals(text("usage-count")), "a failed load keeps the last statistics");
       });
       fx(() -> ((Button) node("refresh")).fire());
       fx(() -> { });
-      fx(() -> check(!shown("history-message"), "a successful retry clears the error"));
+      fx(() -> { });
+      fx(() -> {
+        check(!shown("history-message"), "a successful retry clears the error");
+        check("Refresh".equals(((Button) node("refresh")).getText()),
+            "refresh button resets after a retry");
+      });
 
       // Switching to daily reloads with the 7-day range.
       fx(() -> ((ToggleButton) node("range-daily")).fire());

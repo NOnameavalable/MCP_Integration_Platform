@@ -11,6 +11,7 @@ import csc207.mcp.use_case.list_call_history.UsageRange;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import javafx.application.Platform;
 
 /**
  * Connects the MCP Gateway page to the session, the shared toolkit state, and call history
@@ -25,6 +26,8 @@ public final class McpGatewayPageBinder extends PageBinder {
   private final CallHistoryViewModel historyModel;
   private final McpkitViewModel mcpkitModel;
   private final String endpoint;
+  /** History requests still running; the page shows loading until this drops to zero. */
+  private int pendingLoads;
 
   /** Creates the production binder using a virtual thread for each request. */
   public McpGatewayPageBinder(McpGatewayContent view, Session session, Runnable showLogin,
@@ -57,10 +60,10 @@ public final class McpGatewayPageBinder extends PageBinder {
     view.setOnShown(this::loadHistory);
     view.setOnRangeChanged(this::loadHistory);
 
-    historyModel.stateProperty().addListener((observable, before, state) -> {
-      view.showLoading(false);
-      view.showHistory(state);
-    });
+    // Loading ends when the request finishes, not here: an unchanged reload produces an equal
+    // state, and change listeners are not notified for equal values.
+    historyModel.stateProperty().addListener((observable, before, state) ->
+        view.showHistory(state));
     view.showHistory(historyModel.getState());
 
     mcpkitModel.stateProperty().addListener((observable, before, state) -> renderToolkit(state));
@@ -84,9 +87,24 @@ public final class McpGatewayPageBinder extends PageBinder {
     if (userId == null || userId.isBlank()) {
       return;
     }
+    pendingLoads++;
     view.showLoading(true);
     UsageRange range = view.isDailyRange() ? UsageRange.DAILY : UsageRange.HOURLY;
-    runAsync(() -> historyController.execute(userId, range));
+    runAsync(() -> {
+      try {
+        historyController.execute(userId, range);
+      } finally {
+        // Queued after the presenter's update, so the new data is shown before loading ends.
+        Platform.runLater(this::finishLoad);
+      }
+    });
+  }
+
+  private void finishLoad() {
+    pendingLoads = Math.max(0, pendingLoads - 1);
+    if (pendingLoads == 0) {
+      view.showLoading(false);
+    }
   }
 
   private void renderToolkit(McpkitState state) {
