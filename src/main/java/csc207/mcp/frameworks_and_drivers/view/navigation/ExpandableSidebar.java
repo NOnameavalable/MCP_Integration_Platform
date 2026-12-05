@@ -32,18 +32,16 @@ public class ExpandableSidebar extends ToggleableSidebar {
     private boolean expanded = true;
 
     /**
-     * Constructs the expandable sidebar with Account, MCP kit, MCP Gateway, and Usage navigation
-     * buttons.
+     * Constructs the expandable sidebar with MCP kit, MCP Gateway, and Usage navigation buttons.
      *
      * @param layoutWidth observable width of the root layout used to size the expanded sidebar
      *     responsively (20% of root width, clamped to 180–280 px)
-     * @param onAccount callback invoked when the Account button is clicked
      * @param onMcpkit callback invoked when the MCP kit button is clicked
      * @param onGateway callback invoked when the MCP Gateway button is clicked
      * @param onUsage callback invoked when the Usage button is clicked
      */
-    public ExpandableSidebar(ObservableDoubleValue layoutWidth, Runnable onAccount,
-                             Runnable onMcpkit, Runnable onGateway, Runnable onUsage) {
+    public ExpandableSidebar(ObservableDoubleValue layoutWidth, Runnable onMcpkit,
+                             Runnable onGateway, Runnable onUsage) {
         getStyleClass().add("expandable-sidebar");
         setMinWidth(0);
         // Scale the clamped responsive target width by the normalized expansion factor [0, 1] so
@@ -55,7 +53,6 @@ public class ExpandableSidebar extends ToggleableSidebar {
         setMaxWidth(USE_PREF_SIZE);
 
         getChildren().addAll(
-                navigationButton("Account", "user-round", onAccount),
                 navigationButton("MCP kit", "wrench", onMcpkit),
                 navigationButton("MCP Gateway", "network", onGateway),
                 navigationButton("Usage", "chart-column", onUsage));

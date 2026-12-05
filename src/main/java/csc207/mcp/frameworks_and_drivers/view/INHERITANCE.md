@@ -21,8 +21,8 @@ Region (JavaFX)
     │   └── search.SearchBar
     ├── StackPane (JavaFX)
     │   ├── component.SignedOutPane
+    │   ├── navigation.AccountButton
     │   └── content.ContentView (abstract)
-    │       ├── content.AccountContent
     │       ├── content.HomeContent
     │       ├── content.LoginContent
     │       ├── content.McpGatewayContent

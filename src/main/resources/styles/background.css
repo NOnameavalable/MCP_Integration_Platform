@@ -51,6 +51,20 @@
     -fx-padding: 8 6;
 }
 
+/* ====== Account Button (bottom of the fixed sidebar) ====== */
+.account-avatar {
+    -fx-min-width: 22;
+    -fx-min-height: 22;
+    -fx-max-width: 22;
+    -fx-max-height: 22;
+    -fx-alignment: center;
+    -fx-background-color: #374151;
+    -fx-background-radius: 11;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
 .navigation-button {
     -fx-alignment: center-left;
     -fx-graphic-text-gap: 12;

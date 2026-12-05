@@ -11,7 +11,6 @@ import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.entity.Mcp;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
-import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
@@ -131,7 +130,6 @@ public final class McpCardPreview {
             };
 
             ContentView login = new LoginContent();
-            ContentView account = new AccountContent();
             McpkitContent mcpkit = new McpkitContent();
             ContentView gateway = new McpGatewayContent();
             ContentView usage = new UsageContent();
@@ -158,7 +156,6 @@ public final class McpCardPreview {
             Header header = new PlatformHeader();
             ToggleableSidebar expandable = new ExpandableSidebar(
                     root.widthProperty(),
-                    () -> root.setCenter(account),
                     () -> root.setCenter(mcpkit),
                     () -> root.setCenter(gateway),
                     () -> root.setCenter(usage));
@@ -170,7 +167,7 @@ public final class McpCardPreview {
             root.setCenter(home);
 
             PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway, usage);
+            List<ContentView> pages = List.of(home, login, mcpkit, gateway, usage);
             for (ContentView page : pages) {
                 page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
             }

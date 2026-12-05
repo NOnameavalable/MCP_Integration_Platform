@@ -10,7 +10,7 @@ import csc207.mcp.app.RemoveFromMcpkitFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.SignupFactory;
-import csc207.mcp.app.binding.AccountPageBinder;
+import csc207.mcp.app.binding.AccountButtonBinder;
 import csc207.mcp.app.binding.ApiKeyBinder;
 import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.app.binding.LoginPageBinder;
@@ -22,7 +22,6 @@ import csc207.mcp.app.binding.UsagePageBinder;
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.CallRecord;
 import csc207.mcp.entity.McpServer;
-import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
@@ -35,7 +34,6 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.FixedSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
 import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
-import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.frameworks_and_drivers.view.toast.ToastStack;
 import csc207.mcp.interface_adapter.MarketViewModel;
@@ -167,10 +165,6 @@ public final class StatusPreviewApp extends Application {
                         addDao, notices, mcpkitViewModel, dispatch),
                 session, showLogin, () -> root.setCenter(signup), requests, kitMutations).bind();
 
-        // -- Account --
-        AccountContent account = new AccountContent();
-        new AccountPageBinder(account, session, showLogin).bind();
-
         // -- MCP kit: the scenario's MCP kit DAO --
         McpkitContent mcpkit = new McpkitContent();
         var removeDao = noRemoveDao();
@@ -210,16 +204,17 @@ public final class StatusPreviewApp extends Application {
         // ===== App shell, same as Main =====
         Header header = new PlatformHeader();
         ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
-                () -> root.setCenter(account), () -> root.setCenter(mcpkit),
-                () -> root.setCenter(gateway), () -> root.setCenter(usage));
-        Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
+                () -> root.setCenter(mcpkit), () -> root.setCenter(gateway),
+                () -> root.setCenter(usage));
+        FixedSidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
+        new AccountButtonBinder(fixed.getAccountButton(), session, showLogin).bind();
         root.getStyleClass().add("root-pane");
         root.setTop(header);
         root.setLeft(new HBox(fixed, expandable));
         root.setCenter(home);
 
         PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-        List<ContentView> pages = List.of(home, login, signup, account, mcpkit, gateway, usage);
+        List<ContentView> pages = List.of(home, login, signup, mcpkit, gateway, usage);
         for (ContentView page : pages) {
             page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
         }
