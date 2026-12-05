@@ -1,5 +1,9 @@
 package csc207.mcp.frameworks_and_drivers.mcp_sdk;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import csc207.mcp.entity.McpServer;
@@ -21,52 +25,41 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 /**
- * Standalone checks for {@link McpSdkToolExecutor} URL splitting, Streamable HTTP invocation,
+ * Checks for {@link McpSdkToolExecutor} URL splitting, Streamable HTTP invocation,
  * {@code isError} pass-through, connection failure (502), protocol failure (502), and timeout
  * (504) against a local JDK {@link HttpServer} fake MCP server.
  */
-public final class McpSdkToolExecutorTest {
-    private static int checks;
-
-    private McpSdkToolExecutorTest() {}
-
-    public static void main(String[] args) throws Exception {
-        testSplitUrl();
-        testSuccessAndIsErrorAndProtocolErrorsAgainstFakeServer();
-        testConnectionFailureMapsTo502();
-        testInvalidUrlDoesNotLeakSecrets();
-        testTimeoutMapsTo504();
-
-        System.out.println("McpSdkToolExecutor checks passed: " + checks);
-    }
-
-    private static void testSplitUrl() {
+class McpSdkToolExecutorTest {
+    @Test
+    void splitUrl() {
         McpSdkToolExecutor.SplitUrl basic = McpSdkToolExecutor.splitUrl("https://x.com/mcp");
-        check("https://x.com".equals(basic.baseUrl()), "basic baseUrl");
-        check("/mcp".equals(basic.endpoint()), "basic endpoint");
+        assertTrue("https://x.com".equals(basic.baseUrl()), "basic baseUrl");
+        assertTrue("/mcp".equals(basic.endpoint()), "basic endpoint");
 
         McpSdkToolExecutor.SplitUrl withQuery =
                 McpSdkToolExecutor.splitUrl("https://x.com/v1/mcp?token=abc%20123&mode=fast");
-        check("https://x.com".equals(withQuery.baseUrl()), "query baseUrl");
-        check(
+        assertTrue("https://x.com".equals(withQuery.baseUrl()), "query baseUrl");
+        assertTrue(
                 "/v1/mcp?token=abc%20123&mode=fast".equals(withQuery.endpoint()),
                 "query preserved in endpoint");
 
         McpSdkToolExecutor.SplitUrl withPort =
                 McpSdkToolExecutor.splitUrl("http://127.0.0.1:8088/custom/endpoint");
-        check("http://127.0.0.1:8088".equals(withPort.baseUrl()), "port preserved in baseUrl");
-        check("/custom/endpoint".equals(withPort.endpoint()), "nested path preserved in endpoint");
+        assertTrue("http://127.0.0.1:8088".equals(withPort.baseUrl()), "port preserved in baseUrl");
+        assertTrue("/custom/endpoint".equals(withPort.endpoint()), "nested path preserved in endpoint");
 
         McpSdkToolExecutor.SplitUrl rootNoSlash = McpSdkToolExecutor.splitUrl("https://x.com");
-        check("https://x.com".equals(rootNoSlash.baseUrl()), "root baseUrl");
-        check("/".equals(rootNoSlash.endpoint()), "empty path normalized to /");
+        assertTrue("https://x.com".equals(rootNoSlash.baseUrl()), "root baseUrl");
+        assertTrue("/".equals(rootNoSlash.endpoint()), "empty path normalized to /");
 
         McpSdkToolExecutor.SplitUrl rootWithQuery =
                 McpSdkToolExecutor.splitUrl("https://x.com?key=1");
-        check("https://x.com".equals(rootWithQuery.baseUrl()), "root+query baseUrl");
-        check("/?key=1".equals(rootWithQuery.endpoint()), "empty path with query normalized");
+        assertTrue("https://x.com".equals(rootWithQuery.baseUrl()), "root+query baseUrl");
+        assertTrue("/?key=1".equals(rootWithQuery.endpoint()), "empty path with query normalized");
 
         expectIllegalArgument(() -> McpSdkToolExecutor.splitUrl(null), "null url rejected");
         expectIllegalArgument(() -> McpSdkToolExecutor.splitUrl("   "), "blank url rejected");
@@ -76,7 +69,8 @@ public final class McpSdkToolExecutorTest {
                 () -> McpSdkToolExecutor.splitUrl("/relative/mcp"), "relative url rejected");
     }
 
-    private static void testSuccessAndIsErrorAndProtocolErrorsAgainstFakeServer()
+    @Test
+    void successAndIsErrorAndProtocolErrorsAgainstFakeServer()
             throws Exception {
         List<String> observedMethods = new CopyOnWriteArrayList<>();
         AtomicReference<String> observedRawQuery = new AtomicReference<>();
@@ -129,18 +123,18 @@ public final class McpSdkToolExecutorTest {
 
             ToolCallResult okResult =
                     executor.execute(server, "get_weather", Map.of("city", "Toronto", "days", 3));
-            check(
+            assertTrue(
                     "tenant=csc207&v=2".equals(observedRawQuery.get()),
                     "endpoint query string is sent to downstream server");
-            check(
+            assertTrue(
                     observedMethods.contains("initialize")
                             && observedMethods.contains("notifications/initialized")
                             && observedMethods.contains("tools/call"),
                     "client performs initialize, notifications/initialized, and tools/call");
-            check(
+            assertTrue(
                     "get_weather".equals(lastCallParams.get().getString("name")),
                     "downstream receives tool name");
-            check(
+            assertTrue(
                     "Toronto"
                             .equals(
                                     lastCallParams
@@ -150,16 +144,16 @@ public final class McpSdkToolExecutorTest {
                     "downstream receives tool arguments");
 
             JSONObject okJson = new JSONObject(okResult.resultJson());
-            check(!okJson.optBoolean("isError", true), "ok result has isError=false");
-            check(okJson.getJSONArray("content").length() == 2, "ok result preserves 2 content items");
-            check(
+            assertTrue(!okJson.optBoolean("isError", true), "ok result has isError=false");
+            assertTrue(okJson.getJSONArray("content").length() == 2, "ok result preserves 2 content items");
+            assertTrue(
                     "Sunny in Toronto"
                             .equals(
                                     okJson.getJSONArray("content")
                                             .getJSONObject(0)
                                             .getString("text")),
                     "ok result preserves text content");
-            check(
+            assertTrue(
                     okJson.getJSONObject("structuredContent").getInt("tempC") == 21,
                     "ok result preserves structuredContent");
 
@@ -180,8 +174,8 @@ public final class McpSdkToolExecutorTest {
             ToolCallResult toolErrorResult =
                     executor.execute(server, "get_weather", Map.of("city", "Atlantis"));
             JSONObject toolErrorJson = new JSONObject(toolErrorResult.resultJson());
-            check(toolErrorJson.getBoolean("isError"), "isError:true is preserved in ToolCallResult");
-            check(
+            assertTrue(toolErrorJson.getBoolean("isError"), "isError:true is preserved in ToolCallResult");
+            assertTrue(
                     "Unknown city: Atlantis"
                             .equals(
                                     toolErrorJson
@@ -203,21 +197,20 @@ public final class McpSdkToolExecutorTest {
                                 .put("error", err);
                     });
 
-            try {
-                executor.execute(server, "get_weather", Map.of());
-                throw new AssertionError("Expected ToolExecutionException for JSON-RPC error");
-            } catch (ToolExecutionException e) {
-                check("502".equals(e.getStatusCode()), "JSON-RPC error maps to 502");
-                check(McpSdkToolExecutor.UNAVAILABLE_MESSAGE.equals(e.getMessage()),
-                        "JSON-RPC error detail is not exposed to the client");
-            }
+            ToolExecutionException e = assertThrows(ToolExecutionException.class,
+                    () -> executor.execute(server, "get_weather", Map.of()),
+                    "Expected ToolExecutionException for JSON-RPC error");
+            assertEquals("502", e.getStatusCode(), "JSON-RPC error maps to 502");
+            assertEquals(McpSdkToolExecutor.UNAVAILABLE_MESSAGE, e.getMessage(),
+                    "JSON-RPC error detail is not exposed to the client");
         } finally {
             fakeServer.stop(0);
             serverPool.shutdownNow();
         }
     }
 
-    private static void testConnectionFailureMapsTo502() throws IOException {
+    @Test
+    void connectionFailureMapsTo502() throws IOException {
         int closedPort;
         try (ServerSocket socket = new ServerSocket(0)) {
             closedPort = socket.getLocalPort();
@@ -231,16 +224,17 @@ public final class McpSdkToolExecutorTest {
                         "http://127.0.0.1:" + closedPort + "/mcp");
 
         try (McpSdkToolExecutor executor = new McpSdkToolExecutor(Duration.ofSeconds(3))) {
-            executor.execute(unreachable, "ping", Map.of());
-            throw new AssertionError("Expected ToolExecutionException when connection fails");
-        } catch (ToolExecutionException e) {
-            check("502".equals(e.getStatusCode()), "connection failure maps to 502");
-            check(McpSdkToolExecutor.UNAVAILABLE_MESSAGE.equals(e.getMessage()),
+            ToolExecutionException e = assertThrows(ToolExecutionException.class,
+                    () -> executor.execute(unreachable, "ping", Map.of()),
+                    "Expected ToolExecutionException when connection fails");
+            assertEquals("502", e.getStatusCode(), "connection failure maps to 502");
+            assertEquals(McpSdkToolExecutor.UNAVAILABLE_MESSAGE, e.getMessage(),
                     "connection failure message is fixed and hides the URL");
         }
     }
 
-    private static void testInvalidUrlDoesNotLeakSecrets() {
+    @Test
+    void invalidUrlDoesNotLeakSecrets() {
         McpServer badUrl =
                 new McpServer(
                         "BadUrl",
@@ -248,18 +242,19 @@ public final class McpSdkToolExecutorTest {
                         "m-bad",
                         "ftp://secret-host.example.com/mcp?token=top-secret");
         try (McpSdkToolExecutor executor = new McpSdkToolExecutor(Duration.ofSeconds(3))) {
-            executor.execute(badUrl, "ping", Map.of());
-            throw new AssertionError("Expected ToolExecutionException for invalid URL");
-        } catch (ToolExecutionException e) {
-            check("502".equals(e.getStatusCode()), "invalid URL maps to 502");
-            check(McpSdkToolExecutor.UNAVAILABLE_MESSAGE.equals(e.getMessage()),
+            ToolExecutionException e = assertThrows(ToolExecutionException.class,
+                    () -> executor.execute(badUrl, "ping", Map.of()),
+                    "Expected ToolExecutionException for invalid URL");
+            assertEquals("502", e.getStatusCode(), "invalid URL maps to 502");
+            assertEquals(McpSdkToolExecutor.UNAVAILABLE_MESSAGE, e.getMessage(),
                     "invalid URL message is fixed");
-            check(!e.getMessage().contains("top-secret") && !e.getMessage().contains("secret-host"),
+            assertTrue(!e.getMessage().contains("top-secret") && !e.getMessage().contains("secret-host"),
                     "invalid URL message does not leak the URL or its token");
         }
     }
 
-    private static void testTimeoutMapsTo504() throws Exception {
+    @Test
+    void timeoutMapsTo504() throws Exception {
         CountDownLatch releaseSlowHandler = new CountDownLatch(1);
         ExecutorService serverPool = Executors.newCachedThreadPool();
         HttpServer slowServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -290,14 +285,12 @@ public final class McpSdkToolExecutorTest {
                             "Slow MCP server",
                             "m-slow",
                             "http://127.0.0.1:" + port + "/mcp");
-            try {
-                executor.execute(server, "slow_tool", Map.of());
-                throw new AssertionError("Expected ToolExecutionException on timeout");
-            } catch (ToolExecutionException e) {
-                check("504".equals(e.getStatusCode()), "timeout maps to 504, got " + e.getStatusCode());
-                check(McpSdkToolExecutor.TIMEOUT_MESSAGE.equals(e.getMessage()),
-                        "timeout message is fixed");
-            }
+            ToolExecutionException e = assertThrows(ToolExecutionException.class,
+                    () -> executor.execute(server, "slow_tool", Map.of()),
+                    "Expected ToolExecutionException on timeout");
+            assertEquals("504", e.getStatusCode(), "timeout maps to 504");
+            assertEquals(McpSdkToolExecutor.TIMEOUT_MESSAGE, e.getMessage(),
+                    "timeout message is fixed");
         } finally {
             releaseSlowHandler.countDown();
             slowServer.stop(0);
@@ -380,20 +373,8 @@ public final class McpSdkToolExecutorTest {
         }
     }
 
-    private static void expectIllegalArgument(Runnable runnable, String message) {
-        try {
-            runnable.run();
-            throw new AssertionError(message);
-        } catch (IllegalArgumentException expected) {
-            checks++;
-        }
-    }
-
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-        checks++;
+    private static void expectIllegalArgument(Executable executable, String message) {
+        assertThrows(IllegalArgumentException.class, executable, message);
     }
 
     @FunctionalInterface

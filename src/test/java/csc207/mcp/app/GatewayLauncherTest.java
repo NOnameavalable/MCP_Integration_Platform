@@ -1,5 +1,8 @@
 package csc207.mcp.app;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import csc207.mcp.app.GatewayLauncher.GatewayConfig;
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
@@ -14,40 +17,30 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 /**
- * Standalone checks for {@link GatewayLauncher#parseConfig(Map)} and {@link InvokeFactory}.
+ * Checks for {@link GatewayLauncher#parseConfig(Map)} and {@link InvokeFactory}.
  */
-public final class GatewayLauncherTest {
-    private static int checks;
-
-    private GatewayLauncherTest() {}
-
-    public static void main(String[] args) throws Exception {
-        testDefaultsWhenOnlySecretSet();
-        testCustomOverridesAndBlankFallbacks();
-        testMissingOrBlankSecretThrows();
-        testInvalidPortAndConcurrencyThrow();
-        testInvokeFactoryWithInjectedDependencies();
-
-        System.out.println("GatewayLauncher & InvokeFactory checks passed: " + checks);
-    }
-
-    private static void testDefaultsWhenOnlySecretSet() {
+class GatewayLauncherTest {
+    @Test
+    void defaultsWhenOnlySecretSet() {
         GatewayConfig config =
                 GatewayLauncher.parseConfig(
                         Map.of(GatewayLauncher.ENV_INTERNAL_SECRET, "my-secret"));
-        check("my-secret".equals(config.internalSecret()), "parses required secret");
-        check(config.port() == GatewayLauncher.DEFAULT_PORT, "defaults port to 8080");
-        check(
+        assertTrue("my-secret".equals(config.internalSecret()), "parses required secret");
+        assertTrue(config.port() == GatewayLauncher.DEFAULT_PORT, "defaults port to 8080");
+        assertTrue(
                 GatewayLauncher.DEFAULT_DB_PATH.equals(config.dbPath()),
                 "defaults dbPath to mcp-relay.db");
-        check(
+        assertTrue(
                 config.maxConcurrent() == GatewayLauncher.DEFAULT_MAX_CONCURRENT,
                 "defaults maxConcurrent to 64");
     }
 
-    private static void testCustomOverridesAndBlankFallbacks() {
+    @Test
+    void customOverridesAndBlankFallbacks() {
         GatewayConfig custom =
                 GatewayLauncher.parseConfig(
                         Map.of(
@@ -55,10 +48,10 @@ public final class GatewayLauncherTest {
                                 GatewayLauncher.ENV_PORT, " 9090 ",
                                 GatewayLauncher.ENV_DB_PATH, " /tmp/custom.db ",
                                 GatewayLauncher.ENV_MAX_CONCURRENT, " 128 "));
-        check("s3cr3t".equals(custom.internalSecret()), "trims secret");
-        check(custom.port() == 9090, "parses custom port");
-        check("/tmp/custom.db".equals(custom.dbPath()), "parses custom dbPath");
-        check(custom.maxConcurrent() == 128, "parses custom maxConcurrent");
+        assertTrue("s3cr3t".equals(custom.internalSecret()), "trims secret");
+        assertTrue(custom.port() == 9090, "parses custom port");
+        assertTrue("/tmp/custom.db".equals(custom.dbPath()), "parses custom dbPath");
+        assertTrue(custom.maxConcurrent() == 128, "parses custom maxConcurrent");
 
         Map<String, String> blankOptional = new HashMap<>();
         blankOptional.put(GatewayLauncher.ENV_INTERNAL_SECRET, "secret");
@@ -66,12 +59,13 @@ public final class GatewayLauncherTest {
         blankOptional.put(GatewayLauncher.ENV_DB_PATH, "");
         blankOptional.put(GatewayLauncher.ENV_MAX_CONCURRENT, " ");
         GatewayConfig fallback = GatewayLauncher.parseConfig(blankOptional);
-        check(fallback.port() == 8080, "blank port falls back to default");
-        check("mcp-relay.db".equals(fallback.dbPath()), "blank dbPath falls back to default");
-        check(fallback.maxConcurrent() == 64, "blank maxConcurrent falls back to default");
+        assertTrue(fallback.port() == 8080, "blank port falls back to default");
+        assertTrue("mcp-relay.db".equals(fallback.dbPath()), "blank dbPath falls back to default");
+        assertTrue(fallback.maxConcurrent() == 64, "blank maxConcurrent falls back to default");
     }
 
-    private static void testMissingOrBlankSecretThrows() {
+    @Test
+    void missingOrBlankSecretThrows() {
         expectIllegalArgument(
                 () -> GatewayLauncher.parseConfig(Map.of()), "missing secret throws");
         expectIllegalArgument(
@@ -81,7 +75,8 @@ public final class GatewayLauncherTest {
                 "blank secret throws");
     }
 
-    private static void testInvalidPortAndConcurrencyThrow() {
+    @Test
+    void invalidPortAndConcurrencyThrow() {
         for (String badPort : List.of("0", "-1", "65536", "abc")) {
             expectIllegalArgument(
                     () ->
@@ -103,7 +98,8 @@ public final class GatewayLauncherTest {
         }
     }
 
-    private static void testInvokeFactoryWithInjectedDependencies() throws Exception {
+    @Test
+    void invokeFactoryWithInjectedDependencies() throws Exception {
         String rawKey = "factory-test-key";
         byte[] digest =
                 MessageDigest.getInstance("SHA-256").digest(rawKey.getBytes(StandardCharsets.UTF_8));
@@ -129,29 +125,17 @@ public final class GatewayLauncherTest {
                         fakeDao, (server, tool, args) -> new ToolCallResult("{\"content\":[]}"));
         InvokeResponse pingResp =
                 handler.handleRequest(rawKey, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}");
-        check("200".equals(pingResp.getStatusCode()), "InvokeFactory handler handles ping");
+        assertTrue("200".equals(pingResp.getStatusCode()), "InvokeFactory handler handles ping");
 
         InvokeResponse notifResp =
                 handler.handleRequest(
                         rawKey, "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
-        check(
+        assertTrue(
                 "202".equals(notifResp.getStatusCode()) && notifResp.getResponse() == null,
                 "InvokeFactory handler returns 202 empty for notification");
     }
 
-    private static void expectIllegalArgument(Runnable runnable, String message) {
-        try {
-            runnable.run();
-            throw new AssertionError(message);
-        } catch (IllegalArgumentException expected) {
-            checks++;
-        }
-    }
-
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-        checks++;
+    private static void expectIllegalArgument(Executable executable, String message) {
+        assertThrows(IllegalArgumentException.class, executable, message);
     }
 }

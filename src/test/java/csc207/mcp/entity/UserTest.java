@@ -1,45 +1,38 @@
 package csc207.mcp.entity;
 
-/** Dependency-free entity checks; run this class's main method in IntelliJ. */
-public final class UserTest {
-    private static int checks;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-    private UserTest() { }
+import org.junit.jupiter.api.Test;
 
-    public static void main(String[] args) {
+/** Dependency-free checks for the {@link User} entity. */
+class UserTest {
+    @Test
+    void keepsAllFields() {
         User restored = new User("u1", "alice", "alice@example.test", "encoded-hash");
-        check(restored.getUserId().equals("u1"), "identity retained");
-        check(restored.getUsername().equals("alice"), "username retained");
-        check(restored.getEmail().equals("alice@example.test"), "email retained");
-        check(restored.getPasswordHash().equals("encoded-hash"), "hash retained");
+        assertEquals("u1", restored.getUserId(), "identity retained");
+        assertEquals("alice", restored.getUsername(), "username retained");
+        assertEquals("alice@example.test", restored.getEmail(), "email retained");
+        assertEquals("encoded-hash", restored.getPasswordHash(), "hash retained");
+    }
 
+    @Test
+    void rejectsMissingRequiredValues() {
         for (int field = 0; field < 4; field++) {
             for (String invalid : new String[] {null, "", " \t\n"}) {
                 String[] values = {"u1", "alice", "alice@example.test", "encoded-hash"};
                 values[field] = invalid;
-                expectInvalid(() -> new User(values[0], values[1], values[2], values[3]));
+                assertThrows(IllegalArgumentException.class,
+                        () -> new User(values[0], values[1], values[2], values[3]),
+                        "field " + field + " rejects \"" + invalid + "\"");
             }
         }
+    }
+
+    @Test
+    void doesNotNormalizeValues() {
         User unchanged = new User("u4", " Alice ", "Alice@example.test", " hash ");
-        check(unchanged.getUsername().equals(" Alice "), "normalization is not silently applied");
-        check(unchanged.getPasswordHash().equals(" hash "), "hash is not modified");
-        System.out.println("User entity checks passed: " + checks);
-    }
-
-    private static void expectInvalid(Runnable operation) {
-        try {
-            operation.run();
-        } catch (IllegalArgumentException expected) {
-            checks++;
-            return;
-        }
-        throw new AssertionError("Invalid required value was accepted");
-    }
-
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-        checks++;
+        assertEquals(" Alice ", unchanged.getUsername(), "normalization is not silently applied");
+        assertEquals(" hash ", unchanged.getPasswordHash(), "hash is not modified");
     }
 }

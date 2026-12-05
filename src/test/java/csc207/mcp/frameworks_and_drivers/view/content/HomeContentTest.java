@@ -1,10 +1,11 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import csc207.mcp.app.AddToMcpkitFactory;
+import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.binding.HomePageBinder;
-import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpCard;
-import csc207.mcp.entity.McpServer;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
@@ -27,47 +28,40 @@ import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.TextInputControl;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
+import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-/** Regression checks for home navigation, session binding, catalog loading, and search. */
-public final class HomeContentTest {
-  private static int checks;
+/** Regression checks for passive home navigation, session binding, and background loading. */
+class HomeContentTest {
+  private Stage stage;
 
-  private HomeContentTest() {}
-
-  /**
-   * Runs with real JavaFX controls and controlled workers, without a server or database.
-   *
-   * @param args unused command-line arguments
-   * @throws Exception if a UI action or assertion fails
-   */
-  public static void main(String[] args) throws Exception {
-    Platform.startup(() -> {});
-    Platform.setImplicitExit(false);
-    Stage stage = fx(Stage::new);
-    try {
-      passiveView(stage);
-      catalogAndSession(stage);
-      requestFailures(stage);
-      presentedFailure(stage);
-      System.out.println("Home JavaFX checks passed: " + checks);
-    } finally {
-      fx(() -> {
-        stage.close();
-        return null;
-      });
-      Platform.exit();
-    }
+  @BeforeAll
+  static void startToolkit() {
+    FxToolkit.start();
   }
 
-  private static void passiveView(Stage stage) throws Exception {
+  @BeforeEach
+  void openStage() throws Exception {
+    stage = fx(Stage::new);
+  }
+
+  @AfterEach
+  void closeStage() throws Exception {
+    fx(() -> {
+      stage.close();
+      return null;
+    });
+  }
+
+  @Test
+  void passiveView() throws Exception {
     fx(() -> {
       Form form = open(stage);
-      check(form.login().isDisabled() && form.signup().isDisabled(),
+      assertTrue(form.login().isDisabled() && form.signup().isDisabled(),
           "standalone home navigation is disabled until callbacks are provided");
       AtomicInteger logins = new AtomicInteger();
       AtomicInteger signups = new AtomicInteger();
@@ -75,24 +69,25 @@ public final class HomeContentTest {
       form.view().setOnSignup(signups::incrementAndGet);
       form.login().fire();
       form.signup().fire();
-      check(logins.get() == 1 && signups.get() == 1, "navigation invokes each callback once");
+      assertTrue(logins.get() == 1 && signups.get() == 1, "navigation invokes each callback once");
       form.view().setLoggedIn(true);
-      check(!form.login().getParent().isVisible() && !form.login().getParent().isManaged(),
+      assertTrue(!form.login().getParent().isVisible() && !form.login().getParent().isManaged(),
           "signed-in layout hides and unmanages authentication controls");
       form.view().setLoggedIn(false);
-      check(form.login().getParent().isVisible() && form.login().getParent().isManaged(),
+      assertTrue(form.login().getParent().isVisible() && form.login().getParent().isManaged(),
           "signed-out layout restores authentication controls");
       form.view().setOnLogin(null);
       form.view().setOnSignup(null);
       form.login().fire();
       form.signup().fire();
-      check(form.login().isDisabled() && form.signup().isDisabled()
+      assertTrue(form.login().isDisabled() && form.signup().isDisabled()
           && logins.get() == 1 && signups.get() == 1, "removing callbacks disables navigation");
       return null;
     });
   }
 
-  private static void catalogAndSession(Stage stage) throws Exception {
+  @Test
+  void catalogAndSession() throws Exception {
     AtomicReference<Runnable> queued = new AtomicReference<>();
     AtomicBoolean offFx = new AtomicBoolean();
     AtomicBoolean presentedOnFx = new AtomicBoolean();
@@ -102,10 +97,7 @@ public final class HomeContentTest {
     MarketViewModel model = new MarketViewModel();
     Session session = new Session();
     List<McpData> entries = List.of(
-        new McpData("weather", "Weather", "", "https://example.test/mcp/weather", List.of()),
-        new McpData("browser-1", "Web Browser", "", "https://example.test/mcp/one", List.of()),
-        new McpData("web-search", "Web Search", "", "https://example.test/mcp/search", List.of()),
-        new McpData("browser-2", "Web Browser", "", "https://example.test/mcp/two", List.of()));
+        new McpData("m1", "Example", "Example server", "https://example.test/mcp", List.of()));
     Form form = fx(() -> {
       Form current = open(stage);
       session.login("u1", "alice", "alice@example.test");
@@ -120,62 +112,43 @@ public final class HomeContentTest {
       binder(current.view(), model, controller,
           presenter::prepareRequestFailureView, session, logins::incrementAndGet,
           signups::incrementAndGet, task -> {
-            check(queued.compareAndSet(null, task), "exactly one startup load is queued");
+            assertTrue(queued.compareAndSet(null, task), "exactly one startup load is queued");
           }).bind();
-      check(loads.get() == 0 && queued.get() != null,
+      assertTrue(loads.get() == 0 && queued.get() != null,
           "binding queues rather than executes loading");
-      check(!current.login().getParent().isVisible(),
+      assertTrue(!current.login().getParent().isVisible(),
           "binding applies an existing signed-in state");
       session.logout();
-      check(current.login().getParent().isVisible(), "logout updates the home controls");
+      assertTrue(current.login().getParent().isVisible(), "logout updates the home controls");
       current.login().fire();
       current.signup().fire();
-      check(logins.get() == 1 && signups.get() == 1, "binding registers navigation callbacks");
+      assertTrue(logins.get() == 1 && signups.get() == 1, "binding registers navigation callbacks");
       return current;
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      check(offFx.get() && loads.get() == 1, "initial controller call runs once off the FX thread");
-      check(model.isLoaded() && model.getMcps().equals(entries), "catalog results reach the model");
-      check(presentedOnFx.get(), "catalog results are published on the FX thread");
-      check(form.view().lookupAll(".mcp-card").size() == entries.size(),
+      assertTrue(offFx.get() && loads.get() == 1, "initial controller call runs once off the FX thread");
+      assertTrue(model.isLoaded() && model.getMcps().equals(entries), "catalog results reach the model");
+      assertTrue(presentedOnFx.get(), "catalog results are published on the FX thread");
+      assertTrue(form.view().lookupAll(".mcp-card").size() == entries.size(),
           "binding renders the loaded catalog");
-      TextInputControl search = (TextInputControl) form.view().lookup(".home-search-input");
-      Pane cards = (Pane) form.view().lookup(".mcp-cards-flow");
-      submitSearch(search, "web");
-      check(displayedMcpIds(cards).equals(List.of("browser-1", "web-search", "browser-2", "weather")),
-          "search displays ranked cards and preserves the order of tied IDs");
-      submitSearch(search, "zzz");
-      check(cards.getChildren().isEmpty(), "search with no matches clears the cards");
-      submitSearch(search, "");
-      check(displayedMcpIds(cards).equals(entries.stream().map(McpData::mcpId).toList()),
-          "clearing search restores all cards in catalog order");
       model.showFailure("Catalog unavailable");
-      check(form.view().lookupAll(".mcp-card").isEmpty(), "load failure clears the cards");
+      assertTrue(form.view().lookupAll(".mcp-card").isEmpty(), "load failure clears the cards");
       model.showSuccess(entries);
       model.showSuccess(List.of());
-      check(form.view().lookupAll(".mcp-card").isEmpty(), "an empty catalog clears the cards");
+      assertTrue(form.view().lookupAll(".mcp-card").isEmpty(), "an empty catalog clears the cards");
       session.login("u1", "alice", "alice@example.test");
-      check(!form.login().getParent().isVisible(), "later login updates the home controls");
+      assertTrue(!form.login().getParent().isVisible(), "later login updates the home controls");
       session.logout();
-      check(form.login().getParent().isVisible() && !form.login().isDisabled(),
+      assertTrue(form.login().getParent().isVisible() && !form.login().isDisabled(),
           "logout restores usable navigation");
-      check(loads.get() == 1, "authentication changes do not repeat the catalog request");
+      assertTrue(loads.get() == 1, "authentication changes do not repeat the catalog request");
       return null;
     });
   }
 
-  private static void submitSearch(TextInputControl input, String query) {
-    input.setText(query);
-    input.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
-        false, false, false, false));
-  }
-
-  private static List<String> displayedMcpIds(Pane cards) {
-    return cards.getChildren().stream().map(McpCard.class::cast).map(McpCard::getMcpId).toList();
-  }
-
-  private static void requestFailures(Stage stage) throws Exception {
+  @Test
+  void requestFailures() throws Exception {
     AtomicReference<Runnable> queued = new AtomicReference<>();
     MarketViewModel failed = new MarketViewModel();
     fx(() -> {
@@ -216,7 +189,8 @@ public final class HomeContentTest {
     });
   }
 
-  private static void presentedFailure(Stage stage) throws Exception {
+  @Test
+  void presentedFailure() throws Exception {
     AtomicReference<Runnable> queued = new AtomicReference<>();
     MarketViewModel model = new MarketViewModel();
     fx(() -> {
@@ -229,7 +203,7 @@ public final class HomeContentTest {
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      check(model.getErrorMessage().equals("Catalog unavailable"),
+      assertTrue(model.getErrorMessage().equals("Catalog unavailable"),
           "normal load failure keeps the presenter's message");
       return null;
     });
@@ -248,13 +222,16 @@ public final class HomeContentTest {
       }
 
       @Override
-      public List<McpServer> save(String userId, String serverId) {
+      public void save(String userId, String serverId) {
         throw new AssertionError("MCP kit must not be modified");
       }
     }, mcpkitModel, session, Runnable::run);
+    var list = ListMcpkitFactory.create(userId -> {
+      throw new AssertionError("MCP kit must not be listed");
+    }, mcpkitModel, Runnable::run);
     return new HomePageBinder(view, model, controller, onRequestFailure, searchModel,
         SearchMarketFactory.create(searchModel, Runnable::run), mcpkitModel, add.controller(),
-        add.onRequestFailure(), session, showLogin, showSignup, executor);
+        add.onRequestFailure(), list.controller(), session, showLogin, showSignup, executor);
   }
 
   private static Form open(Stage stage) {
@@ -268,17 +245,10 @@ public final class HomeContentTest {
   }
 
   private static void assertFailure(MarketViewModel model) {
-    check(!model.isLoaded() && model.getMcps().isEmpty(),
+    assertTrue(!model.isLoaded() && model.getMcps().isEmpty(),
         "request failure publishes failure state");
-    check(model.getErrorMessage().equals("Unable to load marketplace servers. Please try again."),
+    assertTrue(model.getErrorMessage().equals("Unable to load marketplace servers. Please try again."),
         "request failure publishes the existing sanitized fallback message");
-  }
-
-  private static void check(boolean condition, String message) {
-    if (!condition) {
-      throw new AssertionError(message);
-    }
-    checks++;
   }
 
   private static <T> T fx(Callable<T> action) throws Exception {

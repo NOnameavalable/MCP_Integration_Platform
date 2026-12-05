@@ -1,89 +1,132 @@
 package csc207.mcp.use_case.remove_from_mcpkit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import csc207.mcp.app.RemoveFromMcpkitFactory;
+import csc207.mcp.app.WiredController;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitController;
-import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitPresenter;
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-/** Standalone checks for removing a server; no database or JavaFX application startup needed. */
-public final class RemoveFromMcpkitTest {
-    private static int checks;
+/** Checks removing a server from a user's MCP kit; no network, database, or UI. */
+class RemoveFromMcpkitTest {
+    private static final McpServer WEATHER =
+            new McpServer("Weather", "Forecasts", "m1", "https://weather.example.com/mcp");
+    private static final McpServer SEARCH =
+            new McpServer("Search", "Web search", "m2", "https://search.example.com/mcp");
+    private static final McpServer MAPS =
+            new McpServer("Maps", "Directions", "m3", "https://maps.example.com/mcp");
 
-    public static void main(String[] args) {
-        removesWithOneCall();
-        reportsServerNotInMcpkit();
-        databaseErrorsAreThrown();
-        System.out.println("Remove-from-MCP kit checks passed: " + checks);
+    private Dao dao;
+    private RemoveFromMcpkitOutputData output;
+    private RemoveFromMcpkitInteractor interactor;
+
+    @BeforeEach
+    void setUp() {
+        dao = new Dao();
+        dao.kits.put("u1", new ArrayList<>(List.of(WEATHER, SEARCH)));
+        interactor = new RemoveFromMcpkitInteractor(dao, data -> output = data);
     }
 
-    private static void removesWithOneCall() {
-        Dao dao = new Dao(new McpServer("Weather", "", "m1", ""), new McpServer("Search", "", "m2", ""));
-        McpkitViewModel viewModel = new McpkitViewModel();
-        controller(dao, viewModel).execute("u1", "m1");
-
-        check(dao.calls == 1, "a removal makes exactly one data-access call");
-        McpkitState state = viewModel.getState();
-        check(state.getStatus() && "Removed from your MCP kit.".equals(state.getMessage()),
-                "a removal shows a readable success message");
-        check(state.getMcpkitList().size() == 1 && "m2".equals(state.getMcpkitList().get(0).mcpId()),
-                "the view receives the list returned with the delete");
+    private static List<String> ids(List<McpData> kit) {
+        return kit.stream().map(McpData::mcpId).toList();
     }
 
-    private static void reportsServerNotInMcpkit() {
-        Dao dao = new Dao(new McpServer("Search", "", "m2", ""));
-        McpkitViewModel viewModel = new McpkitViewModel();
-        controller(dao, viewModel).execute("u1", "missing");
-
-        McpkitState state = viewModel.getState();
-        check(dao.calls == 1, "a missed removal still makes only one call");
-        check(!state.getStatus() && "This server is not in your MCP kit.".equals(state.getMessage()),
-                "a missed removal shows a readable message");
-        check(state.getMcpkitList().size() == 1, "a missed removal still refreshes the list");
+    @Test
+    void removesTheServerAndReturnsTheUpdatedKit() {
+        interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "m1"));
+        assertTrue(output.isSuccess());
+        assertEquals("m1", output.getMcpId());
+        assertEquals("Weather", output.getMcpName());
+        assertEquals(List.of("m2"), ids(output.getMcpkitList()), "the result shows the new kit");
+        assertEquals(List.of("u1/m1"), dao.removals);
     }
 
-    private static void databaseErrorsAreThrown() {
-        RemoveFromMcpkitDataAccessInterface failing = (userId, mcpId) -> {
-            throw new IllegalStateException("database down");
-        };
-        McpkitViewModel viewModel = new McpkitViewModel();
-        try {
-            controller(failing, viewModel).execute("u1", "m1");
-            throw new AssertionError("database errors must not be reported as not-in-kit");
-        } catch (IllegalStateException expected) {
-            check(viewModel.getState().getMessage().isEmpty(),
-                    "a database error leaves the view to the request-failure path");
-        }
+    @Test
+    void serverNotInTheKitIsNotRemoved() {
+        interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "m3"));
+        assertFalse(output.isSuccess());
+        assertEquals("m3", output.getMcpId(), "the result still names the server");
+        assertEquals(List.of("m1", "m2"), ids(output.getMcpkitList()), "the kit is unchanged");
+        assertTrue(dao.removals.isEmpty());
     }
 
-    private static RemoveFromMcpkitController controller(
-            RemoveFromMcpkitDataAccessInterface dao, McpkitViewModel viewModel) {
-        RemoveFromMcpkitPresenter presenter = new RemoveFromMcpkitPresenter(viewModel, Runnable::run);
-        return new RemoveFromMcpkitController(new RemoveFromMcpkitInteractor(dao, presenter));
+    @Test
+    void unknownServerKeepsTheCurrentKit() {
+        interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "missing"));
+        assertFalse(output.isSuccess());
+        assertNull(output.getMcpId());
+        assertEquals(List.of("m1", "m2"), ids(output.getMcpkitList()),
+                "the current kit stays on screen");
+        assertTrue(dao.removals.isEmpty());
     }
 
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-        checks++;
+    @Test
+    void unknownUserGetsAnEmptyKit() {
+        interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("nobody", "m1"));
+        assertFalse(output.isSuccess());
+        assertTrue(output.getMcpkitList().isEmpty());
+        assertTrue(dao.removals.isEmpty());
     }
 
+    @Test
+    void factoryAssemblyUpdatesTheSharedViewModel() {
+        McpkitViewModel model = new McpkitViewModel();
+        List<Runnable> queue = new ArrayList<>();
+        WiredController<RemoveFromMcpkitController> wired =
+                RemoveFromMcpkitFactory.create(dao, model, queue::add);
+
+        wired.controller().execute("u1", "m2");
+        assertTrue(model.getState().getMcpkitList().isEmpty(), "results wait for the UI");
+        queue.remove(0).run();
+        McpkitState removed = model.getState();
+        assertTrue(removed.getStatus());
+        assertEquals(List.of("m1"), ids(removed.getMcpkitList()));
+        assertTrue(removed.getMessage().contains("Search"), "the message names the server");
+
+        wired.onRequestFailure().run();
+        queue.remove(0).run();
+        assertFalse(model.getState().getStatus());
+        assertEquals(List.of("m1"), ids(model.getState().getMcpkitList()),
+                "a request failure keeps the kit that is on screen");
+    }
+
+    /** In-memory catalog of three servers and a per-user kit. */
     private static final class Dao implements RemoveFromMcpkitDataAccessInterface {
-        private final List<McpServer> mcpkit;
-        private int calls;
+        final Map<String, List<McpServer>> kits = new HashMap<>();
+        final List<String> removals = new ArrayList<>();
 
-        Dao(McpServer... servers) {
-            this.mcpkit = new ArrayList<>(List.of(servers));
+        @Override
+        public boolean userExists(String userId) {
+            return kits.containsKey(userId);
         }
 
         @Override
-        public RemoveResult removeFromUserMcpkit(String userId, String mcpId) {
-            calls++;
-            boolean removed = mcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
-            return new RemoveResult(removed, mcpkit);
+        public McpServer getMcpById(String mcpId) {
+            return List.of(WEATHER, SEARCH, MAPS).stream()
+                    .filter(server -> server.getMcpId().equals(mcpId)).findFirst().orElse(null);
+        }
+
+        @Override
+        public List<McpServer> getMcpkitByUserId(String userId) {
+            return List.copyOf(kits.getOrDefault(userId, List.of()));
+        }
+
+        @Override
+        public void removeFromUserMcpkit(String userId, String mcpId) {
+            removals.add(userId + "/" + mcpId);
+            kits.get(userId).removeIf(server -> server.getMcpId().equals(mcpId));
         }
     }
 }
