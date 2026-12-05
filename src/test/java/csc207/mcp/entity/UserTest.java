@@ -7,18 +7,11 @@ public final class UserTest {
     private UserTest() { }
 
     public static void main(String[] args) {
-        Mcpkit mcpkit = new Mcpkit("u1");
-        User restored = new User("u1", "alice", "alice@example.test", "encoded-hash", mcpkit);
+        User restored = new User("u1", "alice", "alice@example.test", "encoded-hash");
         check(restored.getUserId().equals("u1"), "identity retained");
         check(restored.getUsername().equals("alice"), "username retained");
         check(restored.getEmail().equals("alice@example.test"), "email retained");
         check(restored.getPasswordHash().equals("encoded-hash"), "hash retained");
-        check(restored.getMcpkit() == mcpkit, "restored mcpkit retained");
-
-        User first = new User("u2", "bob", "bob@example.test", "hash-2");
-        User second = new User("u3", "carol", "carol@example.test", "hash-3");
-        check(first.getMcpkit() != null, "new account owns a mcpkit");
-        check(first.getMcpkit() != second.getMcpkit(), "accounts do not share a default mcpkit");
 
         for (int field = 0; field < 4; field++) {
             for (String invalid : new String[] {null, "", " \t\n"}) {
@@ -27,7 +20,6 @@ public final class UserTest {
                 expectInvalid(() -> new User(values[0], values[1], values[2], values[3]));
             }
         }
-        expectInvalid(() -> new User("u1", "alice", "alice@example.test", "hash", null));
         User unchanged = new User("u4", " Alice ", "Alice@example.test", " hash ");
         check(unchanged.getUsername().equals(" Alice "), "normalization is not silently applied");
         check(unchanged.getPasswordHash().equals(" hash "), "hash is not modified");

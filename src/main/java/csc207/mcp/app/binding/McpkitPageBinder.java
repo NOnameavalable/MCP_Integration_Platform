@@ -24,30 +24,7 @@ public final class McpkitPageBinder extends PageBinder {
   private final Runnable showLogin;
   private final Runnable showHome;
 
-  /** Creates a binder using a virtual background thread for loading the user's MCP kit. */
-  public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
-      ListMcpkitController listController, Runnable onRequestFailure, Session session,
-      Runnable showLogin, Runnable showHome) {
-    this(view, model, listController, onRequestFailure, session, showLogin, showHome,
-        virtualExecutor("list-mcpkit-request"));
-  }
-
-  /** Creates a binder using the caller's background executor without remove wiring. */
-  public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
-      ListMcpkitController listController, Runnable onRequestFailure, Session session,
-      Runnable showLogin, Runnable showHome, Executor executor) {
-    super(executor, onRequestFailure);
-    this.view = Objects.requireNonNull(view);
-    this.model = Objects.requireNonNull(model);
-    this.listController = Objects.requireNonNull(listController);
-    this.removeController = null;
-    this.onRemoveFailure = null;
-    this.session = Objects.requireNonNull(session);
-    this.showLogin = Objects.requireNonNull(showLogin);
-    this.showHome = Objects.requireNonNull(showHome);
-  }
-
-  /** Creates a binder with remove wiring using a virtual background thread. */
+  /** Creates a binder using a virtual background thread for each request. */
   public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
       ListMcpkitController listController, Runnable onRequestFailure,
       RemoveFromMcpkitController removeController, Runnable onRemoveFailure, Session session,
@@ -56,7 +33,7 @@ public final class McpkitPageBinder extends PageBinder {
         session, showLogin, showHome, virtualExecutor("list-mcpkit-request"));
   }
 
-  /** Creates a binder with remove wiring using the caller's background executor. */
+  /** Creates a binder using the caller's background executor. */
   public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
       ListMcpkitController listController, Runnable onRequestFailure,
       RemoveFromMcpkitController removeController, Runnable onRemoveFailure, Session session,
@@ -76,9 +53,7 @@ public final class McpkitPageBinder extends PageBinder {
   public void bind() {
     view.setOnLogin(showLogin);
     view.setOnBrowseMarket(showHome);
-    if (removeController != null) {
-      view.setOnRemoveMcp(this::handleRemoveMcp);
-    }
+    view.setOnRemoveMcp(this::handleRemoveMcp);
 
     model.stateProperty().addListener((observable, before, state) -> renderMcpkit(state));
     renderMcpkit(model.getState());

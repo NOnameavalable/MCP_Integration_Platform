@@ -5,7 +5,6 @@ import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitController;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitPresenter;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
-import csc207.mcp.use_case.login.LoginOutputData;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +69,7 @@ public final class AddToMcpkitTest {
     private static void controllerAndPresentation() {
         Dao dao = new Dao();
         Session session = new Session();
-        session.login(new LoginOutputData("u1", "user", "user@example.com"));
+        session.login("u1", "user", "user@example.com");
         McpkitViewModel model = new McpkitViewModel();
         McpData existingData = new McpData("existing", "Existing", "", "https://existing.example.com/mcp", List.of());
         model.setState(new McpkitState("", false, List.of(existingData)));
