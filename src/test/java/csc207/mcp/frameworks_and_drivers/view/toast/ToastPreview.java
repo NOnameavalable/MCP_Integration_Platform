@@ -41,12 +41,12 @@ public final class ToastPreview {
             Button error = new Button("Show error");
             error.setOnAction(event -> toasts.show(ToastType.ERROR,
                     "Couldn't add server " + next(),
-                    "Check your connection and try again. Errors stay until you close them."));
+                    "Check your connection and try again."));
             Button titleOnly = new Button("Title only");
             titleOnly.setOnAction(event -> toasts.show(ToastType.SUCCESS, "Saved " + next(), ""));
 
-            Label hint = new Label("Success and info close after 4 s (hover to pause). "
-                    + "Errors stay until you press ×. At most 3 are shown.");
+            Label hint = new Label("Every toast closes after 4 s (hover to pause). "
+                    + "At most 3 are shown.");
             hint.setWrapText(true);
             hint.setMaxWidth(420);
             VBox page = new VBox(16, hint, new HBox(8, success, info, error, titleOnly));

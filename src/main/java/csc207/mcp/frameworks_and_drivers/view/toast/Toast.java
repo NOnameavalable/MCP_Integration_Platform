@@ -17,8 +17,8 @@ import javafx.util.Duration;
 /**
  * One notification card: a coloured type icon, a title and message, and a close button.
  *
- * <p>Success and info toasts close on their own after a delay that pauses while the pointer is
- * over them; error toasts stay until the user closes them.
+ * <p>Every toast closes on its own after a delay that pauses while the pointer is over it, or
+ * earlier when the user clicks its close button.
  */
 public final class Toast extends HBox {
     static final double WIDTH = 360;
@@ -38,7 +38,7 @@ public final class Toast extends HBox {
      * @param type visual category
      * @param title short headline
      * @param message explanation, or an empty string to show the title only
-     * @param autoCloseDelay how long a success or info toast stays visible
+     * @param autoCloseDelay how long the toast stays visible
      * @param onClosed called once, after the fade-out, so the owner can remove this node
      */
     Toast(ToastType type, String title, String message, Duration autoCloseDelay,
@@ -87,29 +87,23 @@ public final class Toast extends HBox {
         getChildren().addAll(icon, text, close);
         setAccessibleText(hasMessage ? title + ". " + message : title);
 
-        if (type == ToastType.ERROR) {
-            autoClose = null;
-        } else {
-            autoClose = new PauseTransition(autoCloseDelay);
-            autoClose.setOnFinished(event -> dismiss());
-            setOnMouseEntered(event -> autoClose.pause());
-            setOnMouseExited(event -> {
-                if (!dismissing) {
-                    autoClose.play();
-                }
-            });
-        }
+        autoClose = new PauseTransition(autoCloseDelay);
+        autoClose.setOnFinished(event -> dismiss());
+        setOnMouseEntered(event -> autoClose.pause());
+        setOnMouseExited(event -> {
+            if (!dismissing) {
+                autoClose.play();
+            }
+        });
     }
 
-    /** Fades the toast in and, for success and info, starts the auto-close timer. */
+    /** Fades the toast in and starts the auto-close timer. */
     void appear() {
         setOpacity(0);
         FadeTransition fade = new FadeTransition(FADE_IN, this);
         fade.setToValue(1);
         fade.play();
-        if (autoClose != null) {
-            autoClose.playFromStart();
-        }
+        autoClose.playFromStart();
     }
 
     /** Fades the toast out, then tells the owner to remove it. Later calls do nothing. */
@@ -118,9 +112,7 @@ public final class Toast extends HBox {
             return;
         }
         dismissing = true;
-        if (autoClose != null) {
-            autoClose.stop();
-        }
+        autoClose.stop();
         setMouseTransparent(true);
         FadeTransition fade = new FadeTransition(FADE_OUT, this);
         fade.setToValue(0);

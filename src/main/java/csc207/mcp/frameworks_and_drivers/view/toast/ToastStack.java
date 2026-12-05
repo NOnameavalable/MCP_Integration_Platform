@@ -20,7 +20,7 @@ import javafx.util.Duration;
 public final class ToastStack extends VBox {
     /** Most toasts visible at once. */
     public static final int MAX_TOASTS = 3;
-    /** Default time a success or info toast stays visible. */
+    /** Default time a toast stays visible. */
     public static final Duration DEFAULT_AUTO_CLOSE = Duration.seconds(4);
     private static final double SPACING = 8;
     private static final Insets MARGIN = new Insets(16);
@@ -35,7 +35,7 @@ public final class ToastStack extends VBox {
     /**
      * Creates a stack with a custom auto-close delay, mainly for tests.
      *
-     * @param autoCloseDelay how long success and info toasts stay visible
+     * @param autoCloseDelay how long each toast stays visible
      */
     public ToastStack(Duration autoCloseDelay) {
         super(SPACING);

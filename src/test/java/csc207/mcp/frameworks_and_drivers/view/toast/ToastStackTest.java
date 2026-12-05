@@ -73,16 +73,15 @@ class ToastStackTest {
     }
 
     @Test
-    void successAndInfoCloseOnTheirOwnButErrorStays() throws Exception {
+    void everyToastClosesOnItsOwn() throws Exception {
         ToastStack stack = fx(() -> mount(new ToastStack(Duration.millis(AUTO_CLOSE_MS))));
         fx(() -> stack.show(ToastType.SUCCESS, "Saved", ""));
         fx(() -> stack.show(ToastType.INFO, "Note", ""));
         fx(() -> stack.show(ToastType.ERROR, "Failed", ""));
 
         Thread.sleep(SETTLE_MS);
-        assertEquals(List.of("Failed"), fx(() -> titles(stack)),
-                "success and info close on their own; error stays");
-        assertEquals(1, fx(() -> stack.getChildren().size()), "auto-closed toasts are removed");
+        assertTrue(fx(() -> stack.getChildren().isEmpty()),
+                "success, info and error toasts all close on their own and are removed");
     }
 
     @Test
