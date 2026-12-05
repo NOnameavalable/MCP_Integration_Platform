@@ -7,7 +7,6 @@ import csc207.mcp.entity.ApiKey;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
-import csc207.mcp.use_case.login.LoginOutputData;
 import csc207.mcp.use_case.revoke_api_key.RevokeApiKeyDataAccessInterface;
 import java.time.Instant;
 import java.util.List;
@@ -112,7 +111,7 @@ public final class AccountContentTest {
               check(queued.compareAndSet(null, task), "only one pending request");
             }).bind();
         check(view.lookup("#account-signed-out").isVisible(), "signed-out page shown");
-        session.login(new LoginOutputData("u1", "alice", "alice@example.test"));
+        session.login("u1", "alice", "alice@example.test");
         check(input("email").getText().equals("alice@example.test"), "profile uses session email");
         button("create-key").fire();
         check(button("create-key").getText().equals("Creating key…"), "create busy label");

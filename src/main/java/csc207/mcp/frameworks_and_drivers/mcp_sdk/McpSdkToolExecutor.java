@@ -72,11 +72,6 @@ public class McpSdkToolExecutor implements McpToolExecutor, AutoCloseable {
         this.timeout = timeout;
     }
 
-    /** Returns the configured timeout duration. */
-    public Duration getTimeout() {
-        return timeout;
-    }
-
     @Override
     public ToolCallResult execute(
             McpServer server, String toolName, Map<String, Object> arguments)
