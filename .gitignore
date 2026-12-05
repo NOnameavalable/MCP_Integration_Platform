@@ -15,3 +15,6 @@ data/
 /docs/*
 !/docs/user-stories.md
 !/docs/.gitkeep
+
+# Shared UML documentation
+!/docs/diagrams/
