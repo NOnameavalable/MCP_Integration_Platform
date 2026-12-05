@@ -1,6 +1,6 @@
 # Needs Change
 
-Last reviewed: 2026-12-04, against `main` at `9a2a951` (after #94, #96, #97 and #98 were merged).
+Last reviewed: 2026-12-05, against `main` at `7e2ec03`.
 
 - **P0**: blocks the main flow or the demo
 - **P1**: should be done
@@ -12,22 +12,22 @@ Each issue appears in one place only. Everything about error messages is in sect
 
 ### 1.1 Errors are never shown to the user
 
-- [ ] **P0 Home shows a blank page when loading fails.** `HomeContent.showError()` is still a TODO and drops the message it receives. Search failures go through the same method.
-- [ ] **P0 Home cannot retry after a failed load.** The catalog loads only once, at startup, so the user has to restart the app. Add a retry button.
-- [ ] **P0 The MCP kit page says "Your MCP kit is empty" when loading fails.** `McpkitContent.showError()` is still a TODO and just calls `showEmpty()`, so users think their data is gone.
-- [ ] **P0 Adding to the MCP kit fails silently.** `AddToMcpkitPresenter` writes the message into `McpkitViewModel`, but `HomePageBinder` only uses that state to update the "✓ Added" buttons and never shows the message.
-- [ ] **P0 Removing from the MCP kit fails silently.** `McpkitPageBinder.renderMcpkit()` shows an error only when the list is empty, which it usually is not after a failed remove.
+- [x] **P0 Home shows a blank page when loading fails.** Home shows a dedicated load error (#114). A search error leaves the current content visible (#116).
+- [x] **P0 Home cannot retry after a failed load.** The Retry button reloads the catalog through `HomePageBinder` (#114).
+- [x] **P0 The MCP kit page says "Your MCP kit is empty" when loading fails.** Load errors have a dedicated state with a Retry button (#114).
+- [x] **P0 Adding to the MCP kit fails silently.** `AddToMcpkitPresenter` publishes feedback for failed adds (#104).
+- [x] **P0 Removing from the MCP kit fails silently.** `RemoveFromMcpkitPresenter` publishes feedback even when the kit still has servers (#104).
 
 ### 1.2 Errors are wrong or get lost
 
-- [ ] **P1 A successful add can be reported as a failure.** `HomePageBinder.handleAddToMcpkit()` wraps the add and the list refresh in one `try`. If the refresh fails, the user is told the add failed. Handle the two steps separately.
-- [ ] **P1 The add-failure message is overwritten immediately.** After a failed add, the list is still refreshed, and `ListMcpkitPresenter` replaces the message with "List mcpkit successful". Keep the result of the last action separate from the list state.
-- [ ] **P1 "Already in your MCP kit" is lost.** The DAO returns "This MCP server is already in your MCP kit.", but `AddToMcpkitInteractor` catches every `RuntimeException` and replaces it with "Unable to add…". Handle `IllegalArgumentException` separately.
+- [x] **P1 A successful add can be reported as a failure.** The add response already includes the updated MCP kit, so the binder needs no separate refresh after adding.
+- [x] **P1 The add-failure message is overwritten immediately.** Add failures publish a notice separately from the kit list state (#104).
+- [x] **P1 "Already in your MCP kit" is lost.** A duplicate association maps to `ALREADY_IN_KIT` and displays its own message (#104).
 
 ### 1.3 Wording
 
 - [x] **P1 Login errors.** "You are not a User, please try again" and "Wrong Password" reveal whether an account exists. Use one message: "Incorrect username/email or password." Done (#104).
-- [ ] **P1 The remove message is debug text.** `RemoveFromMcpkitPresenter` builds strings like `failed, mcp:null, mcpid:null,user not found or mcp not found`. Replace them with sentences a user can read.
+- [x] **P1 The remove message is debug text.** The presenter now shows messages such as "Removed from your MCP kit" and "This server was not in your MCP kit." (#104).
 - [ ] **P2 MCP kit list messages.** "Invalid user ID", "Failed to load mcpkit" and "List mcpkit successful" are not written for users and do not match the tone used elsewhere.
 - [ ] **P2 Broken text from the rename.** `McpkitContent` reports a missing stylesheet as `"Missing /styles/MCP kit.css"`; the real path is `/styles/mcpkit.css`. Only the message is wrong.
 - [ ] **P2 One message style.** Say what happened and what to do next, for example "Unable to load your MCP kit. Please try again."
@@ -35,12 +35,12 @@ Each issue appears in one place only. Everything about error messages is in sect
 ### 1.4 Inconsistent placement and handling
 
 - [x] **P1 Where errors appear.** Login shows them at the bottom of the form, Signup above the button, and Account at the very bottom of the page, which may need scrolling. Fixed by the notice component in 1.5. Done with toasts (#104).
-- [ ] **P1 Two failure styles in presenters.** Most use cases call `prepareFailView(errorMessage)`; List and Remove call `prepareView(...)` with a success flag. Use `prepareFailView` everywhere.
+- [ ] **P1 Two failure styles in presenters.** Remove now calls `prepareFailView`. List still calls `prepareView(...)` with a success flag.
 - [ ] **P2 Two failure styles in binders.** Account uses `runAsync(work, failureHandler)`; Home and MCP kit write their own `try/catch` inside `runAsync`. Use `runAsync(work, failureHandler)`.
-- [ ] **P2 The same message is written twice.**
-  - "Unable to add the MCP server…" in `AddToMcpkitInteractor` and `AddToMcpkitPresenter`
-  - "Unable to load marketplace servers…" in `LoadMcpsInteractor` and `LoadMcpsPresenter`
-  - "Downstream MCP server unavailable / timed out" in `McpSdkToolExecutor` and `InvokePresenter`
+- **P2 The same message is written twice.**
+  - [x] Add to MCP kit passes a failure kind to the presenter, which owns the message (#104).
+  - [ ] "Unable to load marketplace servers…" in `LoadMcpsInteractor` and `LoadMcpsPresenter`
+  - [ ] "Downstream MCP server unavailable / timed out" in `McpSdkToolExecutor` and `InvokePresenter`
 - [ ] **P2 Error types are compared as strings.** A downstream timeout becomes `"504"`, and `InvokeInteractor` compares strings to detect it. Use an enum or a dedicated exception. `InvokeResponse` should store the status code as an `int`.
 
 ### 1.5 Shared notice component (decided)
@@ -55,13 +55,16 @@ One reusable component shows every message in the app. Styles are defined once, 
 
 The only placement rule: **messages about a specific input go in the form; everything else is a toast.**
 
-- [ ] **P1 Build the component.** Three types, two placements (toast and inline banner), optional action button (such as Retry), close button. Toasts stack in the bottom-right corner, newest at the bottom.
-- [ ] **P1 Replace the sign-up success dialog.** `SignupContent.showAccountCreated()` opens an unstyled system `Alert`. Instead, go to the login page, show a success toast ("Account created / Welcome, alice. Log in to get started.") and prefill the username. Then delete `showAccountCreated()`.
-- [ ] **P1 Move existing messages onto the component.** Login, Signup and Account form errors become banners; the results of add, remove, create key, revoke key and loading become toasts. This also fixes the silent failures in 1.1.
+- [x] **P1 Build the shared toast stack.** It has success, error and info types, a close button, and stacks bottom-right with the newest toast at the bottom (#104). Error toasts now also close automatically (#114).
+- [ ] **P1 Inline banner and optional toast actions.** The shared notice component currently supports toasts. Retry is available in the page error state.
+- [x] **P1 Replace the sign-up success dialog.** Successful signup opens Login and shows a personalized "Account created" toast. The old dialog was removed (#114).
+- [ ] **P1 Prefill the username after signup.** The login page opens without prefilling the new username.
+- [x] **P1 Move action feedback onto the shared toast stack.** Login and Signup feedback, MCP kit add/remove, and API key creation/revocation use shared notices (#104, #114).
+- [ ] **P1 Remaining notice placements from the design above.** Form errors currently use toasts. Catalog load failures use a page error state with Retry.
 - [ ] **P2 Login page title for new users.** "Welcome back." reads oddly right after signing up; change it or hide it when arriving from sign-up.
 - [ ] **P2 Confirm the green.** The red matches the existing Remove button; the success green (`#17B26A` icon, `#ECFDF3` background) is a new colour for the team to approve.
 
-Mock-ups were rendered from a scratch copy; the code has not been changed.
+The table describes the original notice design. The checklist records what is implemented and where it differs.
 
 ## 2. Architecture
 
@@ -114,7 +117,7 @@ Rule of thumb: a conversion is worth it if it adds information or separates laye
 - [ ] **P2 `excute` is misspelled** (should be `execute`) in Login, Search and AddToMcpkit.
 - [ ] **P2 Indentation mixes 2 and 4 spaces.**
 
-Do not remove `Session.logout()` or `ApiKey.markUsed()`. Only tests use them today, but features in section 4 need them.
+Keep `Session.logout()` for the Account logout button and `ApiKey.markUsed()` for the planned last-used timestamp.
 
 ## 3. Frontend design
 
@@ -122,8 +125,8 @@ Problems with error display are in section 1.
 
 ### 3.1 Loading and empty states
 
-- [ ] **P0 Home is blank while loading.** `HomeContent.showLoading()` is still a TODO.
-- [ ] **P0 Home is blank when the marketplace is empty or a search finds nothing.** `HomeContent.showEmpty()` only clears the cards. The two cases need different messages.
+- [x] **P0 Home is blank while loading.** Home shows a loading state while it fetches the catalog (#114).
+- [x] **P0 Home is blank when the marketplace is empty or a search finds nothing.** Home displays distinct "No MCP servers yet" and "No matching servers" states (#114).
 - [ ] **P1 Add and Remove buttons do not change while a request is running**, so users may click twice.
 
 ### 3.2 Visual consistency
@@ -140,7 +143,8 @@ Problems with error display are in section 1.
 - [ ] **P1 The sidebar does not show the current page.**
 - [ ] **P1 Card details open only by hovering and holding Space.** This is hard to discover and keyboard users cannot use it. Also open details on click.
 - [ ] **P2 The search box is a multi-line `TextArea`**, so the text sits too high. Use a `TextField`.
-- [ ] **P2 Small text fixes**: "1 tools" should be "1 tool"; the login field is labelled "Username or email" but its placeholder only says username.
+- [x] **P2 Login field placeholder.** It now says "Enter your username or email".
+- [ ] **P2 Singular tool count on marketplace cards.** The compact card still displays "1 tools" when it shows a count of one.
 - [ ] **P2 No minimum window size.** In a narrow window the sidebar takes more than a third of the width.
 
 ## 4. Missing features that are needed
@@ -148,24 +152,57 @@ Problems with error display are in section 1.
 - [ ] **P0 Marketplace seed data.** The repo has no way to add servers and tools, so a new database has an empty marketplace and nothing after it works. #92 mentions a seed script, but it is kept local; commit it or add another way to load the catalog.
 - [ ] **P0 Test with a real MCP client.** The user stories name Claude Desktop. Confirm that it can connect with a URL and a Bearer key, or document the client that works (the Gateway page shows a Claude Code config).
 - [ ] **P0 API key list.** Revoking a key requires pasting its Key ID by hand; if the ID is lost, the key cannot be revoked. The backend also needs an endpoint that lists a user's keys.
-- [ ] **P1 Log out.** `Session.logout()` exists but has no button. Logging out should also clear the login form and key details.
+- [x] **P1 Log out.** Account has a logout button. The key card clears its details on an authentication state change (#106).
+- [ ] **P1 Clear the login identifier on logout.** The login binder clears the password, but logout does not reset the username or email input.
 - [ ] **P1 Duplicate tool names.** If two servers expose a tool with the same name, only the first can be called. Consider prefixing tool names with the server.
-- [ ] **P1 Run tests with `mvn test` and in CI.** The tests are hand-written `main` programs, not JUnit, so `mvn test` runs 0 tests and still reports success.
+- [x] **P1 Run tests with `mvn test`.** JUnit 5 and Maven Surefire now run the test suite (#100).
+- [ ] **P1 Run tests in CI.** The current GitHub Actions workflow runs Checkstyle only.
 - [ ] **P2 Last-used time for keys.** The field and `ApiKey.markUsed()` exist but are never updated. Do this together with the key list.
 - [x] **P2 Copy button in the new-key dialog.** Done (#106).
 
-## 5. Already done
+## 5. CSC207 requirements and final deliverables
 
-- [x] **Gateway page** (#96): endpoint URL, client config with a copy button, usage stats and recent calls.
-- [x] **Call history** (#96): `CallRecord` is now used to record every tool call.
-- [x] **README** (#94): documents `MCP_GATEWAY_URL` and the full startup steps.
-- [x] **Dead code** (#98): see section 2.4.
-- [x] **Naming** (#94): "MCP kit" in text and `Mcpkit` in code, instead of mixing it with "Toolkit".
+### 5.1 Course requirements
+
+- [ ] **P0 Confirm course approval for JavaFX.** The course requires a Java Swing GUI by default and considers JavaFX on request. Find the course team's approval or confirm it with them before the presentation. [Project expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
+- [ ] **P1 Publish the signed team contract.** The reviewed `main` has no `TeamContract.md`. Locate the agreed version, confirm every member has signed, and merge it through a PR approved by the team. [Team contract instructions](https://q.utoronto.ca/courses/444184/pages/team-contract)
+- [ ] **P0 Identify each member's complete MVP use case.** The README names one member and leaves seven of ten use case leads unconfirmed. List all members, assign each a distinct and substantial story, and link the PRs showing their contribution to the use case, adapters and UI. [User story requirements](https://q.utoronto.ca/courses/444184/pages/developing-project-user-stories) · [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
+- [x] **Use pull requests throughout development.** The Git history shows repeated feature, test and refactoring PRs. [Project pull requests](https://github.com/NOnameavalable/MCP_Integration_Platform/pulls?q=is%3Apr+is%3Amerged)
+- [ ] **P1 Verify individual contribution evidence.** For each member, record at least one substantial PR for their assigned work, one review of a teammate's PR, and a runnable scenario they can demonstrate. The repository confirms examples of all three activities across the team, but the full member-by-member record has not been verified. [Project timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2) · [Individual scale factor](https://q.utoronto.ca/courses/444184/pages/project-individual-scale-factor)
+- [x] **Provide at least one unit test per interactor.** All 11 interactors have corresponding tests. Existing local Surefire reports showed 163 tests with zero failures, errors or skips before the final reviewed merge.
+- [ ] **P0 Verify 100% line coverage in the Entity and Use Case layers.** This was the December 4 milestone. Generate coverage on the submitted commit and close any uncovered lines. The existing test reports show counts and outcomes without line coverage. [Project timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2)
+- [x] **Implement persistence.** SQLite saves and loads accounts, API keys and MCP kit associations. HTTP DAO integration tests exercise the persistence path.
+- [ ] **P0 Verify use of an external API in the demo.** The SDK adapter and local integration tests exercise a test downstream MCP server. Record a successful call to a real external provider, including the provider's docs, the tool, sample input and returned result. Use the catalog seed and client check in section 4 to make this reproducible. [Project expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
+- [ ] **P1 Bring the README and diagrams up to date.** Keep the existing project overview, stories, use cases, API links and run instructions. Add current screenshots and the external API result, remove the deleted `Mcpkit` entity and `User.getMcpkit()` from the model docs, and place API key interactions on the Gateway page. [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
+
+### 5.2 Presentation rubric and evidence to prepare
+
+| Rubric item | Points | Project evidence |
+|---|---:|---|
+| Presentation materials | 15 | Prepare final slides with readable screenshots and diagrams. Final slides have not been verified. |
+| Presentation delivery | 15 | Assign each member a speaking part and rehearse within 15 minutes. |
+| Demo | 10 | Show each member's story in a prepared flow. Browse or search, add to kit, invoke a real tool, show Usage, and demonstrate that removal or revocation prevents another call. |
+| Question answering | 5 | Allow up to five minutes. Each member should be ready to explain their use case, design decisions and failure paths. |
+| Specification | 10 | Describe what the user can do, then connect the MVP stories to their use cases. |
+| Project scope | 5 | Show at least one distinct, substantial story per member and identify its lead. |
+| API usage | 5 | Explain what the external MCP API does in the project and show a successful call and result. |
+| Data persistence | 5 | Show a write and a later read. For example, add a server, restart or sign in again, and reload the saved kit. |
+| Clean Architecture | 10 | Show an overview dependency diagram and one use case walkthrough. Explain the use case boundaries and discuss the current dependency between view startup and app wiring. See section 2.1. |
+| Overall design | 10 | For Excellent, explain two concrete SOLID principles, one pattern introduced by the team, and one example of extensibility. The MCP SDK Adapter and replaceable executor interface are available examples. Exceptional also asks for appropriate use of a pattern outside those taught in class. |
+| Code quality | 10 | Show Checkstyle evidence and a representative reviewed PR. Checkstyle passed on `7e2ec03`. Include the final test and coverage results once verified. |
+
+[Updated project rubric](https://q.utoronto.ca/courses/444184/files/46148571) · [Presentation expectations and template](https://q.utoronto.ca/courses/444184/pages/final-project-presentation-expectations) · [Checkstyle run](https://github.com/NOnameavalable/MCP_Integration_Platform/actions/runs/47575576069)
+
+### 5.3 Schedule and submissions
+
+- [ ] **P0 Present on Monday, December 7, 1:30–1:45 p.m. in BA3175.** This is the slot for TUT0201 Group 23. Check the room display connection ahead of time and have a working copy ready for questions. [Presentation schedule](https://q.utoronto.ca/courses/444184/pages/final-project-presentation-schedule)
+- [ ] **P0 Verify the team submission in MarkUs.** Upload the slides by the end of Tuesday, December 8, preferably before presenting. Submit the team's GitHub URL if it was not submitted earlier. The upload status has not been verified. [End-of-term deliverables](https://q.utoronto.ca/courses/444184/pages/end-of-term-deliverables)
+- [ ] **P1 Complete the individual Clean Architecture Reflection Quiz.** Due December 8 at 11:59 p.m. Toronto time. [Reflection quiz](https://q.utoronto.ca/courses/444184/quizzes/519344)
+- **Optional individual submissions.** Reflection and peer evaluations are due in MarkUs by the end of December 8 if submitting. The course strongly recommends them if there are concerns about individual contribution or the grade multiplier. [End-of-term deliverables](https://q.utoronto.ca/courses/444184/pages/end-of-term-deliverables) · [Individual scale factor](https://q.utoronto.ca/courses/444184/pages/project-individual-scale-factor)
 
 ## 6. Suggested order
 
-1. Add seed data and test with a real client, so the main flow works end to end.
-2. Fix the P0 and P1 items in section 1 so users see correct error messages.
-3. Add the API key list and log out.
-4. Run tests with `mvn test`, then do the architecture and duplicate-code work, so regressions show up immediately.
-5. Finish with visual consistency.
+1. Confirm JavaFX approval and each member's use case lead.
+2. Seed the catalog, prove one real external call, and record the full demo flow.
+3. Rerun tests and verify line coverage for Entity and Use Case.
+4. Update the README and slides with proof, rehearse within 15 minutes, and verify the MarkUs submission.
