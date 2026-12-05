@@ -1,6 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import csc207.mcp.interface_adapter.account.AccountViewModel;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.geometry.Pos;
@@ -126,30 +126,22 @@ public final class AccountContent extends ContentView {
     metadata.setText("");
   }
 
-  /** Renders the complete account snapshot; all user-facing wording stays in the view. */
-  public void render(AccountViewModel.State state) {
-    if (!Objects.equals(userId.getText(), Objects.requireNonNullElse(state.userId(), ""))) {
-      renderProfile(state.userId(), state.username(), state.email());
-    }
-    setBusy(state.operation() != AccountViewModel.Operation.IDLE);
-    create.setText(state.operation() == AccountViewModel.Operation.CREATING
-        ? "Creating key…" : "Create API key");
-    revoke.setText(state.operation() == AccountViewModel.Operation.REVOKING
-        ? "Revoking key…" : "Revoke key");
-    metadata.setText(state.createdAt() == null ? ""
-        : "Latest created key: " + state.displayPrefix() + "…\nKey ID: " + state.keyId()
-            + "\nCreated: " + state.createdAt());
-    showMessage(switch (state.outcome()) {
-      case NONE -> "";
-      case CREATED -> "API key created. Save the secret before closing the dialog.";
-      case REVOKED -> "API key revoked.";
-      case ALREADY_REVOKED -> "This API key was already revoked.";
-      case ERROR -> state.error();
-    });
-    if (state.outcome() == AccountViewModel.Outcome.REVOKED
-        || state.outcome() == AccountViewModel.Outcome.ALREADY_REVOKED) {
-      keyId.clear();
-    }
+  /** Updates the key controls while an operation is in progress. */
+  public void showKeyProgress(boolean creating, boolean revoking) {
+    setBusy(creating || revoking);
+    create.setText(creating ? "Creating key…" : "Create API key");
+    revoke.setText(revoking ? "Revoking key…" : "Revoke key");
+  }
+
+  /** Displays the latest key's public metadata. */
+  public void showKeyMetadata(String id, String prefix, Instant createdAt) {
+    metadata.setText(createdAt == null ? ""
+        : "Latest created key: " + prefix + "…\nKey ID: " + id + "\nCreated: " + createdAt);
+  }
+
+  /** Clears the key ID after a successful revocation. */
+  public void clearRevokeKeyId() {
+    keyId.clear();
   }
 
   /** Binds creation without exposing business dependencies to the view. */

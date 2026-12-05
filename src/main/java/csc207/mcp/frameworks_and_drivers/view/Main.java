@@ -28,7 +28,6 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
-import csc207.mcp.interface_adapter.account.AccountViewModel;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
@@ -114,7 +113,7 @@ public class Main extends Application {
         RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
         var createKeyWired = CreateApiKeyFactory.create(createKeyModel);
         var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel);
-        PageBinder accountBinder = new AccountPageBinder(account, new AccountViewModel(), session, showLogin,
+        PageBinder accountBinder = new AccountPageBinder(account, session, showLogin,
                 createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
                 revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
         accountBinder.bind();
