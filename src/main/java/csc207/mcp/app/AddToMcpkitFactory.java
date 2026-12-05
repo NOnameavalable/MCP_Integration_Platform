@@ -6,6 +6,7 @@ import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitController;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitPresenter;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInteractor;
 import java.util.List;
@@ -25,31 +26,35 @@ public final class AddToMcpkitFactory {
      * <p>Gateway URL and internal secret configuration are resolved lazily when adding executes so
      * controller construction on startup never blocks or throws.
      *
-     * @param viewModel the shared MCP kit view model updated by the presenter
+     * @param notices the shared notice channel the presenter publishes toasts to
+     * @param mcpkitViewModel the shared MCP kit list updated after a successful add
      * @param session the current desktop session supplying the signed-in user ID
      * @return the wired controller and request-failure callback
      */
     public static WiredController<AddToMcpkitController> create(
-            McpkitViewModel viewModel, Session session) {
-        return assemble(remoteDataAccess(), new AddToMcpkitPresenter(viewModel), session);
+            NoticeViewModel notices, McpkitViewModel mcpkitViewModel, Session session) {
+        return assemble(remoteDataAccess(), new AddToMcpkitPresenter(notices, mcpkitViewModel),
+                session);
     }
 
     /**
-     * Assembles an {@link AddToMcpkitController} with an injected DAO and custom UI dispatcher
-     * for deterministic tests or custom thread scheduling.
+     * Assembles an {@link AddToMcpkitController} with an injected DAO and UI dispatcher for tests.
      *
      * @param dataAccess data-access gateway persisting MCP kit associations
-     * @param viewModel the shared MCP kit view model updated by the presenter
+     * @param notices the shared notice channel the presenter publishes toasts to
+     * @param mcpkitViewModel the shared MCP kit list updated after a successful add
      * @param session the current desktop session supplying the signed-in user ID
-     * @param uiDispatcher dispatcher used by the presenter to publish state updates
+     * @param uiDispatcher dispatcher used to apply MCP kit list updates
      * @return the wired controller and request-failure callback
      */
     public static WiredController<AddToMcpkitController> create(
             AddToMcpkitDataAccessInterface dataAccess,
-            McpkitViewModel viewModel,
+            NoticeViewModel notices,
+            McpkitViewModel mcpkitViewModel,
             Session session,
             Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new AddToMcpkitPresenter(viewModel, uiDispatcher), session);
+        return assemble(dataAccess,
+                new AddToMcpkitPresenter(notices, mcpkitViewModel, uiDispatcher), session);
     }
 
     private static AddToMcpkitDataAccessInterface remoteDataAccess() {

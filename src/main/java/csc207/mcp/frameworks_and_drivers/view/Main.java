@@ -116,7 +116,7 @@ public class Main extends Application {
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
         var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
-        var addToMcpkitWired = AddToMcpkitFactory.create(mcpkitViewModel, session);
+        var addToMcpkitWired = AddToMcpkitFactory.create(notices, mcpkitViewModel, session);
         SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
         var searchMarketController = SearchMarketFactory.create(searchMarketModel);
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,

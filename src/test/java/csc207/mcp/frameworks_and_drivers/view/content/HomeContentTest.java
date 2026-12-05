@@ -225,7 +225,8 @@ class HomeContentTest {
       public List<McpServer> save(String userId, String serverId) {
         throw new AssertionError("MCP kit must not be modified");
       }
-    }, mcpkitModel, session, Runnable::run);
+    }, new csc207.mcp.interface_adapter.notice.NoticeViewModel(Runnable::run), mcpkitModel, session,
+        Runnable::run);
     return new HomePageBinder(view, model, controller, onRequestFailure, searchModel,
         SearchMarketFactory.create(searchModel, Runnable::run), mcpkitModel, add.controller(),
         add.onRequestFailure(), session, showLogin, showSignup, executor);

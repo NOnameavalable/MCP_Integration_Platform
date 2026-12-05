@@ -212,6 +212,7 @@ class HttpDaoIntegrationTest {
 
         int[] successes = {0};
         int[] failures = {0};
+        csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitFailure[] lastFailure = {null};
         AddToMcpkitOutputBoundary presenter = new AddToMcpkitOutputBoundary() {
             @Override
             public void prepareSuccessView(AddToMcpkitOutputData data) {
@@ -222,8 +223,10 @@ class HttpDaoIntegrationTest {
             }
 
             @Override
-            public void prepareFailView(String message) {
+            public void prepareFailView(
+                    csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitFailure failure) {
                 failures[0]++;
+                lastFailure[0] = failure;
             }
         };
         AddToMcpkitInteractor interactor = new AddToMcpkitInteractor(dao, presenter);
@@ -231,6 +234,8 @@ class HttpDaoIntegrationTest {
         interactor.excute(new AddToMcpkitInputData("u1", "m2"));
         assertTrue(successes[0] == 1 && failures[0] == 1,
                 "Interactor adds through HTTP and rejects duplicates");
+        assertEquals(csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitFailure.ALREADY_IN_KIT,
+                lastFailure[0], "A duplicate over HTTP is reported as already in the kit");
         expectMcpkitFailure(() -> dao.save("u1", "missing"), "HTTP save rejects an unknown MCP");
         expectMcpkitFailure(() -> dao.save("missing", "m1"), "HTTP save rejects an unknown user");
         List<String> idsInKit =

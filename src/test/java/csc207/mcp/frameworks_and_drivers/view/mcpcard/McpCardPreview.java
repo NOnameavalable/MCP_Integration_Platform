@@ -140,7 +140,8 @@ public final class McpCardPreview {
             var loadWired = LoadMcpsFactory.create(catalogDao, marketViewModel, Runnable::run);
             var listWired = ListMcpkitFactory.create(listDao, mcpkitViewModel, Runnable::run);
             var addWired = AddToMcpkitFactory.create(
-                    addDao, mcpkitViewModel, session, Runnable::run);
+                    addDao, new csc207.mcp.interface_adapter.notice.NoticeViewModel(), mcpkitViewModel,
+                    session, Runnable::run);
             var removeWired = RemoveFromMcpkitFactory.create(
                     removeDao, mcpkitViewModel, Runnable::run);
             SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
