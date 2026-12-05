@@ -1,15 +1,17 @@
 package csc207.mcp.use_case.add_to_mcpkit;
 
-/** Identifies the saved MCP kit association. */
-public final class AddToMcpkitOutputData {
-    private final String userId;
-    private final String serverId;
+import csc207.mcp.use_case.mcp_data.McpData;
+import java.util.List;
 
-    public AddToMcpkitOutputData(String userId, String serverId) {
-        this.userId = userId;
-        this.serverId = serverId;
+/** Result of a successful addition: the user's MCP kit as it is after the save. */
+public final class AddToMcpkitOutputData {
+    private final List<McpData> mcpkitList;
+
+    public AddToMcpkitOutputData(List<McpData> mcpkitList) {
+        this.mcpkitList = mcpkitList == null ? List.of() : List.copyOf(mcpkitList);
     }
 
-    public String getUserId() { return userId; }
-    public String getServerId() { return serverId; }
+    public List<McpData> getMcpkitList() {
+        return mcpkitList;
+    }
 }

@@ -2,6 +2,7 @@ package csc207.mcp.frameworks_and_drivers.data_access_object;
 
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import csc207.mcp.entity.User;
 import csc207.mcp.frameworks_and_drivers.gateway.McpGatewayServer;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInputData;
@@ -134,18 +135,6 @@ public final class HttpDaoIntegrationTest {
             }
 
             HttpMcpkitDataAccessObject mcpkitDao = new HttpMcpkitDataAccessObject(client);
-            check(mcpkitDao.userExists("u1"), "Existing user returns true");
-            check(!mcpkitDao.userExists("no-such-user"), "Non-existing user returns false");
-
-            McpServer mcp = mcpkitDao.getMcpById("m1");
-            check(mcp != null
-                    && "weather".equals(mcp.getMcpName())
-                    && "https://weather.example.com/mcp".equals(mcp.getUrl())
-                    && mcp.getTools().size() == 1
-                                        && new JSONObject(mcp.getTools().get(0).getInputSchema()).similar(new JSONObject(forecastSchema)),
-                    "getMcpById deserializes server, url, and tool inputSchema");
-            check(mcpkitDao.getMcpById("missing-mcp") == null, "Missing MCP returns null");
-
             HttpLoadMcpsDataAccessObject loadMcpsDao = new HttpLoadMcpsDataAccessObject(client);
             var catalog = loadMcpsDao.loadAllMcps();
             check(catalog.size() == 1
@@ -156,10 +145,25 @@ public final class HttpDaoIntegrationTest {
                     "loadAllMcps deserializes url and tool inputSchema");
 
             List<McpServer> kit = mcpkitDao.getMcpkitByUserId("u1");
-            check(kit.size() == 1 && "m1".equals(kit.get(0).getMcpId()), "getMcpkitByUserId returns user's kit");
+            check(kit.size() == 1
+                    && "m1".equals(kit.get(0).getMcpId())
+                    && "weather".equals(kit.get(0).getMcpName())
+                    && "https://weather.example.com/mcp".equals(kit.get(0).getUrl())
+                    && kit.get(0).getTools().size() == 1
+                    && new JSONObject(kit.get(0).getTools().get(0).getInputSchema())
+                            .similar(new JSONObject(forecastSchema)),
+                    "getMcpkitByUserId deserializes server, url, and tool inputSchema");
 
-            mcpkitDao.removeFromUserMcpkit("u1", "m1");
-            check(mcpkitDao.getMcpkitByUserId("u1").isEmpty(), "removeFromUserMcpkit removes entry");
+            JSONObject removeIds = new JSONObject().put("userId", "u1").put("mcpId", "m1");
+            RemoveResult removed = mcpkitDao.removeFromUserMcpkit("u1", "m1");
+            check(removed.removed() && removed.mcpkit().isEmpty(),
+                    "removeFromUserMcpkit reports the delete and returns the list after it");
+            RemoveResult missed = mcpkitDao.removeFromUserMcpkit("u1", "m1");
+            check(!missed.removed() && missed.mcpkit().isEmpty(),
+                    "Removing a server that is not in the MCP kit reports removed=false");
+            JSONObject rawRemove = client.post("/db/mcpkit/remove", removeIds);
+            check(rawRemove.keySet().equals(Set.of("removed", "servers")),
+                    "/db/mcpkit/remove returns only removed and servers");
 
             addToMcpkitOverHttp(db, client);
             server.stop();
@@ -200,17 +204,19 @@ public final class HttpDaoIntegrationTest {
         check(existence.keySet().equals(Set.of("exists")) && existence.getBoolean("exists"),
                 "Existence response contains only a boolean");
         JSONObject saved = client.post("/db/mcpkit/save", ids);
-        check(saved.keySet().equals(Set.of("ok")) && saved.getBoolean("ok"),
-                "Save response contains only an acknowledgement");
+        check(saved.keySet().equals(Set.of("servers"))
+                && saved.getJSONArray("servers").length() == 1
+                && "m1".equals(saved.getJSONArray("servers").getJSONObject(0).getString("mcpId")),
+                "Save response contains only the MCP kit after the save");
 
         int[] successes = {0};
         int[] failures = {0};
         AddToMcpkitOutputBoundary presenter = new AddToMcpkitOutputBoundary() {
             public void prepareSuccessView(AddToMcpkitOutputData data) {
                 successes[0]++;
-                check(dao.getMcpkitByUserId(data.getUserId()).stream()
-                        .anyMatch(mcp -> mcp.getMcpId().equals(data.getServerId())),
-                        "Interactor presents success after HTTP save commits");
+                check(data.getMcpkitList().stream().map(mcp -> mcp.mcpId()).sorted().toList()
+                        .equals(List.of("m1", "m2")),
+                        "Interactor presents the MCP kit returned by the HTTP save");
             }
 
             public void prepareFailView(String message) {

@@ -63,10 +63,10 @@ public final class InvokeToolListSchemaTest {
         // 1. Direct Interactor check (protocol-free ToolData DTOs)
         AtomicReference<List<McpData.ToolData>> capturedTools = new AtomicReference<>();
         interactor.listTools(
-                rawKey,
+                new AuthenticatedCaller("u1", "mcp_test"),
                 new InvokeOutputBoundary() {
                     @Override
-                    public void prepareAuthorized() {
+                    public void prepareAuthorized(AuthenticatedCaller caller) {
                         throw new AssertionError("Unexpected prepareAuthorized");
                     }
 

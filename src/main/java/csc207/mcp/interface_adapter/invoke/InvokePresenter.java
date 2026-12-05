@@ -1,5 +1,6 @@
 package csc207.mcp.interface_adapter.invoke;
 
+import csc207.mcp.use_case.invoke.AuthenticatedCaller;
 import csc207.mcp.use_case.invoke.InvokeOutputBoundary;
 import csc207.mcp.use_case.invoke.ToolCallResult;
 import csc207.mcp.use_case.mcp_data.McpData;
@@ -21,7 +22,7 @@ public class InvokePresenter implements InvokeOutputBoundary {
     static final String DOWNSTREAM_UNAVAILABLE_MESSAGE = "Downstream MCP server unavailable";
     static final String DOWNSTREAM_TIMEOUT_MESSAGE = "Downstream MCP server timed out";
 
-    private boolean authorized;
+    private AuthenticatedCaller caller;
     private Object requestId;
     private InvokeResponse response;
 
@@ -29,18 +30,19 @@ public class InvokePresenter implements InvokeOutputBoundary {
         this.requestId = requestId;
     }
 
-    boolean isAuthorized() {
-        return authorized;
+    /** Returns the caller resolved by authentication, or {@code null} if it did not succeed. */
+    AuthenticatedCaller getCaller() {
+        return caller;
     }
 
     @Override
-    public void prepareAuthorized() {
-        this.authorized = true;
+    public void prepareAuthorized(AuthenticatedCaller caller) {
+        this.caller = caller;
     }
 
     @Override
     public void prepareUnauthorized(String message) {
-        this.authorized = false;
+        this.caller = null;
         this.response = new InvokeResponse("401", message);
     }
 

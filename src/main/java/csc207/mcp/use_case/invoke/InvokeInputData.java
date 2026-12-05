@@ -3,16 +3,17 @@ package csc207.mcp.use_case.invoke;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
-/** Domain input for invoking a tool in the caller's mcpkit. */
+/** Domain input for invoking a tool in the authenticated caller's mcpkit. */
 public class InvokeInputData {
-    private final String key;
+    private final AuthenticatedCaller caller;
     private final String toolName;
     private final Map<String, Object> arguments;
 
-    /** Creates tool invocation input with an API key, target tool name, and arguments map. */
-    public InvokeInputData(String key, String toolName, Map<String, Object> arguments) {
-        this.key = key;
+    /** Creates tool invocation input for an authenticated caller, target tool name, and arguments. */
+    public InvokeInputData(AuthenticatedCaller caller, String toolName, Map<String, Object> arguments) {
+        this.caller = Objects.requireNonNull(caller, "caller must not be null");
         this.toolName = toolName;
         this.arguments =
                 arguments == null
@@ -20,8 +21,8 @@ public class InvokeInputData {
                         : Collections.unmodifiableMap(new HashMap<>(arguments));
     }
 
-    public String getKey() {
-        return key;
+    public AuthenticatedCaller getCaller() {
+        return caller;
     }
 
     public String getToolName() {

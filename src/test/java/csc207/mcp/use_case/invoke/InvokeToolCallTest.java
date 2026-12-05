@@ -13,6 +13,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -95,6 +96,7 @@ public final class InvokeToolCallTest {
                 };
 
         testDirectInteractorDomainCallbacks(rawKey, fakeDao, githubServer);
+        testEachRequestLooksUpApiKeyOnce(rawKey, fakeDao);
         testInvalidAndRevokedApiKeysReturn401(revokedRawKey, fakeDao);
         testParseErrorReturnsMinus32700WithNullId(rawKey, fakeDao);
         testJsonRpcVersionAndInvalidRequestReturnMinus32600(rawKey, fakeDao);
@@ -126,6 +128,8 @@ public final class InvokeToolCallTest {
         RecordingBoundary authOk = new RecordingBoundary();
         interactor.authenticate(rawKey, authOk);
         check("authorized".equals(authOk.outcome), "interactor authenticates active key");
+        check(authOk.caller.equals(new AuthenticatedCaller("u1", "mcp_invo")),
+                "authentication hands back the key owner and display prefix");
 
         RecordingBoundary authFail = new RecordingBoundary();
         interactor.authenticate("bad-key", authFail);
@@ -133,13 +137,46 @@ public final class InvokeToolCallTest {
 
         RecordingBoundary callOk = new RecordingBoundary();
         interactor.callTool(
-                new InvokeInputData(rawKey, "search_issues", Map.of("q", "ca")), callOk);
+                new InvokeInputData(authOk.caller, "search_issues", Map.of("q", "ca")), callOk);
         check("toolCallResult".equals(callOk.outcome), "interactor publishes toolCallResult");
         check(capturedServer.get() == expectedServer, "interactor routes to owning server");
 
         RecordingBoundary notFound = new RecordingBoundary();
-        interactor.callTool(new InvokeInputData(rawKey, "missing_tool", Map.of()), notFound);
+        interactor.callTool(new InvokeInputData(authOk.caller, "missing_tool", Map.of()), notFound);
         check("toolNotFound:missing_tool".equals(notFound.outcome), "interactor signals missing tool");
+    }
+
+    private static void testEachRequestLooksUpApiKeyOnce(
+            String rawKey, InvokeDataAccessInterface fakeDao) {
+        AtomicInteger keyLookups = new AtomicInteger();
+        InvokeDataAccessInterface countingDao =
+                new InvokeDataAccessInterface() {
+                    @Override
+                    public ApiKey findApiKeyByHash(String hash) {
+                        keyLookups.incrementAndGet();
+                        return fakeDao.findApiKeyByHash(hash);
+                    }
+
+                    @Override
+                    public List<McpServer> getMcpkitByUserId(String userId) {
+                        return fakeDao.getMcpkitByUserId(userId);
+                    }
+                };
+        GatewayHandler handler =
+                new GatewayHandler(
+                        new InvokeInteractor(
+                                countingDao, (server, toolName, args) ->
+                                        new ToolCallResult("{\"content\":[]}")));
+
+        handler.handleRequest(rawKey, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        check(keyLookups.get() == 1, "tools/list looks up the API key once");
+
+        keyLookups.set(0);
+        handler.handleRequest(
+                rawKey,
+                "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\","
+                        + "\"params\":{\"name\":\"search_issues\"}}");
+        check(keyLookups.get() == 1, "tools/call looks up the API key once");
     }
 
     private static void testInvalidAndRevokedApiKeysReturn401(
@@ -608,10 +645,12 @@ public final class InvokeToolCallTest {
 
     private static final class RecordingBoundary implements InvokeOutputBoundary {
         private String outcome;
+        private AuthenticatedCaller caller;
 
         @Override
-        public void prepareAuthorized() {
+        public void prepareAuthorized(AuthenticatedCaller caller) {
             this.outcome = "authorized";
+            this.caller = caller;
         }
 
         @Override

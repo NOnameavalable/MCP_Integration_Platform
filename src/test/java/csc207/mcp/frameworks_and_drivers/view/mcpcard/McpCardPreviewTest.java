@@ -31,6 +31,7 @@ import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.load_mcps.LoadMcpsDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -114,36 +115,19 @@ public final class McpCardPreviewTest {
                 }
 
                 @Override
-                public void save(String userId, String serverId) {
+                public List<McpServer> save(String userId, String serverId) {
                     McpServer server = catalogById.get(serverId);
                     if (server != null && savedMcpkit.stream()
                             .noneMatch(existing -> existing.getMcpId().equals(serverId))) {
                         savedMcpkit.add(server);
                     }
+                    return List.copyOf(savedMcpkit);
                 }
             };
-            RemoveFromMcpkitDataAccessInterface removeDao =
-                    new RemoveFromMcpkitDataAccessInterface() {
-                        @Override
-                        public boolean userExists(String userId) {
-                            return true;
-                        }
-
-                        @Override
-                        public McpServer getMcpById(String mcpId) {
-                            return catalogById.get(mcpId);
-                        }
-
-                        @Override
-                        public List<McpServer> getMcpkitByUserId(String userId) {
-                            return List.copyOf(savedMcpkit);
-                        }
-
-                        @Override
-                        public void removeFromUserMcpkit(String userId, String mcpId) {
-                            savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
-                        }
-                    };
+            RemoveFromMcpkitDataAccessInterface removeDao = (userId, mcpId) -> {
+                boolean removed = savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
+                return new RemoveResult(removed, savedMcpkit);
+            };
 
             ContentView login = new LoginContent();
             ContentView account = new AccountContent();
@@ -162,7 +146,7 @@ public final class McpCardPreviewTest {
             PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
                     loadWired.controller(), loadWired.onRequestFailure(), searchMarketModel,
                     searchController, mcpkitViewModel, addWired.controller(),
-                    addWired.onRequestFailure(), listWired.controller(), session,
+                    addWired.onRequestFailure(), session,
                     () -> root.setCenter(login), () -> root.setCenter(login), Runnable::run);
             homeBinder.bind();
             PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,

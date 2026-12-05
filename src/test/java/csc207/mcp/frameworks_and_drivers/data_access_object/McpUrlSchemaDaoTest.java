@@ -51,19 +51,13 @@ public final class McpUrlSchemaDaoTest {
                     "loadAllMcps preserves full inputSchema");
 
             SqliteMcpkitDataAccessObject mcpkitDao = new SqliteMcpkitDataAccessObject(db);
-            McpServer byId = mcpkitDao.getMcpById("m1");
-            check(byId != null && "https://search.example.com/mcp".equals(byId.getUrl())
-                    && new JSONObject(byId.getTools().get(0).getInputSchema())
-                            .similar(new JSONObject(schemaJson)),
-                    "getMcpById preserves url and inputSchema");
-
             List<McpServer> kit = mcpkitDao.getMcpkitByUserId("u1");
             check(kit.size() == 1 && "https://search.example.com/mcp".equals(kit.get(0).getUrl())
                     && new JSONObject(kit.get(0).getTools().get(0).getInputSchema())
                             .similar(new JSONObject(schemaJson)),
                     "getMcpkitByUserId preserves url and inputSchema");
 
-            McpData dto = McpDataMapper.from(byId);
+            McpData dto = McpDataMapper.from(kit.get(0));
             check("https://search.example.com/mcp".equals(dto.url())
                     && dto.tools().size() == 1
                     && new JSONObject(dto.tools().get(0).inputSchema()).similar(new JSONObject(schemaJson))
