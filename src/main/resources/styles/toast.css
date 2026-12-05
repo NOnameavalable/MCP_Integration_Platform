@@ -1,0 +1,73 @@
+/* ====== Toast card ====== */
+.toast {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8;
+    -fx-border-color: #D0D5DD;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-padding: 10 8 10 14;
+    -fx-spacing: 10;
+    -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.10), 16, 0, 0, 4);
+}
+
+/* ====== Round type icon ====== */
+.toast-icon {
+    -fx-min-width: 22;
+    -fx-pref-width: 22;
+    -fx-max-width: 22;
+    -fx-min-height: 22;
+    -fx-pref-height: 22;
+    -fx-max-height: 22;
+    -fx-alignment: center;
+    -fx-background-radius: 11;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.toast-title {
+    -fx-text-fill: #18181B;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.toast-message {
+    -fx-text-fill: #3F3F46;
+    -fx-font-size: 12px;
+}
+
+/* ====== Close button ====== */
+.toast-close {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-text-fill: #98A2B3;
+    -fx-font-size: 14px;
+    -fx-padding: 0 6 1 6;
+    -fx-cursor: hand;
+}
+
+.toast-close:hover {
+    -fx-background-color: #F3F5F8;
+    -fx-text-fill: #18181B;
+}
+
+/* ====== Type colours: icon fill and a matching light border ====== */
+.toast-success {
+    -fx-border-color: #A6E9C5;
+}
+
+.toast-success .toast-icon {
+    -fx-background-color: #17B26A;
+}
+
+.toast-error {
+    -fx-border-color: #FDA29B;
+}
+
+.toast-error .toast-icon {
+    -fx-background-color: #D92D20;
+}
+
+.toast-info .toast-icon {
+    -fx-background-color: #475467;
+}

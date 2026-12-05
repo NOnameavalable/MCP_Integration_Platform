@@ -19,6 +19,7 @@ import csc207.mcp.app.binding.UsagePageBinder;
 import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.app.binding.McpkitPageBinder;
+import csc207.mcp.app.binding.NoticeBinder;
 import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
@@ -34,12 +35,14 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
 import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
+import csc207.mcp.frameworks_and_drivers.view.toast.ToastStack;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
 import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
@@ -77,6 +80,8 @@ public class Main extends Application {
     });
     private final MarketViewModel marketViewModel = new MarketViewModel();
     private final McpkitViewModel mcpkitViewModel = new McpkitViewModel();
+    /** Shared by every presenter; not yet passed to any (see error-handling redesign). */
+    private final NoticeViewModel notices = new NoticeViewModel();
 
     /**
      * Initializes bundled fonts, wires all content pages and use-case factories, configures the
@@ -192,7 +197,11 @@ public class Main extends Application {
         });
 
         // -- Scene & Stage --
-        StackPane sceneRoot = new StackPane(root, expandedCardOverlay);
+        // -- Toasts --
+        ToastStack toasts = new ToastStack();
+        new NoticeBinder(notices, toasts).bind();
+
+        StackPane sceneRoot = new StackPane(root, expandedCardOverlay, toasts);
         Scene scene = new Scene(sceneRoot, 1000, 700);
         scene.getStylesheets().add(stylesheet("background.css"));
         expandedCardOverlay.attach(scene, stage);
