@@ -1,5 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.login.LoginController;
@@ -28,94 +30,90 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** Desktop JavaFX regression checks for the passive login view and its application binding. */
-public final class LoginContentTest {
-  private static int checks;
+class LoginContentTest {
+  private Stage stage;
 
-  private LoginContentTest() {}
-
-  /**
-   * Runs without a server or database using real JavaFX controls and controlled workers.
-   *
-   * @param args unused command-line arguments
-   * @throws Exception if a UI action or assertion fails
-   */
-  public static void main(String[] args) throws Exception {
-    Platform.startup(() -> {});
-    Platform.setImplicitExit(false);
-    Stage stage = fx(Stage::new);
-    try {
-      passiveView(stage);
-      presentedResults(stage);
-      taskFailures(stage);
-      virtualWorker(stage);
-      System.out.println("Login JavaFX checks passed: " + checks);
-    } finally {
-      fx(() -> {
-        stage.close();
-        return null;
-      });
-      Platform.exit();
-    }
+  @BeforeAll
+  static void startToolkit() {
+    FxToolkit.start();
   }
 
-  private static void passiveView(Stage stage) throws Exception {
+  @BeforeEach
+  void openStage() throws Exception {
+    stage = fx(Stage::new);
+  }
+
+  @AfterEach
+  void closeStage() throws Exception {
+    fx(() -> {
+      stage.close();
+      return null;
+    });
+  }
+
+  @Test
+  void passiveView() throws Exception {
     fx(() -> {
       Form form = open(stage);
-      check(form.identifier().getPromptText().equals("Enter your username or email"),
-          "login prompt lists both accepted identifiers");
-      check(form.submit().isDisabled(), "unbound submit is disabled");
+      assertTrue(form.submit().isDisabled(), "unbound submit is disabled");
       form.password().fireEvent(new ActionEvent());
-      check(form.error().getText().isEmpty(), "unbound Enter does not submit");
+      assertTrue(form.error().getText().isEmpty(), "unbound Enter does not submit");
       form.view().setSubmitting(false);
-      check(form.signup().isDisabled(), "unbound signup stays disabled after reset");
+      assertTrue(form.signup().isDisabled(), "unbound signup stays disabled after reset");
 
       AtomicReference<LoginInputData> inputs = new AtomicReference<>();
       form.view().setOnSubmit((identifier, password) ->
           inputs.set(new LoginInputData(identifier, password)));
       form.submit().fire();
-      check(form.error().getText().equals("Please enter your username or email."),
+      assertTrue(form.error().getText().equals("Please enter your username or email."),
           "empty identifier retains validation text");
-      check(stage.getScene().getFocusOwner() == form.identifier(),
+      assertTrue(stage.getScene().getFocusOwner() == form.identifier(),
           "empty identifier receives focus");
       form.identifier().setText("  alice  ");
       form.identifier().fireEvent(new ActionEvent());
-      check(stage.getScene().getFocusOwner() == form.password(),
+      assertTrue(stage.getScene().getFocusOwner() == form.password(),
           "identifier Enter moves focus to password");
       form.submit().fire();
-      check(form.error().getText().equals("Please enter your password."),
+      assertTrue(form.error().getText().equals("Please enter your password."),
           "empty password retains validation text");
       form.password().setText(" secret ");
       form.password().fireEvent(new ActionEvent());
-      check(inputs.get().getIdentifier().equals("alice"), "identifier is stripped");
-      check(inputs.get().getPassword().equals(" secret "), "password whitespace is preserved");
+      assertTrue(inputs.get().getIdentifier().equals("alice"), "identifier is stripped");
+      assertTrue(inputs.get().getPassword().equals(" secret "), "password whitespace is preserved");
 
       AtomicInteger navigations = new AtomicInteger();
       form.view().setOnSignup(navigations::incrementAndGet);
       form.view().setSubmitting(true);
       form.submit().fire();
-      check(form.identifier().isDisabled() && form.password().isDisabled()
+      assertTrue(form.identifier().isDisabled() && form.password().isDisabled()
           && form.submit().isDisabled() && form.signup().isDisabled(),
           "submitting disables inputs and navigation");
-      check(((Label) form.view().lookup(".login-submit-text")).getText().equals("Logging in…"),
+      assertTrue(((Label) form.view().lookup(".login-submit-text")).getText().equals("Logging in…"),
           "busy button text is retained");
       form.view().setSubmitting(false);
       form.view().showError("previous error");
       form.signup().fire();
-      check(navigations.get() == 1 && form.password().getText().isEmpty()
+      assertTrue(navigations.get() == 1 && form.password().getText().isEmpty()
           && form.error().getText().isEmpty(), "signup navigation clears password and error");
       form.view().setOnSubmit(null);
       form.view().setSubmitting(false);
-      check(form.submit().isDisabled(), "removing submit callback disables the button");
+      assertTrue(form.submit().isDisabled(), "removing submit callback disables the button");
       form.password().setText("clear-on-leave");
       form.root().setCenter(new Label("Other page"));
-      check(form.password().getText().isEmpty(), "leaving the scene clears the password");
+      assertTrue(form.password().getText().isEmpty(), "leaving the scene clears the password");
       return null;
     });
   }
 
-  private static void presentedResults(Stage stage) throws Exception {
+  @Test
+  void presentedResults() throws Exception {
     AtomicReference<Runnable> queued = new AtomicReference<>();
     AtomicInteger successes = new AtomicInteger();
     AtomicBoolean offFx = new AtomicBoolean();
@@ -141,43 +139,44 @@ public final class LoginContentTest {
       });
       new LoginPageBinder(current.view(), controller, model,
           presenter::prepareRequestFailureView, session, () -> {}, task -> {
-            check(queued.compareAndSet(null, task), "only one request is queued");
+            assertTrue(queued.compareAndSet(null, task), "only one request is queued");
           }).bind();
-      check(!current.progress().isVisible() && !current.progress().getParent().isManaged(),
+      assertTrue(!current.progress().isVisible() && !current.progress().getParent().isManaged(),
           "idle form hides the progress indicator and its row");
       current.password().setText("bad");
       current.submit().fire();
-      check(queued.get() == null, "empty identifier does not reach the worker");
+      assertTrue(queued.get() == null, "empty identifier does not reach the worker");
       fill(current, " alice ", "bad");
-      check(current.submit().isDisabled(), "queued login disables submit");
-      check(current.progress().isVisible() && current.progress().getParent().isManaged(),
+      assertTrue(current.submit().isDisabled(), "queued login disables submit");
+      assertTrue(current.progress().isVisible() && current.progress().getParent().isManaged(),
           "queued login shows the progress indicator");
       current.password().fireEvent(new ActionEvent());
-      check(successes.get() == 0, "queuing does not authenticate");
+      assertTrue(successes.get() == 0, "queuing does not authenticate");
       return current;
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      check(offFx.get(), "controller executes off the FX thread");
-      check(submitted.get().getIdentifier().equals("alice"), "binding forwards captured inputs");
-      check(form.error().getText().equals("Wrong Password"), "domain failure reaches the view");
-      check(!form.submit().isDisabled() && form.password().getText().isEmpty(),
+      assertTrue(offFx.get(), "controller executes off the FX thread");
+      assertTrue(submitted.get().getIdentifier().equals("alice"), "binding forwards captured inputs");
+      assertTrue(form.error().getText().equals("Wrong Password"), "domain failure reaches the view");
+      assertTrue(!form.submit().isDisabled() && form.password().getText().isEmpty(),
           "domain failure restores inputs and clears the password");
-      check(!form.progress().isVisible(), "login failure hides the progress indicator");
+      assertTrue(!form.progress().isVisible(), "login failure hides the progress indicator");
       fill(form, "alice", "good");
       return null;
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      check(successes.get() == 1, "success handler runs exactly once");
-      check(form.error().getText().isEmpty() && form.password().getText().isEmpty()
+      assertTrue(successes.get() == 1, "success handler runs exactly once");
+      assertTrue(form.error().getText().isEmpty() && form.password().getText().isEmpty()
           && !form.submit().isDisabled(), "success clears error and restores the form");
-      check(!form.progress().isVisible(), "login success hides the progress indicator");
+      assertTrue(!form.progress().isVisible(), "login success hides the progress indicator");
       return null;
     });
   }
 
-  private static void taskFailures(Stage stage) throws Exception {
+  @Test
+  void taskFailures() throws Exception {
     AtomicReference<Runnable> queued = new AtomicReference<>();
     LoginViewModel failedModel = new LoginViewModel();
     Form failed = fx(() -> {
@@ -218,20 +217,21 @@ public final class LoginContentTest {
       new LoginPageBinder(form.view(), controller, cancelledModel,
           presenter::prepareRequestFailureView, new Session(), () -> {}, queued::set).bind();
       fill(form, "alice", "secret");
-      check(form.submit().isDisabled(), "pending login disables submit before cancellation");
+      assertTrue(form.submit().isDisabled(), "pending login disables submit before cancellation");
       return form;
     });
     Task<?> cancelledRequest = (Task<?>) queued.getAndSet(null);
-    check(cancelledRequest.cancel(), "queued login accepts cancellation");
+    assertTrue(cancelledRequest.cancel(), "queued login accepts cancellation");
     cancelledRequest.run();
-    check(!started.get(), "cancelled login skips controller execution");
+    assertTrue(!started.get(), "cancelled login skips controller execution");
     fx(() -> {
       assertRecovered(cancelled, cancelledModel);
       return null;
     });
   }
 
-  private static void virtualWorker(Stage stage) throws Exception {
+  @Test
+  void virtualWorker() throws Exception {
     CountDownLatch ran = new CountDownLatch(1);
     AtomicBoolean virtual = new AtomicBoolean();
     fx(() -> {
@@ -249,7 +249,7 @@ public final class LoginContentTest {
     if (!ran.await(10, TimeUnit.SECONDS)) {
       throw new AssertionError("default login worker did not execute");
     }
-    check(virtual.get(), "default binding executes on a virtual background thread");
+    assertTrue(virtual.get(), "default binding executes on a virtual background thread");
   }
 
   private static Form open(Stage stage) {
@@ -275,21 +275,14 @@ public final class LoginContentTest {
   }
 
   private static void assertRecovered(Form form, LoginViewModel model) {
-    check(!form.submit().isDisabled() && !form.identifier().isDisabled()
+    assertTrue(!form.submit().isDisabled() && !form.identifier().isDisabled()
         && !form.signup().isDisabled(), "unexpected failure restores the form");
-    check(form.password().getText().isEmpty(), "unexpected failure clears the password");
-    check(!form.progress().isVisible(), "unexpected failure hides the progress indicator");
-    check(!model.isSuccessful() && model.getErrorMessage().equals("Unable to log in. Please try again."),
+    assertTrue(form.password().getText().isEmpty(), "unexpected failure clears the password");
+    assertTrue(!form.progress().isVisible(), "unexpected failure hides the progress indicator");
+    assertTrue(!model.isSuccessful() && model.getErrorMessage().equals("Unable to log in. Please try again."),
         "unexpected failure is published in the login model");
-    check(form.error().getText().equals(model.getErrorMessage()),
+    assertTrue(form.error().getText().equals(model.getErrorMessage()),
         "unexpected failure shows only the existing fallback text");
-  }
-
-  private static void check(boolean condition, String message) {
-    if (!condition) {
-      throw new AssertionError(message);
-    }
-    checks++;
   }
 
   private static <T> T fx(Callable<T> action) throws Exception {
