@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteMcpkitDataAccessObject;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
@@ -24,43 +25,37 @@ public final class McpkitDbHttpHandler implements HttpHandler {
     public void handle(HttpExchange exchange) throws IOException {
         DbHttpSupport.dispatch(exchange, internalSecret, (path, req) -> {
             switch (path) {
-                case "/db/mcpkit/user-exists" -> {
-                    boolean exists = mcpkitDao.userExists(req.getString("userId"));
-                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("exists", exists));
-                }
-                case "/db/mcpkit/get-mcp-by-id" -> {
-                    McpServer server = mcpkitDao.getMcpById(req.getString("mcpId"));
-                    JSONObject res = new JSONObject();
-                    if (server == null) {
-                        res.put("mcpServer", JSONObject.NULL);
-                    } else {
-                        res.put("mcpServer", toJson(server));
-                    }
-                    DbHttpSupport.sendJson(exchange, 200, res);
-                }
                 case "/db/mcpkit/exists" -> {
                     boolean exists = mcpkitDao.exists(req.getString("userId"), req.getString("serverId"));
                     DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("exists", exists));
                 }
                 case "/db/mcpkit/save" -> {
-                    mcpkitDao.save(req.getString("userId"), req.getString("serverId"));
-                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("ok", true));
+                    List<McpServer> servers =
+                            mcpkitDao.save(req.getString("userId"), req.getString("serverId"));
+                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("servers", toJson(servers)));
                 }
                 case "/db/mcpkit/get-by-user-id" -> {
                     List<McpServer> servers = mcpkitDao.getMcpkitByUserId(req.getString("userId"));
-                    JSONArray array = new JSONArray();
-                    for (McpServer server : servers) {
-                        array.put(toJson(server));
-                    }
-                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("servers", array));
+                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("servers", toJson(servers)));
                 }
                 case "/db/mcpkit/remove" -> {
-                    mcpkitDao.removeFromUserMcpkit(req.getString("userId"), req.getString("mcpId"));
-                    DbHttpSupport.sendJson(exchange, 200, new JSONObject().put("ok", true));
+                    RemoveResult result = mcpkitDao.removeFromUserMcpkit(
+                            req.getString("userId"), req.getString("mcpId"));
+                    DbHttpSupport.sendJson(exchange, 200, new JSONObject()
+                            .put("removed", result.removed())
+                            .put("servers", toJson(result.mcpkit())));
                 }
                 default -> DbHttpSupport.sendError(exchange, 404, "Unknown endpoint: " + path);
             }
         });
+    }
+
+    private static JSONArray toJson(List<McpServer> servers) {
+        JSONArray array = new JSONArray();
+        for (McpServer server : servers) {
+            array.put(toJson(server));
+        }
+        return array;
     }
 
     private static JSONObject toJson(McpServer server) {

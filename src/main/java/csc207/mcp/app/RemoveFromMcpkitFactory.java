@@ -1,13 +1,11 @@
 package csc207.mcp.app;
 
-import csc207.mcp.entity.McpServer;
 import csc207.mcp.frameworks_and_drivers.data_access_object.HttpMcpkitDataAccessObject;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitController;
 import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitPresenter;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitInteractor;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -51,27 +49,7 @@ public final class RemoveFromMcpkitFactory {
     private static RemoveFromMcpkitDataAccessInterface remoteDataAccess() {
         Supplier<HttpMcpkitDataAccessObject> delegate =
                 RemoteDbClientSupplier.lazyDao("mcpkit", HttpMcpkitDataAccessObject::new);
-        return new RemoveFromMcpkitDataAccessInterface() {
-            @Override
-            public boolean userExists(String userId) {
-                return delegate.get().userExists(userId);
-            }
-
-            @Override
-            public McpServer getMcpById(String mcpId) {
-                return delegate.get().getMcpById(mcpId);
-            }
-
-            @Override
-            public List<McpServer> getMcpkitByUserId(String userId) {
-                return delegate.get().getMcpkitByUserId(userId);
-            }
-
-            @Override
-            public void removeFromUserMcpkit(String userId, String mcpId) {
-                delegate.get().removeFromUserMcpkit(userId, mcpId);
-            }
-        };
+        return (userId, mcpId) -> delegate.get().removeFromUserMcpkit(userId, mcpId);
     }
 
     private static WiredController<RemoveFromMcpkitController> assemble(

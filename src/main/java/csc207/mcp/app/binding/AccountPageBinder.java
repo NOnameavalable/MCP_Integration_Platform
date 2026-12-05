@@ -47,7 +47,7 @@ public final class AccountPageBinder extends PageBinder {
 
   @Override
   public void bind() {
-    creation.setOnKeyCreated(result -> view.showCreatedKey(result.getKeyId(), result.getRawKey()));
+    creation.setOnKeyCreated(view::showCreatedKey);
     renderProfile();
     session.addAuthStateListener(loggedIn -> renderProfile());
     view.setOnLogin(showLogin);

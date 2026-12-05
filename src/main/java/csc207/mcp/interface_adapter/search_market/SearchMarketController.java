@@ -1,5 +1,6 @@
 package csc207.mcp.interface_adapter.search_market;
 
+import csc207.mcp.use_case.mcp_data.McpData;
 import csc207.mcp.use_case.search_market.SearchMarketInputBoundary;
 import csc207.mcp.use_case.search_market.SearchMarketInputData;
 import java.util.List;
@@ -13,7 +14,7 @@ public final class SearchMarketController {
         this.searchMarketInteractor = Objects.requireNonNull(searchMarketInteractor);
     }
 
-    public void execute(String keyword, List<String> serverNames) {
-        searchMarketInteractor.excute(new SearchMarketInputData(keyword, serverNames));
+    public void execute(String keyword, List<McpData> catalog) {
+        searchMarketInteractor.excute(new SearchMarketInputData(keyword, catalog));
     }
 }

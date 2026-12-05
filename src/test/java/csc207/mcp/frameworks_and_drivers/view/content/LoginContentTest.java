@@ -63,6 +63,8 @@ public final class LoginContentTest {
   private static void passiveView(Stage stage) throws Exception {
     fx(() -> {
       Form form = open(stage);
+      check(form.identifier().getPromptText().equals("Enter your username or email"),
+          "login prompt lists both accepted identifiers");
       check(form.submit().isDisabled(), "unbound submit is disabled");
       form.password().fireEvent(new ActionEvent());
       check(form.error().getText().isEmpty(), "unbound Enter does not submit");

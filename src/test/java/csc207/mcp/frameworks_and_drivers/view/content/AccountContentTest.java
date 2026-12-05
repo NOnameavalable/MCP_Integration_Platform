@@ -144,6 +144,9 @@ public final class AccountContentTest {
           }
         }
         screenshot();
+      });
+      // Let the one-time key dialog's showAndWait() return before opening the revoke confirmation.
+      fx(() -> {
         confirmRevoke(saved.get().getKeyId(), false);
         check(queued.get() == null, "cancel does not invoke use case");
         confirmRevoke(saved.get().getKeyId(), true);

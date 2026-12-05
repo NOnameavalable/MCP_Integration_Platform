@@ -1,5 +1,6 @@
 package csc207.mcp.use_case.add_to_mcpkit;
 
+import csc207.mcp.entity.McpServer;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitController;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitPresenter;
@@ -26,8 +27,9 @@ public final class AddToMcpkitTest {
         Result result = new Result();
         new AddToMcpkitInteractor(dao, result).excute(new AddToMcpkitInputData("u1", "m1"));
         check(dao.saved && result.successes == 1 && result.failures == 0, "saved before success");
-        check(result.output.getUserId().equals("u1") && result.output.getServerId().equals("m1"),
-                "output identifies the saved association");
+        check(result.output.getMcpkitList().size() == 1
+                && "m1".equals(result.output.getMcpkitList().get(0).mcpId()),
+                "output carries the MCP kit returned by the save");
 
         Result duplicate = new Result();
         new AddToMcpkitInteractor(dao, duplicate).excute(new AddToMcpkitInputData("u1", "m1"));
@@ -85,8 +87,9 @@ public final class AddToMcpkitTest {
                 "server ID, session, persistence, and UI dispatch are connected");
         queue.remove(0).run();
         McpkitState success = model.getState();
-        check(success.getStatus() && success.getMcpkitList().equals(List.of(existingData))
-                && !success.getMessage().isBlank(), "presenter reports success and preserves the displayed list");
+        check(success.getStatus() && success.getMcpkitList().size() == 1
+                && "m1".equals(success.getMcpkitList().get(0).mcpId())
+                && !success.getMessage().isBlank(), "presenter shows the list returned by the save");
         check(notifications.get() == 1, "successful addition notifies MCP kit observers once");
 
         controller.execute("m1");
@@ -133,7 +136,7 @@ public final class AddToMcpkitTest {
         }
 
         @Override
-        public void save(String userId, String serverId) {
+        public List<McpServer> save(String userId, String serverId) {
             if (!confirmedExists || !"u1".equals(userId) || !"m1".equals(serverId)) {
                 throw new AssertionError("Save must use the same IDs as a successful existence check");
             }
@@ -144,6 +147,7 @@ public final class AddToMcpkitTest {
                 throw new IllegalArgumentException("Duplicate association");
             }
             saved = true;
+            return List.of(new McpServer("Weather", "", "m1", "https://weather.example.com/mcp"));
         }
 
         private void failIf(String operation) {

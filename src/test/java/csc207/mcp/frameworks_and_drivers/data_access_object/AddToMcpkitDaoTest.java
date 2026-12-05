@@ -45,7 +45,9 @@ public final class AddToMcpkitDaoTest {
             check(dao.exists("u1", "m1") && dao.getMcpkitByUserId("u1").isEmpty(),
                     "existence check does not require an existing membership");
 
-            dao.save("u1", "m1");
+            List<McpServer> returned = dao.save("u1", "m1");
+            check(returned.size() == 1 && returned.get(0).getMcpId().equals("m1"),
+                    "save returns the MCP kit including the new entry");
             McpServer weather = dao.getMcpkitByUserId("u1").getFirst();
             check(weather.getMcpId().equals("m1") && weather.getDescription().equals("Weather MCP")
                     && weather.getUrl().equals("https://weather.example.com/mcp")
@@ -98,9 +100,9 @@ public final class AddToMcpkitDaoTest {
 
         public void prepareSuccessView(AddToMcpkitOutputData data) {
             successes++;
-            check(dao.getMcpkitByUserId(data.getUserId()).stream()
-                    .anyMatch(server -> data.getServerId().equals(server.getMcpId())),
-                    "success is presented after transaction commit");
+            check(data.getMcpkitList().stream().map(mcp -> mcp.mcpId()).toList()
+                    .equals(dao.getMcpkitByUserId("u1").stream().map(McpServer::getMcpId).toList()),
+                    "success presents the committed MCP kit");
         }
 
         public void prepareFailView(String message) {

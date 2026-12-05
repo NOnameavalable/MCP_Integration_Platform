@@ -5,6 +5,7 @@ import csc207.mcp.entity.Tool;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,55 +23,38 @@ public final class HttpMcpkitDataAccessObject
     }
 
     @Override
-    public boolean userExists(String userId) {
-        JSONObject req = new JSONObject().put("userId", userId);
-        JSONObject res = client.post("/db/mcpkit/user-exists", req);
-        return res.getBoolean("exists");
-    }
-
-    @Override
-    public McpServer getMcpById(String mcpId) {
-        JSONObject req = new JSONObject().put("mcpId", mcpId);
-        JSONObject res = client.post("/db/mcpkit/get-mcp-by-id", req);
-        if (res.isNull("mcpServer")) {
-            return null;
-        }
-        return fromJson(res.getJSONObject("mcpServer"));
-    }
-
-    @Override
     public boolean exists(String userId, String serverId) {
         JSONObject req = new JSONObject().put("userId", userId).put("serverId", serverId);
         return client.post("/db/mcpkit/exists", req).getBoolean("exists");
     }
 
     @Override
-    public void save(String userId, String serverId) {
+    public List<McpServer> save(String userId, String serverId) {
         JSONObject req = new JSONObject().put("userId", userId).put("serverId", serverId);
-        JSONObject res = client.post("/db/mcpkit/save", req);
-        if (!res.getBoolean("ok")) {
-            throw new IllegalStateException("Server did not save the MCP kit association");
-        }
+        return serversFromJson(client.post("/db/mcpkit/save", req).getJSONArray("servers"));
     }
 
     @Override
     public List<McpServer> getMcpkitByUserId(String userId) {
         JSONObject req = new JSONObject().put("userId", userId);
-        JSONObject res = client.post("/db/mcpkit/get-by-user-id", req);
-        JSONArray array = res.getJSONArray("servers");
+        return serversFromJson(client.post("/db/mcpkit/get-by-user-id", req).getJSONArray("servers"));
+    }
+
+    @Override
+    public RemoveResult removeFromUserMcpkit(String userId, String mcpId) {
+        JSONObject req = new JSONObject()
+                .put("userId", userId)
+                .put("mcpId", mcpId);
+        JSONObject res = client.post("/db/mcpkit/remove", req);
+        return new RemoveResult(res.getBoolean("removed"), serversFromJson(res.getJSONArray("servers")));
+    }
+
+    private static List<McpServer> serversFromJson(JSONArray array) {
         List<McpServer> servers = new ArrayList<>(array.length());
         for (int i = 0; i < array.length(); i++) {
             servers.add(fromJson(array.getJSONObject(i)));
         }
         return servers;
-    }
-
-    @Override
-    public void removeFromUserMcpkit(String userId, String mcpId) {
-        JSONObject req = new JSONObject()
-                .put("userId", userId)
-                .put("mcpId", mcpId);
-        client.post("/db/mcpkit/remove", req);
     }
 
     private static McpServer fromJson(JSONObject obj) {

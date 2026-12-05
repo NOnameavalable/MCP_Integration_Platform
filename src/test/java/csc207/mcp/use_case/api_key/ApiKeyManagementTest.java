@@ -109,9 +109,10 @@ public final class ApiKeyManagementTest {
         List<Runnable> queue = new ArrayList<>(); AtomicInteger displayed = new AtomicInteger();
         CreateApiKeyViewModel created = new CreateApiKeyViewModel(); AtomicInteger events = new AtomicInteger();
         created.stateProperty().addListener((o,a,b) -> events.incrementAndGet());
-        created.setOnKeyCreated(out -> {
+        created.setOnKeyCreated((keyId, rawKey) -> {
             check(created.getState().isSuccessful(), "state precedes secret display");
-            check(out.getRawKey().startsWith("mcp_"), "one-time display receives credential"); displayed.incrementAndGet();
+            check(keyId.equals(created.getState().getKeyId()), "listener receives the new key ID");
+            check(rawKey.startsWith("mcp_"), "one-time display receives credential"); displayed.incrementAndGet();
         });
         CreateApiKeyController controller = CreateApiKeyFactory.create(new Dao(), created, queue::add).controller();
         controller.execute("u1");

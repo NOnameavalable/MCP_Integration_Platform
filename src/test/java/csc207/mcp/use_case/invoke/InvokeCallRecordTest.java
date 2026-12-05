@@ -115,8 +115,9 @@ public final class InvokeCallRecordTest {
     private static RecordingPresenter call(InvokeDataAccessInterface dao, McpToolExecutor executor,
             CallRecordDataAccessInterface recorder, String tool) {
         RecordingPresenter presenter = new RecordingPresenter();
-        new InvokeInteractor(dao, executor, recorder)
-                .callTool(new InvokeInputData(RAW_KEY, tool, Map.of()), presenter);
+        InvokeInteractor interactor = new InvokeInteractor(dao, executor, recorder);
+        interactor.authenticate(RAW_KEY, presenter);
+        interactor.callTool(new InvokeInputData(presenter.caller, tool, Map.of()), presenter);
         return presenter;
     }
 
@@ -136,9 +137,12 @@ public final class InvokeCallRecordTest {
     private static final class RecordingPresenter implements InvokeOutputBoundary {
         private ToolCallResult result;
         private String notFound;
+        private AuthenticatedCaller caller;
 
         @Override
-        public void prepareAuthorized() { }
+        public void prepareAuthorized(AuthenticatedCaller caller) {
+            this.caller = caller;
+        }
 
         @Override
         public void prepareUnauthorized(String message) {

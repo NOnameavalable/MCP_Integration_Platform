@@ -4,17 +4,13 @@ import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitController;
-import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.search_market.SearchMarketController;
 import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.use_case.mcp_data.McpData;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -33,7 +29,6 @@ public final class HomePageBinder extends PageBinder {
   private final McpkitViewModel mcpkitModel;
   private final AddToMcpkitController addToMcpkitController;
   private final Runnable onAddToMcpkitFailure;
-  private final ListMcpkitController listMcpkitController;
   private final Session session;
   private final Runnable showLogin;
   private final Runnable showSignup;
@@ -48,8 +43,7 @@ public final class HomePageBinder extends PageBinder {
       Runnable onRequestFailure, SearchMarketViewModel searchModel,
       SearchMarketController searchController, McpkitViewModel mcpkitModel,
       AddToMcpkitController addToMcpkitController, Runnable onAddToMcpkitFailure,
-      ListMcpkitController listMcpkitController, Session session, Runnable showLogin,
-      Runnable showSignup, Executor executor) {
+      Session session, Runnable showLogin, Runnable showSignup, Executor executor) {
     super(executor, onRequestFailure);
     this.view = Objects.requireNonNull(view);
     this.model = Objects.requireNonNull(model);
@@ -59,7 +53,6 @@ public final class HomePageBinder extends PageBinder {
     this.mcpkitModel = Objects.requireNonNull(mcpkitModel);
     this.addToMcpkitController = Objects.requireNonNull(addToMcpkitController);
     this.onAddToMcpkitFailure = Objects.requireNonNull(onAddToMcpkitFailure);
-    this.listMcpkitController = Objects.requireNonNull(listMcpkitController);
     this.session = Objects.requireNonNull(session);
     this.showLogin = Objects.requireNonNull(showLogin);
     this.showSignup = Objects.requireNonNull(showSignup);
@@ -105,7 +98,6 @@ public final class HomePageBinder extends PageBinder {
     runAsync(() -> {
       try {
         addToMcpkitController.execute(serverId);
-        listMcpkitController.execute(userId);
       } catch (RuntimeException failure) {
         onAddToMcpkitFailure.run();
       }
@@ -130,12 +122,7 @@ public final class HomePageBinder extends PageBinder {
     if (!model.isLoaded()) {
       return;
     }
-    executeSearch(model.getMcps());
-  }
-
-  private void executeSearch(List<McpData> catalog) {
-    List<String> serverNames = catalog.stream().map(McpData::name).toList();
-    searchController.execute(currentQuery, serverNames);
+    searchController.execute(currentQuery, model.getMcps());
   }
 
   private void renderMarket(MarketViewModel.State state) {
@@ -147,7 +134,7 @@ public final class HomePageBinder extends PageBinder {
     } else if (state.getMcps().isEmpty()) {
       view.showEmpty();
     } else if (!currentQuery.isEmpty()) {
-      executeSearch(state.getMcps());
+      searchController.execute(currentQuery, state.getMcps());
     } else {
       view.showMcps(state.getMcps());
     }
@@ -162,27 +149,11 @@ public final class HomePageBinder extends PageBinder {
       view.showError(result.getErrorMessage());
       return;
     }
-    List<McpData> matched = matchCatalogByNames(model.getMcps(), result.getMatchedNames());
+    List<McpData> matched = result.getMatchedMcps();
     if (matched.isEmpty()) {
       view.showEmpty();
     } else {
       view.showMcps(matched);
     }
-  }
-
-  private static List<McpData> matchCatalogByNames(List<McpData> catalog,
-      List<String> matchedNames) {
-    Map<String, List<McpData>> byName = new LinkedHashMap<>();
-    for (McpData mcp : catalog) {
-      byName.computeIfAbsent(mcp.name(), ignored -> new ArrayList<>()).add(mcp);
-    }
-    List<McpData> matched = new ArrayList<>();
-    for (String name : matchedNames) {
-      List<McpData> entries = byName.get(name);
-      if (entries != null) {
-        matched.addAll(entries);
-      }
-    }
-    return matched;
   }
 }

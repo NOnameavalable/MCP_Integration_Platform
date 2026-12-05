@@ -1,18 +1,19 @@
 package csc207.mcp.use_case.search_market;
 
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 import java.util.Objects;
 
-/** Immutable search results containing server names in display order. */
+/** Immutable search results containing marketplace servers in ranked order. */
 public final class SearchMarketOutputData {
     private final String keyword;
-    private final List<String> matchedNames;
+    private final List<McpData> matchedMcps;
 
-    public SearchMarketOutputData(String keyword, List<String> matchedNames) {
+    public SearchMarketOutputData(String keyword, List<McpData> matchedMcps) {
         this.keyword = Objects.requireNonNull(keyword);
-        this.matchedNames = List.copyOf(matchedNames);
+        this.matchedMcps = List.copyOf(matchedMcps);
     }
 
     public String getKeyword() { return keyword; }
-    public List<String> getMatchedNames() { return matchedNames; }
+    public List<McpData> getMatchedMcps() { return matchedMcps; }
 }

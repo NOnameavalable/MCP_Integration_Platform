@@ -29,7 +29,8 @@ public final class CreateApiKeyPresenter implements CreateApiKeyOutputBoundary {
     @Override
     public void prepareSuccessView(CreateApiKeyOutputData output) {
         Objects.requireNonNull(output);
-        uiDispatcher.accept(() -> viewModel.showSuccess(output));
+        uiDispatcher.accept(() -> viewModel.showSuccess(output.getKeyId(),
+                output.getDisplayPrefix(), output.getCreatedAt(), output.getRawKey()));
     }
 
     @Override

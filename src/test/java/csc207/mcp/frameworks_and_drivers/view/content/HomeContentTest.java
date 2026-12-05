@@ -1,9 +1,10 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.app.AddToMcpkitFactory;
-import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.binding.HomePageBinder;
+import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpCard;
+import csc207.mcp.entity.McpServer;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
@@ -26,9 +27,13 @@ import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
 
-/** Regression checks for passive home navigation, session binding, and background loading. */
+/** Regression checks for home navigation, session binding, catalog loading, and search. */
 public final class HomeContentTest {
   private static int checks;
 
@@ -97,7 +102,10 @@ public final class HomeContentTest {
     MarketViewModel model = new MarketViewModel();
     Session session = new Session();
     List<McpData> entries = List.of(
-        new McpData("m1", "Example", "Example server", "https://example.test/mcp", List.of()));
+        new McpData("weather", "Weather", "", "https://example.test/mcp/weather", List.of()),
+        new McpData("browser-1", "Web Browser", "", "https://example.test/mcp/one", List.of()),
+        new McpData("web-search", "Web Search", "", "https://example.test/mcp/search", List.of()),
+        new McpData("browser-2", "Web Browser", "", "https://example.test/mcp/two", List.of()));
     Form form = fx(() -> {
       Form current = open(stage);
       session.login("u1", "alice", "alice@example.test");
@@ -132,6 +140,16 @@ public final class HomeContentTest {
       check(presentedOnFx.get(), "catalog results are published on the FX thread");
       check(form.view().lookupAll(".mcp-card").size() == entries.size(),
           "binding renders the loaded catalog");
+      TextInputControl search = (TextInputControl) form.view().lookup(".home-search-input");
+      Pane cards = (Pane) form.view().lookup(".mcp-cards-flow");
+      submitSearch(search, "web");
+      check(displayedMcpIds(cards).equals(List.of("browser-1", "web-search", "browser-2", "weather")),
+          "search displays ranked cards and preserves the order of tied IDs");
+      submitSearch(search, "zzz");
+      check(cards.getChildren().isEmpty(), "search with no matches clears the cards");
+      submitSearch(search, "");
+      check(displayedMcpIds(cards).equals(entries.stream().map(McpData::mcpId).toList()),
+          "clearing search restores all cards in catalog order");
       model.showFailure("Catalog unavailable");
       check(form.view().lookupAll(".mcp-card").isEmpty(), "load failure clears the cards");
       model.showSuccess(entries);
@@ -145,6 +163,16 @@ public final class HomeContentTest {
       check(loads.get() == 1, "authentication changes do not repeat the catalog request");
       return null;
     });
+  }
+
+  private static void submitSearch(TextInputControl input, String query) {
+    input.setText(query);
+    input.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+        false, false, false, false));
+  }
+
+  private static List<String> displayedMcpIds(Pane cards) {
+    return cards.getChildren().stream().map(McpCard.class::cast).map(McpCard::getMcpId).toList();
   }
 
   private static void requestFailures(Stage stage) throws Exception {
@@ -220,16 +248,13 @@ public final class HomeContentTest {
       }
 
       @Override
-      public void save(String userId, String serverId) {
+      public List<McpServer> save(String userId, String serverId) {
         throw new AssertionError("MCP kit must not be modified");
       }
     }, mcpkitModel, session, Runnable::run);
-    var list = ListMcpkitFactory.create(userId -> {
-      throw new AssertionError("MCP kit must not be listed");
-    }, mcpkitModel, Runnable::run);
     return new HomePageBinder(view, model, controller, onRequestFailure, searchModel,
         SearchMarketFactory.create(searchModel, Runnable::run), mcpkitModel, add.controller(),
-        add.onRequestFailure(), list.controller(), session, showLogin, showSignup, executor);
+        add.onRequestFailure(), session, showLogin, showSignup, executor);
   }
 
   private static Form open(Stage stage) {

@@ -1,8 +1,7 @@
 package csc207.mcp.interface_adapter.create_api_key;
 
-import csc207.mcp.use_case.create_api_key.CreateApiKeyOutputData;
 import java.util.Objects;
-import java.util.function.Consumer;
+import java.time.Instant;
 import java.util.logging.Logger;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -11,27 +10,27 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
  * JavaFX-observable presentation state for API key creation results.
  *
  * <p>Snapshots intentionally omit raw API key secrets and hashes; only display metadata is stored.
- * A registered {@link #setOnKeyCreated(Consumer)} listener receives each transient creation DTO
- * directly so the UI can display the one-time plaintext secret without retaining it in this view
- * model.
+ * A registered {@link #setOnKeyCreated(KeyCreatedListener)} listener receives each key ID and
+ * one-time plaintext secret directly, so the UI can display the secret without retaining it in
+ * this view model.
  */
 public final class CreateApiKeyViewModel {
     private static final Logger LOGGER = Logger.getLogger(CreateApiKeyViewModel.class.getName());
 
     private final ReadOnlyObjectWrapper<Result> state = new ReadOnlyObjectWrapper<>(
             this, "state", new Result(false, "", "", null, ""));
-    private Consumer<CreateApiKeyOutputData> onKeyCreated;
+    private KeyCreatedListener onKeyCreated;
 
     /**
-     * Registers the listener notified on each successful key creation with the transient
-     * {@link CreateApiKeyOutputData} containing the one-time plaintext secret.
+     * Registers the listener notified on each successful key creation with the key ID and the
+     * one-time plaintext secret.
      *
      * <p>The listener remains registered until replaced; callers should register it during page
      * binding before triggering key creation.
      *
-     * @param listener consumer receiving each transient {@link CreateApiKeyOutputData}
+     * @param listener receives each new key ID and its one-time plaintext secret
      */
-    public void setOnKeyCreated(Consumer<CreateApiKeyOutputData> listener) {
+    public void setOnKeyCreated(KeyCreatedListener listener) {
         this.onKeyCreated = Objects.requireNonNull(listener);
     }
 
@@ -53,14 +52,13 @@ public final class CreateApiKeyViewModel {
         return state.get();
     }
 
-    void showSuccess(CreateApiKeyOutputData output) {
-        Objects.requireNonNull(output);
-        state.set(new Result(true, output.getKeyId(), output.getDisplayPrefix(),
-                output.getCreatedAt(), ""));
+    void showSuccess(String keyId, String displayPrefix, Instant createdAt, String rawKey) {
+        Objects.requireNonNull(rawKey);
+        state.set(new Result(true, keyId, displayPrefix, createdAt, ""));
         if (onKeyCreated != null) {
-            onKeyCreated.accept(output);
+            onKeyCreated.onCreated(keyId, rawKey);
         } else {
-            LOGGER.warning("API key created (" + output.getKeyId()
+            LOGGER.warning("API key created (" + keyId
                     + ") with no onKeyCreated listener registered; one-time secret was not displayed.");
         }
     }
