@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/** Updates JavaFX-observable toolkit state for removal operations on the UI thread. */
+/** Updates JavaFX-observable MCP kit state for removal operations on the UI thread. */
 public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary {
     private final McpkitViewModel mcpkitViewModel;
     private final Consumer<Runnable> uiDispatcher;

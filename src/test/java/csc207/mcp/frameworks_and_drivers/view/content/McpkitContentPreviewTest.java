@@ -2,7 +2,7 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.binding.PageBinder;
-import csc207.mcp.app.binding.ToolkitPageBinder;
+import csc207.mcp.app.binding.McpkitPageBinder;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
@@ -29,17 +29,17 @@ import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
 /**
- * Interactive visual sandbox for previewing {@link ToolkitContent} populated through
+ * Interactive visual sandbox for previewing {@link McpkitContent} populated through
  * {@link ListMcpkitFactory} and an in-memory dummy {@link ListMcpkitDataAccessInterface}
  * without a running backend server.
  */
-public final class ToolkitContentPreviewTest {
+public final class McpkitContentPreviewTest {
     private static final int DUMMY_SERVER_COUNT = 10;
 
-    private ToolkitContentPreviewTest() {}
+    private McpkitContentPreviewTest() {}
 
     /**
-     * Launches the interactive Toolkit preview window directly from an IDE or Maven classpath.
+     * Launches the interactive MCP kit preview window directly from an IDE or Maven classpath.
      *
      * @param args command-line arguments passed to JavaFX
      */
@@ -50,7 +50,7 @@ public final class ToolkitContentPreviewTest {
     }
 
     /**
-     * Standalone JavaFX application hosting {@link ToolkitContent} populated via
+     * Standalone JavaFX application hosting {@link McpkitContent} populated via
      * {@link ListMcpkitFactory}.
      */
     public static final class PreviewApp extends Application {
@@ -73,31 +73,31 @@ public final class ToolkitContentPreviewTest {
             home.setOnLogin(() -> root.setCenter(login));
             home.setOnSignup(() -> root.setCenter(login));
 
-            ToolkitContent toolkit = new ToolkitContent();
+            McpkitContent mcpkit = new McpkitContent();
             Session session = new Session();
             session.login(new LoginOutputData("preview-user", "preview", "preview@example.test"));
             var listMcpkitWired = ListMcpkitFactory.create(
-                    dummyToolkitDao(), mcpkitViewModel, Runnable::run);
-            PageBinder toolkitBinder = new ToolkitPageBinder(toolkit, mcpkitViewModel,
+                    dummyMcpkitDao(), mcpkitViewModel, Runnable::run);
+            PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
                     listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(), session,
                     () -> root.setCenter(login), () -> root.setCenter(home), Runnable::run);
-            toolkitBinder.bind();
+            mcpkitBinder.bind();
 
             Header header = new PlatformHeader();
             ToggleableSidebar expandable = new ExpandableSidebar(
                     root.widthProperty(),
                     () -> root.setCenter(account),
-                    () -> root.setCenter(toolkit),
+                    () -> root.setCenter(mcpkit),
                     () -> root.setCenter(gateway));
             Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
             root.getStyleClass().add("root-pane");
             root.setTop(header);
             root.setLeft(new HBox(fixed, expandable));
-            root.setCenter(toolkit);
+            root.setCenter(mcpkit);
 
             PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, account, toolkit, gateway);
+            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway);
             for (ContentView page : pages) {
                 page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
             }
@@ -118,7 +118,7 @@ public final class ToolkitContentPreviewTest {
         }
     }
 
-    private static ListMcpkitDataAccessInterface dummyToolkitDao() {
+    private static ListMcpkitDataAccessInterface dummyMcpkitDao() {
         return userId -> {
             List<McpServer> servers = new ArrayList<>(DUMMY_SERVER_COUNT);
             for (int index = 1; index <= DUMMY_SERVER_COUNT; index++) {
@@ -127,7 +127,7 @@ public final class ToolkitContentPreviewTest {
                         "MCP Server " + index,
                         "Sample MCP integration server #" + index
                                 + " exposing " + toolCount
-                                + " tools for testing the Toolkit split view.",
+                                + " tools for testing the MCP kit split view.",
                         "mcp-" + index,
                         "https://mcp-" + index + ".example.com/mcp");
                 for (int toolIndex = 1; toolIndex <= toolCount; toolIndex++) {

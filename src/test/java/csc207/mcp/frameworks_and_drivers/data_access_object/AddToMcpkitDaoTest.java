@@ -5,10 +5,10 @@ import csc207.mcp.entity.User;
 import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
 import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitPresenter;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInputData;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInteractor;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputBoundary;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputData;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInputData;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInteractor;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputBoundary;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputData;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitInteractor;
 import csc207.mcp.use_case.mcp_data.McpData;
@@ -20,11 +20,11 @@ import java.util.List;
 import org.json.JSONObject;
 
 /** Integration checks against a disposable SQLite database. Run through main(). */
-public final class AddToToolkitDaoTest {
+public final class AddToMcpkitDaoTest {
     private static int checks;
 
     public static void main(String[] args) throws Exception {
-        Path directory = Files.createTempDirectory("add-to-toolkit-dao-test");
+        Path directory = Files.createTempDirectory("add-to-mcpkit-dao-test");
         try {
             SqliteDatabaseManager database = new SqliteDatabaseManager(directory.resolve("test.db").toString());
             database.initializeTables();
@@ -55,17 +55,17 @@ public final class AddToToolkitDaoTest {
                     "restores MCP metadata, url, tools, and inputSchema");
 
             Result result = new Result(dao);
-            AddToToolkitInteractor interactor = new AddToToolkitInteractor(dao, result);
-            interactor.excute(new AddToToolkitInputData("u1", "m2"));
-            interactor.excute(new AddToToolkitInputData("u1", "m2"));
+            AddToMcpkitInteractor interactor = new AddToMcpkitInteractor(dao, result);
+            interactor.excute(new AddToMcpkitInputData("u1", "m2"));
+            interactor.excute(new AddToMcpkitInputData("u1", "m2"));
             check(result.successes == 1 && result.failures == 1, "real DAO supports addition and duplicate rejection");
 
             expectSqlFailure(() -> dao.save("u1", "missing"), "foreign key rejects an unknown MCP");
             expectSqlFailure(() -> dao.save("missing", "m1"), "foreign key rejects an unknown user");
-            check(dao.getMcpkitByUserId("u2").isEmpty(), "other user's toolkit is unchanged");
+            check(dao.getMcpkitByUserId("u2").isEmpty(), "other user's MCP kit is unchanged");
             User alice = users.findByIdentifier("alice");
             check(alice.getEmail().equals("alice@example.com") && alice.getPasswordHash().equals("hash"),
-                    "toolkit writes preserve account fields");
+                    "MCP kit writes preserve account fields");
 
             McpkitViewModel model = new McpkitViewModel();
             new ListMcpkitController(new ListMcpkitInteractor(dao, new ListMcpkitPresenter(model, Runnable::run)))
@@ -77,7 +77,7 @@ public final class AddToToolkitDaoTest {
             SqliteDatabaseManager emptyDatabase = new SqliteDatabaseManager(directory.resolve("empty.db").toString());
             SqliteMcpkitDataAccessObject unavailableDao = new SqliteMcpkitDataAccessObject(emptyDatabase);
             expectSqlFailure(() -> unavailableDao.exists("u1", "m1"), "existence check propagates a database error");
-            System.out.println("Add-to-toolkit DAO checks passed: " + checks);
+            System.out.println("Add-to-MCP kit DAO checks passed: " + checks);
         } finally {
             try (var files = Files.walk(directory)) {
                 for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
@@ -87,7 +87,7 @@ public final class AddToToolkitDaoTest {
         }
     }
 
-    private static final class Result implements AddToToolkitOutputBoundary {
+    private static final class Result implements AddToMcpkitOutputBoundary {
         private final ListMcpkitDataAccessInterface dao;
         private int successes;
         private int failures;
@@ -96,7 +96,7 @@ public final class AddToToolkitDaoTest {
             this.dao = dao;
         }
 
-        public void prepareSuccessView(AddToToolkitOutputData data) {
+        public void prepareSuccessView(AddToMcpkitOutputData data) {
             successes++;
             check(dao.getMcpkitByUserId(data.getUserId()).stream()
                     .anyMatch(server -> data.getServerId().equals(server.getMcpId())),

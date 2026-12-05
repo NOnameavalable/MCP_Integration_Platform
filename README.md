@@ -18,8 +18,8 @@ Use-case leads below are intentionally left unassigned until the team confirms t
 
 AI tooling and productivity.
 
-MCP Integration Platform lets users discover MCP servers, organize a personal toolkit,
-and connect an MCP-compatible AI client to that toolkit through one platform gateway.
+MCP Integration Platform lets users discover MCP servers, organize a personal MCP kit,
+and connect an MCP-compatible AI client to that MCP kit through one platform gateway.
 Users register an account, log in, and create or revoke credentials used to access their tools.
 
 ---
@@ -28,15 +28,15 @@ Users register an account, log in, and create or revoke credentials used to acce
 
 ### User Story 1: Signup
 
-As a new user, I want to register with a username, email address, and password so that I can have my own account for managing my toolkit and API keys.
+As a new user, I want to register with a username, email address, and password so that I can have my own account for managing my MCP kit and API keys.
 
 ### User Story 2: Login
 
-As a registered user, I want to log in, so that I can view and manage my own keys and toolkit.
+As a registered user, I want to log in, so that I can view and manage my own keys and MCP kit.
 
 ### User Story 3: Create API Key
 
-As a logged-in user, I want to create an API key so that I can connect an MCP-compatible client to the platform and use the tools in my toolkit.
+As a logged-in user, I want to create an API key so that I can connect an MCP-compatible client to the platform and use the tools in my MCP kit.
 
 ### User Story 4: Revoke API Key
 
@@ -44,23 +44,23 @@ As a logged-in user, I want to revoke an API key I own so that it can no longer 
 
 ### User Story 5: Browse and Search Marketplace
 
-As a user, I want to browse the marketplace and search server names by keyword so that I can find MCP servers and inspect their tools before choosing what to add to my toolkit.
+As a user, I want to browse the marketplace and search server names by keyword so that I can find MCP servers and inspect their tools before choosing what to add to my MCP kit.
 
-### User Story 6: Add to Toolkit
+### User Story 6: Add to MCP kit
 
-As a logged-in user, I want to add a server from the marketplace to my toolkit, so that I can call its tools with my key afterwards.
+As a logged-in user, I want to add a server from the marketplace to my MCP kit, so that I can call its tools with my key afterwards.
 
-### User Story 7: List Toolkit
+### User Story 7: List MCP kit
 
-As a logged-in user, I want to view my saved toolkit servers and their tools so that I know what is available through my platform key.
+As a logged-in user, I want to view my saved MCP kit servers and their tools so that I know what is available through my platform key.
 
-### User Story 8: Remove from Toolkit
+### User Story 8: Remove from MCP kit
 
-As a logged-in user, I want to remove a server from my toolkit, so that my key can no longer call tools I don't need.
+As a logged-in user, I want to remove a server from my MCP kit, so that my key can no longer call tools I don't need.
 
 ### User Story 9: Invoke Tools
 
-As a user who has configured my key in Claude Desktop, I want my AI assistant to call the tools in my toolkit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
+As a user who has configured my key in Claude Desktop, I want my AI assistant to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
 
 ---
 
@@ -69,7 +69,7 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 ### Use Case 1: Signup
 
 - **Related user story:** User Story 1.
-- **Lead:** To be confirmed.
+- **Lead:** MIngyang Xu.
 - **Primary actor:** A new user.
 - **Goal:** Create a personal account.
 - **Preconditions:** The user can access the signup page.
@@ -103,10 +103,10 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 - **Related user story:** User Story 2.
 - **Lead:** To be confirmed.
 - **Primary actor:** A registered user.
-- **Goal:** Access the account and personal toolkit.
+- **Goal:** Access the account and personal MCP kit.
 - **Preconditions:** The user has registered an account and can access the login page.
 - **Trigger:** The user submits login details.
-- **Success postconditions:** The user is logged in and the application can display their account identity and personal toolkit.
+- **Success postconditions:** The user is logged in and the application can display their account identity and personal MCP kit.
 - **Failure postconditions:** A failed attempt does not establish a new login.
 
 **Main success scenario**
@@ -126,7 +126,7 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 ### Use Case 3: Create API Key
 
 - **Related user story:** User Story 3.
-- **Lead:** To be confirmed.
+- **Lead:** MIngyang Xu.
 - **Primary actor:** A logged-in user.
 - **Goal:** Obtain a credential for connecting an MCP-compatible client to the platform.
 - **Preconditions:** The user is logged in and can access the Account page.
@@ -157,7 +157,7 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 ### Use Case 4: Revoke API Key
 
 - **Related user story:** User Story 4.
-- **Lead:** To be confirmed.
+- **Lead:** MIngyang Xu.
 - **Primary actor:** A logged-in user.
 - **Goal:** Prevent future authorization with a key they own.
 - **Preconditions:** The user is logged in, can access the Account page, and has the
@@ -221,7 +221,7 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 - **Preconditions:** The catalog is available to search.
 - **Trigger:** The user enters a search keyword.
 - **Success postconditions:** Matching server names are ranked and the corresponding search results are displayed.
-- **Failure postconditions:** A search failure does not add or remove anything from a toolkit.
+- **Failure postconditions:** A search failure does not add or remove anything from a MCP kit.
 
 **Main success scenario**
 
@@ -236,21 +236,21 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 - **Blank keyword:** No ranked search request is processed; the user can continue browsing.
 - **Search fails:** The system reports a search error.
 
-### Use Case 7: Add to Toolkit
+### Use Case 7: Add to MCP kit
 
 - **Related user story:** User Story 6.
 - **Lead:** To be confirmed.
 - **Primary actor:** A logged-in user.
-- **Goal:** Save a marketplace server in the personal toolkit.
+- **Goal:** Save a marketplace server in the personal MCP kit.
 - **Preconditions:** The user is logged in and the selected server is in the catalog.
 - **Trigger:** The user chooses to add a selected server.
-- **Success postconditions:** The server is associated with the user's saved toolkit.
+- **Success postconditions:** The server is associated with the user's saved MCP kit.
 - **Failure postconditions:** No successful addition is reported if the operation fails.
 
 **Main success scenario**
 
 1. The user selects a marketplace server.
-2. The user chooses the add-to-toolkit action.
+2. The user chooses the add-to-MCP kit action.
 3. The system checks that the user and server are available.
 4. The system saves the association and displays the result.
 
@@ -261,52 +261,52 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 - **Already added:** The saved association is not duplicated.
 - **Storage unavailable:** The system reports failure; it does not report a successful addition.
 
-### Use Case 8: List Toolkit
+### Use Case 8: List MCP kit
 
 - **Related user story:** User Story 7.
 - **Lead:** To be confirmed.
 - **Primary actor:** A logged-in user.
-- **Goal:** See the saved servers and tools in the personal toolkit.
+- **Goal:** See the saved servers and tools in the personal MCP kit.
 - **Preconditions:** The user is logged in.
-- **Trigger:** The application loads the toolkit for the logged-in account.
-- **Success postconditions:** The user's saved servers and tools are displayed, or an empty-toolkit message is shown.
-- **Failure postconditions:** A failed load is not presented as a successful toolkit result.
+- **Trigger:** The application loads the MCP kit for the logged-in account.
+- **Success postconditions:** The user's saved servers and tools are displayed, or an empty-MCP kit message is shown.
+- **Failure postconditions:** A failed load is not presented as a successful MCP kit result.
 
 **Main success scenario**
 
-1. The user opens the toolkit page.
-2. The system retrieves that account's saved toolkit.
+1. The user opens the MCP kit page.
+2. The system retrieves that account's saved MCP kit.
 3. The page displays its servers and tool information.
 
 **Alternative and failure scenarios**
 
-- **Not logged in:** The page offers login rather than loading a personal toolkit.
-- **Empty toolkit:** The page shows an empty state and offers marketplace navigation.
+- **Not logged in:** The page offers login rather than loading a personal MCP kit.
+- **Empty MCP kit:** The page shows an empty state and offers marketplace navigation.
 - **Load failure:** The page displays an error.
 
-### Use Case 9: Remove from Toolkit
+### Use Case 9: Remove from MCP kit
 
 - **Related user story:** User Story 8.
 - **Lead:** To be confirmed.
 - **Primary actor:** A logged-in user.
-- **Goal:** Remove an unwanted server from the personal toolkit.
-- **Preconditions:** The user is logged in and has a saved toolkit.
+- **Goal:** Remove an unwanted server from the personal MCP kit.
+- **Preconditions:** The user is logged in and has a saved MCP kit.
 - **Trigger:** The user requests removal of a server.
-- **Success postconditions:** The server association is removed and the updated toolkit is returned; the catalog entry remains available to other users.
+- **Success postconditions:** The server association is removed and the updated MCP kit is returned; the catalog entry remains available to other users.
 - **Failure postconditions:** Invalid removal requests do not report success.
 
 **Main success scenario**
 
-1. The user identifies a server in their toolkit.
+1. The user identifies a server in their MCP kit.
 2. The user requests removal.
-3. The system verifies that the user and server exist and that the server is in this toolkit.
+3. The system verifies that the user and server exist and that the server is in this MCP kit.
 4. The system removes the association.
-5. The system returns the updated toolkit for display.
+5. The system returns the updated MCP kit for display.
 
 **Alternative and failure scenarios**
 
 - **Missing user or server:** The system rejects the request.
-- **Server not in toolkit:** The system reports that it cannot remove that association.
+- **Server not in MCP kit:** The system reports that it cannot remove that association.
 - **Storage failure:** The operation cannot report successful removal.
 
 ### Use Case 10: Invoke Tools
@@ -314,10 +314,10 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 - **Related user story:** User Story 9.
 - **Lead:** To be confirmed.
 - **Primary actor:** A user operating an MCP-compatible AI client.
-- **Goal:** Call a tool in the saved toolkit through the platform gateway.
+- **Goal:** Call a tool in the saved MCP kit through the platform gateway.
 - **Preconditions:** The client has a valid active platform API key and the gateway is running; for a successful tool call, the requested tool's server is reachable.
 - **Trigger:** The client requests the tool list or calls a tool.
-- **Success postconditions:** The client receives toolkit tool information or the downstream tool result.
+- **Success postconditions:** The client receives MCP kit tool information or the downstream tool result.
 - **Failure postconditions:** Failed authorization or tool calls return errors instead of a successful result.
 
 **Main success scenario**
@@ -325,9 +325,9 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 1. The user configures the client with the gateway endpoint and their API key.
 2. The client connects to the gateway.
 3. The gateway validates the key and identifies its owner.
-4. The client requests available tools; the gateway returns tools from that owner's toolkit.
+4. The client requests available tools; the gateway returns tools from that owner's MCP kit.
 5. The client submits a tool name and arguments.
-6. The platform finds the tool in the owner's toolkit and calls its server.
+6. The platform finds the tool in the owner's MCP kit and calls its server.
 7. The gateway returns the tool result to the client.
 
 **Alternative and failure scenarios**
@@ -336,7 +336,7 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 - **Unknown tool or invalid arguments:** The client receives an appropriate error.
 - **Malformed or unsupported protocol request:** The client receives a protocol error.
 - **Downstream unavailable or timed out:** The client receives a failure response.
-- **Empty toolkit:** The tool list is empty.
+- **Empty MCP kit:** The tool list is empty.
 
 ---
 
@@ -344,14 +344,14 @@ As a user who has configured my key in Claude Desktop, I want my AI assistant to
 
 | Team Member | MVP Use Case |
 |-------------|--------------|
-| To be confirmed | Signup |
+| MIngyang Xu | Signup |
 | To be confirmed | Login |
-| To be confirmed | Create API Key |
-| To be confirmed | Revoke API Key |
+| MIngyang Xu | Create API Key |
+| MIngyang Xu | Revoke API Key |
 | To be confirmed | Load Marketplace Catalog; Search Marketplace |
-| To be confirmed | Add to Toolkit |
-| To be confirmed | List Toolkit |
-| To be confirmed | Remove from Toolkit |
+| To be confirmed | Add to MCP kit |
+| To be confirmed | List MCP kit |
+| To be confirmed | Remove from MCP kit |
 | To be confirmed | Invoke Tools |
 
 The team should assign at least one substantial MVP use case to each member.
@@ -367,11 +367,11 @@ not included in this scope.
 
 ### User
 
-- **Purpose:** A registered account and its personal toolkit.
+- **Purpose:** A registered account and its personal MCP kit.
 - **Fields:** `userId`, `username`, `email`, `passwordHash`, `mcpkit`.
 - **Methods:** `getUserId()`, `getUsername()`, `getEmail()`, `getPasswordHash()`, `getMcpkit()`.
-- **Rules:** Required account fields are nonblank; a toolkit is required. A newly
-  constructed account has an empty toolkit. The password hash is not profile output.
+- **Rules:** Required account fields are nonblank; a MCP kit is required. A newly
+  constructed account has an empty MCP kit. The password hash is not profile output.
 
 ### ApiKey
 
@@ -423,11 +423,11 @@ not included in this scope.
 **Documentation:** [MCP Java SDK client](https://java.sdk.modelcontextprotocol.io/latest/client/)
 and [MCP tools specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-06-18/server/tools.mdx).
 
-**How it is used in the program:** The platform gateway exposes the user's toolkit to
+**How it is used in the program:** The platform gateway exposes the user's MCP kit to
 an MCP-compatible client. `McpSdkToolExecutor` connects to the selected downstream
 MCP server over Streamable HTTP, initializes the connection, invokes `tools/call`
 with the requested arguments, and returns the result. The gateway's `tools/list`
-response uses saved toolkit/catalog metadata; it is not a live marketplace search API.
+response uses saved MCP kit/catalog metadata; it is not a live marketplace search API.
 This allows clients to use one gateway instead of configuring each server separately.
 
 **Verification status:** `McpSdkToolExecutorTest` and `McpGatewayEndToEndTest` contain
@@ -442,7 +442,7 @@ server URL, provider documentation, and successful tool/result used by the team.
 **API Name:** The platform's own `/db/*` endpoints.
 
 **How it is used:** Desktop HTTP DAOs call these endpoints to save/load accounts,
-create/revoke keys, load the catalog, and manage toolkit associations. Server-side
+create/revoke keys, load the catalog, and manage MCP kit associations. Server-side
 SQLite DAOs persist the records. `MCP_INTERNAL_SECRET` protects these internal calls.
 
 **Verification status:** Local HTTP DAO integration checks exercise these endpoints
@@ -458,44 +458,643 @@ verified separately.
 
 #### Domain entities
 
-![Domain entities](docs/diagrams/entities.png)
+```mermaid
+classDiagram
+class ApiKey {
+ -String keyId
+ -String ownerUserId
+ -String keyHash
+ -String displayPrefix
+ -Instant createdAt
+ -Instant lastUsedAt
+ -Instant revokedAt
+ +ApiKey(String keyId, String ownerUserId, String keyHash, String displayPrefix, Instant createdAt)
+ +ApiKey(String keyId, String ownerUserId, String keyHash, String displayPrefix, Instant createdAt, Instant lastUsedAt, Instant revokedAt)
+ +getKeyId() String
+ +getOwnerUserId() String
+ +getKeyHash() String
+ +getDisplayPrefix() String
+ +getCreatedAt() Instant
+ +getLastUsedAt() Instant
+ +getRevokedAt() Instant
+ +isActive() boolean
+ +belongsTo(String userId) boolean
+ +revoke(Instant at) void
+ +markUsed(Instant at) void
+ -checkNotBeforeCreation(Instant at, String fieldName) void
+ -requireNonBlank(String value, String fieldName) String
+ -requireTime(Instant at, String fieldName) Instant
+}
+class Mcp {
+ -String name
+ -String description
+ -String mcpId
+ -String url
+ -List~Tool~ tools
+ +Mcp(String name, String description, String mcpId, String url, List~Tool~ tools)
+ +getMcpName() String
+ +getDescription() String
+ +getMcpId() String
+ +getUrl() String
+ +getTools() List~Tool~
+}
+class McpServer {
+ +McpServer(String name, String description, String url)
+ +McpServer(String name, String description, String mcpId, String url)
+ +addTool(Tool tool) void
+ +removeTool(String toolName) boolean
+ +equals(Object obj) boolean
+ +hashCode() int
+}
+class Mcpkit {
+ -String userId
+ -List~McpServer~ mcpServers
+ +Mcpkit(String userId)
+ +addTool(McpServer mcpServer) boolean
+ +removeTool(McpServer mcpServer) boolean
+ +mcpkitGetter() List~McpServer~
+ +userIdGetter() String
+ +contains(McpServer mcpServer) boolean
+}
+class Tool {
+ +String DEFAULT_INPUT_SCHEMA
+ -String name
+ -String description
+ -String inputSchema
+ +Tool(String name, String description, String inputSchema)
+ +getName() String
+ +getDescription() String
+ +getInputSchema() String
+ +equals(Object obj) boolean
+ +hashCode() int
+}
+class User {
+ -String userId
+ -String username
+ -String email
+ -String passwordHash
+ -Mcpkit mcpkit
+ +User(String userId, String username, String email, String passwordHash)
+ +User(String userId, String username, String email, String passwordHash, Mcpkit mcpkit)
+ +getUserId() String
+ +getUsername() String
+ +getEmail() String
+ +getPasswordHash() String
+ +getMcpkit() Mcpkit
+ -requireNonBlank(String value, String fieldName) String
+}
+User "1" --> "1" Mcpkit : owns
+ApiKey "0..*" ..> "1" User : ownerUserId identifies
+Mcpkit "0..*" o-- "0..*" McpServer : selects
+McpServer --|> Mcp
+Mcp "1" o-- "0..*" Tool : provides
+```
 
-[Open full-size image](docs/diagrams/entities.svg) · [Editable Mermaid source](docs/diagrams/entities.mmd)
+[View this diagram separately](docs/diagrams/entities.md)
 
-#### Signup dependencies
+#### Signup classes
 
-![Signup dependencies](docs/diagrams/signup-classes.png)
+```mermaid
+classDiagram
+class HttpUserDataAccessObject {
+ -HttpDbClient client
+ +HttpUserDataAccessObject(HttpDbClient client)
+ +save(User user) void
+ +findByIdentifier(String identifier) User
+}
+class PasswordHasher {
+ <<interface>>
+ +hash(String password) String
+}
+class Pbkdf2PasswordHasher {
+ -int ITERATIONS
+ -int SALT_BYTES
+ -int HASH_BITS
+ -String PREFIX
+ -SecureRandom random
+ +hash(String password) String
+ +matches(String password, String encodedHash) boolean
+ -derive(String password, byte[] salt) byte[]
+}
+class SignupContent {
+ -TextField username
+ -TextField email
+ -PasswordField password
+ -PasswordField repeatPassword
+ -Label message
+ -Button submit
+ -BooleanProperty busy
+ -ObjectProperty~SubmitHandler~ onSubmit
+ -ObjectProperty~Runnable~ onLogin
+ +SignupContent()
+ -field(String text, TextField input) VBox
+ -submit() void
+ +setOnSubmit(SubmitHandler callback) void
+ +setOnLogin(Runnable callback) void
+ +setBusy(boolean value) void
+ +showMessage(String text) void
+ +showAccountCreated(Window owner, String registeredUsername) void
+ +clearPasswords() void
+}
+class SignupController {
+ -SignupInputBoundary signup
+ +SignupController(SignupInputBoundary signup)
+ +execute(String username, String email, String password, String repeatPassword) void
+}
+class SignupDataAccessInterface {
+ <<interface>>
+ +save(User user) void
+}
+class SignupFactory {
+ -SignupFactory()
+ +create(SignupViewModel viewModel) WiredController~SignupController~
+ +create(SignupDataAccessInterface dataAccess, SignupViewModel viewModel, Consumer~Runnable~ uiDispatcher) WiredController~SignupController~
+ -remoteDataAccess() SignupDataAccessInterface
+ -assemble(SignupDataAccessInterface dataAccess, SignupPresenter presenter) WiredController~SignupController~
+}
+class SignupInputBoundary {
+ <<interface>>
+ +execute(SignupInputData inputData) void
+}
+class SignupInteractor {
+ -Pattern EMAIL
+ -SignupDataAccessInterface dataAccess
+ -SignupOutputBoundary presenter
+ -PasswordHasher passwordHasher
+ -Supplier~String~ userIdGenerator
+ +SignupInteractor(SignupDataAccessInterface dataAccess, SignupOutputBoundary presenter, PasswordHasher passwordHasher)
+ +SignupInteractor(SignupDataAccessInterface dataAccess, SignupOutputBoundary presenter, PasswordHasher passwordHasher, Supplier~String~ userIdGenerator)
+ +execute(SignupInputData inputData) void
+ -validate(SignupInputData input) String
+}
+class SignupOutputBoundary {
+ <<interface>>
+ +prepareSuccessView(SignupOutputData outputData) void
+ +prepareFailView(String errorMessage) void
+}
+class SignupPageBinder {
+ -SignupContent view
+ -SignupController controller
+ -SignupViewModel model
+ -Runnable showLogin
+ +SignupPageBinder(SignupContent view, SignupController controller, SignupViewModel model, Runnable onRequestFailure, Runnable showLogin)
+ +SignupPageBinder(SignupContent view, SignupController controller, SignupViewModel model, Runnable onRequestFailure, Runnable showLogin, Executor executor)
+ +bind() void
+}
+class SignupPresenter {
+ -SignupViewModel viewModel
+ -Consumer~Runnable~ uiDispatcher
+ +SignupPresenter(SignupViewModel viewModel)
+ +SignupPresenter(SignupViewModel viewModel, Consumer~Runnable~ uiDispatcher)
+ +prepareSuccessView(SignupOutputData outputData) void
+ +prepareFailView(String errorMessage) void
+ +prepareRequestFailureView() void
+ -dispatchToJavaFx(Runnable action) void
+}
+class SignupViewModel {
+ -ReadOnlyObjectWrapper~Result~ state
+ +stateProperty() ReadOnlyObjectProperty~Result~
+ +getState() Result
+ +isSuccessful() boolean
+ +getUserId() String
+ +getUsername() String
+ +getEmail() String
+ +getErrorMessage() String
+ ~showSuccess(String userId, String username, String email) void
+ ~showFailure(String errorMessage) void
+}
+class SqliteUserDataAccessObject {
+ -SqliteDatabaseManager dbManager
+ +SqliteUserDataAccessObject(SqliteDatabaseManager dbManager)
+ +save(User user) void
+ +findByIdentifier(String identifier) User
+}
+class User {
+ -String userId
+ -String username
+ -String email
+ -String passwordHash
+ -Mcpkit mcpkit
+ +User(String userId, String username, String email, String passwordHash)
+ +User(String userId, String username, String email, String passwordHash, Mcpkit mcpkit)
+ +getUserId() String
+ +getUsername() String
+ +getEmail() String
+ +getPasswordHash() String
+ +getMcpkit() Mcpkit
+ -requireNonBlank(String value, String fieldName) String
+}
+SignupController --> SignupInputBoundary
+SignupInteractor ..|> SignupInputBoundary
+SignupInteractor --> SignupOutputBoundary
+SignupInteractor --> SignupDataAccessInterface
+SignupInteractor --> PasswordHasher
+SignupInteractor ..> User
+SignupPresenter ..|> SignupOutputBoundary
+SignupPresenter --> SignupViewModel
+HttpUserDataAccessObject ..|> SignupDataAccessInterface
+SqliteUserDataAccessObject ..|> SignupDataAccessInterface
+Pbkdf2PasswordHasher ..|> PasswordHasher
+SignupPageBinder --> SignupContent
+SignupPageBinder --> SignupController
+SignupPageBinder --> SignupViewModel
+SignupFactory ..> SignupInteractor : assembles
+SignupFactory ..> SignupPresenter : assembles
+SignupFactory ..> SignupController : assembles
+```
 
-[Open full-size image](docs/diagrams/signup-classes.svg) · [Editable Mermaid source](docs/diagrams/signup-classes.mmd)
+[View this diagram separately](docs/diagrams/signup-classes.md)
 
-#### API key and Account dependencies
+#### API key and Account classes
 
-![API key and Account dependencies](docs/diagrams/api-key-classes.png)
+```mermaid
+classDiagram
+class AccountContent {
+ -VBox profile
+ -VBox signedOut
+ -Label heading
+ -TextField username
+ -TextField email
+ -TextField userId
+ -TextField keyId
+ -Label message
+ -Label metadata
+ -Button create
+ -Button revoke
+ -Button login
+ -Runnable onCreate
+ -Consumer~String~ onRevoke
+ -boolean busy
+ +AccountContent()
+ -value(String id) TextField
+ -field(String title, TextField input) VBox
+ +renderProfile(String id, String name, String address) void
+ +showKeyProgress(boolean creating, boolean revoking) void
+ +showKeyMetadata(String id, String prefix, Instant createdAt) void
+ +clearRevokeKeyId() void
+ +setOnCreateKey(Runnable callback) void
+ +setOnRevokeKey(Consumer~String~ callback) void
+ +setOnLogin(Runnable callback) void
+ +setBusy(boolean value) void
+ -updateActions() void
+ +showMessage(String text) void
+ +showCreatedKey(String id, String rawKey) void
+}
+class AccountPageBinder {
+ -AccountContent view
+ -Session session
+ -Runnable showLogin
+ -CreateApiKeyController create
+ -RevokeApiKeyController revoke
+ -CreateApiKeyViewModel creation
+ -RevokeApiKeyViewModel revocation
+ -Runnable onRevokeFailure
+ +AccountPageBinder(AccountContent view, Session session, Runnable showLogin, CreateApiKeyController create, RevokeApiKeyController revoke, CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation, Runnable onCreateFailure, Runnable onRevokeFailure)
+ +AccountPageBinder(AccountContent view, Session session, Runnable showLogin, CreateApiKeyController create, RevokeApiKeyController revoke, CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation, Runnable onCreateFailure, Runnable onRevokeFailure, Executor executor)
+ +bind() void
+ -renderProfile() void
+}
+class ApiKey {
+ -String keyId
+ -String ownerUserId
+ -String keyHash
+ -String displayPrefix
+ -Instant createdAt
+ -Instant lastUsedAt
+ -Instant revokedAt
+ +ApiKey(String keyId, String ownerUserId, String keyHash, String displayPrefix, Instant createdAt)
+ +ApiKey(String keyId, String ownerUserId, String keyHash, String displayPrefix, Instant createdAt, Instant lastUsedAt, Instant revokedAt)
+ +getKeyId() String
+ +getOwnerUserId() String
+ +getKeyHash() String
+ +getDisplayPrefix() String
+ +getCreatedAt() Instant
+ +getLastUsedAt() Instant
+ +getRevokedAt() Instant
+ +isActive() boolean
+ +belongsTo(String userId) boolean
+ +revoke(Instant at) void
+ +markUsed(Instant at) void
+ -checkNotBeforeCreation(Instant at, String fieldName) void
+ -requireNonBlank(String value, String fieldName) String
+ -requireTime(Instant at, String fieldName) Instant
+}
+class ApiKeyCredentials {
+ <<interface>>
+ +generateSecret() String
+ +hashSecret(String secret) String
+}
+class CreateApiKeyController {
+ -CreateApiKeyInputBoundary useCase
+ +CreateApiKeyController(CreateApiKeyInputBoundary useCase)
+ +execute(String userId) void
+}
+class CreateApiKeyDataAccessInterface {
+ <<interface>>
+ +save(ApiKey apiKey) void
+}
+class CreateApiKeyInputBoundary {
+ <<interface>>
+ +execute(CreateApiKeyInputData inputData) void
+}
+class CreateApiKeyInteractor {
+ -CreateApiKeyDataAccessInterface dataAccess
+ -CreateApiKeyOutputBoundary presenter
+ -ApiKeyCredentials credentials
+ -Clock clock
+ -Supplier~String~ keyIdGenerator
+ +CreateApiKeyInteractor(CreateApiKeyDataAccessInterface dataAccess, CreateApiKeyOutputBoundary presenter, ApiKeyCredentials credentials)
+ +CreateApiKeyInteractor(CreateApiKeyDataAccessInterface dataAccess, CreateApiKeyOutputBoundary presenter, ApiKeyCredentials credentials, Clock clock, Supplier~String~ keyIdGenerator)
+ +execute(CreateApiKeyInputData input) void
+}
+class CreateApiKeyOutputBoundary {
+ <<interface>>
+ +prepareSuccessView(CreateApiKeyOutputData outputData) void
+ +prepareFailView(String errorMessage) void
+}
+class CreateApiKeyPresenter {
+ -CreateApiKeyViewModel viewModel
+ -Consumer~Runnable~ uiDispatcher
+ +CreateApiKeyPresenter(CreateApiKeyViewModel viewModel)
+ +CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, Consumer~Runnable~ uiDispatcher)
+ +prepareSuccessView(CreateApiKeyOutputData output) void
+ +prepareFailView(String errorMessage) void
+ +prepareRequestFailureView() void
+ -dispatchToJavaFx(Runnable action) void
+}
+class CreateApiKeyViewModel {
+ -ReadOnlyObjectWrapper~Result~ state
+ -Consumer~CreateApiKeyOutputData~ onKeyCreated
+ +setOnKeyCreated(Consumer~CreateApiKeyOutputData~ listener) void
+ +stateProperty() ReadOnlyObjectProperty~Result~
+ +getState() Result
+ ~showSuccess(CreateApiKeyOutputData output) void
+ ~showFailure(String errorMessage) void
+}
+class HttpApiKeyDataAccessObject {
+ -HttpDbClient client
+ +HttpApiKeyDataAccessObject(HttpDbClient client)
+ +save(ApiKey apiKey) void
+ +findById(String keyId) Optional~ApiKey~
+ +revoke(String keyId, String ownerUserId) void
+ -parseNullableInstant(JSONObject obj, String key) Instant
+}
+class RevokeApiKeyController {
+ -RevokeApiKeyInputBoundary useCase
+ +RevokeApiKeyController(RevokeApiKeyInputBoundary useCase)
+ +execute(String userId, String keyId) void
+}
+class RevokeApiKeyDataAccessInterface {
+ <<interface>>
+ +findById(String keyId) Optional~ApiKey~
+ +revoke(String keyId, String ownerUserId) void
+}
+class RevokeApiKeyInputBoundary {
+ <<interface>>
+ +execute(RevokeApiKeyInputData inputData) void
+}
+class RevokeApiKeyInteractor {
+ -RevokeApiKeyDataAccessInterface dataAccess
+ -RevokeApiKeyOutputBoundary presenter
+ +RevokeApiKeyInteractor(RevokeApiKeyDataAccessInterface dataAccess, RevokeApiKeyOutputBoundary presenter)
+ +execute(RevokeApiKeyInputData input) void
+}
+class RevokeApiKeyOutputBoundary {
+ <<interface>>
+ +prepareSuccessView(RevokeApiKeyOutputData outputData) void
+ +prepareFailView(String errorMessage) void
+}
+class RevokeApiKeyPresenter {
+ -RevokeApiKeyViewModel viewModel
+ -Consumer~Runnable~ uiDispatcher
+ +RevokeApiKeyPresenter(RevokeApiKeyViewModel viewModel)
+ +RevokeApiKeyPresenter(RevokeApiKeyViewModel viewModel, Consumer~Runnable~ uiDispatcher)
+ +prepareSuccessView(RevokeApiKeyOutputData output) void
+ +prepareFailView(String errorMessage) void
+ +prepareRequestFailureView() void
+ -dispatchToJavaFx(Runnable action) void
+}
+class RevokeApiKeyViewModel {
+ -ReadOnlyObjectWrapper~Result~ state
+ +stateProperty() ReadOnlyObjectProperty~Result~
+ +getState() Result
+ ~showSuccess(String keyId, boolean alreadyRevoked) void
+ ~showFailure(String errorMessage) void
+}
+class SecureApiKeyCredentials {
+ -SecureRandom random
+ +generateSecret() String
+ +hashSecret(String secret) String
+ +matches(String secret, String encodedHash) boolean
+}
+class Session {
+ -List~AuthStateListener~ authStateListeners
+ -LoginOutputData currentUser
+ +addAuthStateListener(AuthStateListener listener) void
+ +login(LoginOutputData data) void
+ +logout() void
+ +isLoggedIn() boolean
+ +getUserId() String
+ +getUsername() String
+ +getEmail() String
+ -notifyAuthStateChanged(boolean loggedIn) void
+}
+class SqliteApiKeyDataAccessObject {
+ -SqliteDatabaseManager dbManager
+ +SqliteApiKeyDataAccessObject(SqliteDatabaseManager dbManager)
+ +save(ApiKey apiKey) void
+ +findById(String keyId) Optional~ApiKey~
+ +revoke(String keyId, String ownerUserId) void
+}
+CreateApiKeyController --> CreateApiKeyInputBoundary
+CreateApiKeyInteractor ..|> CreateApiKeyInputBoundary
+CreateApiKeyInteractor --> CreateApiKeyOutputBoundary
+CreateApiKeyInteractor --> CreateApiKeyDataAccessInterface
+CreateApiKeyInteractor --> ApiKeyCredentials
+CreateApiKeyInteractor ..> ApiKey
+SecureApiKeyCredentials ..|> ApiKeyCredentials
+CreateApiKeyPresenter ..|> CreateApiKeyOutputBoundary
+CreateApiKeyPresenter --> CreateApiKeyViewModel
+RevokeApiKeyController --> RevokeApiKeyInputBoundary
+RevokeApiKeyInteractor ..|> RevokeApiKeyInputBoundary
+RevokeApiKeyInteractor --> RevokeApiKeyOutputBoundary
+RevokeApiKeyInteractor --> RevokeApiKeyDataAccessInterface
+RevokeApiKeyInteractor ..> ApiKey
+RevokeApiKeyPresenter ..|> RevokeApiKeyOutputBoundary
+RevokeApiKeyPresenter --> RevokeApiKeyViewModel
+HttpApiKeyDataAccessObject ..|> CreateApiKeyDataAccessInterface
+HttpApiKeyDataAccessObject ..|> RevokeApiKeyDataAccessInterface
+SqliteApiKeyDataAccessObject ..|> CreateApiKeyDataAccessInterface
+SqliteApiKeyDataAccessObject ..|> RevokeApiKeyDataAccessInterface
+AccountPageBinder --> AccountContent
+AccountPageBinder --> Session
+AccountPageBinder --> CreateApiKeyController
+AccountPageBinder --> RevokeApiKeyController
+AccountPageBinder --> CreateApiKeyViewModel
+AccountPageBinder --> RevokeApiKeyViewModel
+```
 
-[Open full-size image](docs/diagrams/api-key-classes.svg) · [Editable Mermaid source](docs/diagrams/api-key-classes.mmd)
+[View this diagram separately](docs/diagrams/api-key-classes.md)
 
 ### Sequence Diagrams
 
 #### Signup sequence
 
-![Signup sequence](docs/diagrams/signup-sequence.png)
+```mermaid
+sequenceDiagram
+actor User
+participant View as SignupContent
+participant Binder as SignupPageBinder
+participant Controller as SignupController
+participant UC as SignupInteractor
+participant Hash as PasswordHasher
+participant DAO as HttpUserDataAccessObject
+participant Server as UserDbHttpHandler / SQLite DAO
+participant Presenter as SignupPresenter
+participant VM as SignupViewModel
+User->>View: Submit username, email, password, confirmation
+View->>Binder: Registered submit callback
+Binder->>View: Set busy
+Binder->>Controller: execute(...) on background worker
+Controller->>UC: execute(SignupInputData)
+UC->>UC: Validate inputs
+alt Invalid input
+ UC->>Presenter: prepareFailView(message)
+else Valid input
+ UC->>Hash: hash(password)
+ Hash-->>UC: passwordHash
+ UC->>DAO: save(User)
+ DAO->>Server: One save request
+ Server->>Server: Insert with unique constraints
+ alt Saved
+  Server-->>DAO: Success
+  DAO-->>UC: Return
+  UC->>Presenter: prepareSuccessView(SignupOutputData)
+ else Conflict or storage failure
+  Server-->>DAO: Failure
+  DAO-->>UC: Exception
+  UC->>Presenter: prepareFailView(message)
+ end
+end
+Presenter->>VM: Publish result on JavaFX thread
+VM-->>Binder: State listener
+Binder->>View: Clear passwords and busy state, display result
+opt Successful signup
+ Binder->>Binder: Navigate to login
+ Binder->>View: Show welcome confirmation with username
+end
+```
 
-[Open full-size image](docs/diagrams/signup-sequence.svg) · [Editable Mermaid source](docs/diagrams/signup-sequence.mmd)
+[View this diagram separately](docs/diagrams/signup-sequence.md)
 
 #### Create API key sequence
 
-![Create API key sequence](docs/diagrams/create-key-sequence.png)
+```mermaid
+sequenceDiagram
+actor User
+participant View as AccountContent
+participant Binder as AccountPageBinder
+participant Session
+participant Controller as CreateApiKeyController
+participant UC as CreateApiKeyInteractor
+participant Cred as ApiKeyCredentials
+participant DAO as HttpApiKeyDataAccessObject
+participant Server as ApiKeyDbHttpHandler / SQLite DAO
+participant Presenter as CreateApiKeyPresenter
+participant VM as CreateApiKeyViewModel
+User->>View: Create API key
+View->>Binder: Registered create callback
+Binder->>Session: getUserId()
+Session-->>Binder: ownerUserId
+Binder->>View: Show creation progress
+Binder->>Controller: execute(ownerUserId) on background worker
+Controller->>UC: execute(input)
+UC->>Cred: generateSecret(), hashSecret(secret)
+Cred-->>UC: Raw secret and verification hash
+UC->>DAO: save(ApiKey with hash and metadata)
+DAO->>Server: Save key record
+alt Saved
+ Server-->>DAO: Success
+ DAO-->>UC: Return
+ UC->>Presenter: prepareSuccessView(output with raw secret)
+ Presenter->>VM: showSuccess(output) on JavaFX thread
+ VM-->>Binder: Safe metadata state listener
+ Binder->>View: Show ID, prefix, time, finish progress
+ VM-->>Binder: One-time key-created callback
+ Binder->>View: showCreatedKey(id, rawKey)
+ View-->>User: One-time secret dialog
+ User->>View: Close dialog
+ View->>View: Clear secret and identifier fields
+else Preparation or saving fails
+ UC->>Presenter: prepareFailView(message)
+ Presenter->>VM: Publish failure on JavaFX thread
+ VM-->>Binder: State listener
+ Binder->>View: Show error, finish progress
+end
+```
 
-[Open full-size image](docs/diagrams/create-key-sequence.svg) · [Editable Mermaid source](docs/diagrams/create-key-sequence.mmd)
+[View this diagram separately](docs/diagrams/create-key-sequence.md)
 
 #### Revoke API key sequence
 
-![Revoke API key sequence](docs/diagrams/revoke-key-sequence.png)
+```mermaid
+sequenceDiagram
+actor User
+participant View as AccountContent
+participant Binder as AccountPageBinder
+participant Session
+participant Controller as RevokeApiKeyController
+participant UC as RevokeApiKeyInteractor
+participant DAO as HttpApiKeyDataAccessObject
+participant Server as ApiKeyDbHttpHandler / SQLite DAO
+participant Presenter as RevokeApiKeyPresenter
+participant VM as RevokeApiKeyViewModel
+User->>View: Enter Key ID and choose Revoke
+View-->>User: Ask for confirmation
+alt User cancels
+ Note over User,View: No use-case request
+else User confirms
+ View->>Binder: Registered revoke callback(keyId)
+ Binder->>Session: getUserId()
+ Session-->>Binder: ownerUserId
+ Binder->>View: Show revocation progress
+ Binder->>Controller: execute(ownerUserId, keyId) on background worker
+ Controller->>UC: execute(input)
+ UC->>DAO: findById(keyId)
+ DAO->>Server: Load key record
+ Server-->>DAO: Record or no record
+ DAO-->>UC: Optional ApiKey
+ alt Missing key or wrong owner
+  UC->>Presenter: prepareFailView(unavailable)
+ else Already revoked
+  UC->>Presenter: prepareSuccessView(alreadyRevoked=true)
+ else Active owned key
+  UC->>DAO: revoke(keyId, ownerUserId)
+  DAO->>Server: Update revocation time with owner check
+  alt Saved
+   Server-->>DAO: Success
+   DAO-->>UC: Return
+   UC->>Presenter: prepareSuccessView(alreadyRevoked=false)
+  else Save fails
+   DAO-->>UC: Exception
+   UC->>Presenter: prepareFailView(message)
+  end
+ end
+ Presenter->>VM: Publish result on JavaFX thread
+ VM-->>Binder: State listener
+ Binder->>View: Finish progress and display result
+ opt Successful or already revoked
+  Binder->>View: Clear Key ID input
+ end
+end
+```
 
-[Open full-size image](docs/diagrams/revoke-key-sequence.svg) · [Editable Mermaid source](docs/diagrams/revoke-key-sequence.mmd)
+[View this diagram separately](docs/diagrams/revoke-key-sequence.md)
 
+Class diagrams list declared fields, constructors and methods of the named classes.
+Inherited members appear on the parent class. Java-generated record accessors are implicit.
+Visibility: public (+), private (-), protected (#), package (~).
 Class arrows show source dependencies; sequence arrows show runtime calls.
-These diagrams reflect the current working tree and omit unrelated details for readability.
 
 ---
 
@@ -509,19 +1108,45 @@ Run `mvn -version` to check which JDK Maven is using.
 mvn compile
 ```
 
-To launch the JavaFX window from the project directory, run:
+### Desktop Client: Connect to the Deployed Server
+
+Run the following command from the project directory in a terminal (macOS/Linux).
+Replace the secret placeholder with the value provided privately by the team:
 
 ```sh
+MCP_GATEWAY_URL=https://project207.zhiyi1214.com \
+MCP_INTERNAL_SECRET='<team-provided-secret>' \
 mvn javafx:run
 ```
 
-### Cloud Gateway Server
+This starts the JavaFX desktop application and connects its persistence requests to
+the deployed gateway. You do not need to start another gateway server for this mode.
+The environment variables apply to this command only; use them again on the next launch.
+If using an IDE Run configuration instead, configure the same environment variables there.
 
-To start the cloud HTTP server (hosting both `/mcp` for MCP clients and `/db/*` for the desktop client), set `MCP_INTERNAL_SECRET` and run:
+| Client variable | Purpose |
+| --- | --- |
+| `MCP_GATEWAY_URL` | Base URL of the server used by the desktop HTTP DAOs. |
+| `MCP_INTERNAL_SECRET` | Internal API secret matching the server configuration. |
+
+Without a configured server connection, the window can open, but operations that
+require remote storage, such as registration and login, cannot complete.
+Use your own test account when testing against the deployed server, as changes persist remotely.
+Never commit the real internal secret to the repository or include it in screenshots or PRs.
+
+### Cloud Gateway Server: Run Your Own Instance
+
+This section is for local backend development or deployment. It is not an additional
+step when using the deployed server above. To host `/mcp` and the internal `/db/*`
+endpoints yourself, choose a secret and run:
 
 ```sh
-MCP_INTERNAL_SECRET=change-me mvn compile exec:java@gateway
+MCP_INTERNAL_SECRET='<your-server-secret>' mvn compile exec:java@gateway
 ```
+
+To connect the desktop client to this local instance, run the desktop command in a
+second terminal with `MCP_GATEWAY_URL=http://localhost:8080` and the same secret.
+If you change the server port, update the client URL accordingly.
 
 #### Environment Variables
 

@@ -10,7 +10,7 @@ import javafx.scene.control.Label;
  * Marketplace-specific {@link McpCard} displaying a hover-activated {@code Space} preview hint in
  * the header and an {@code + Add} / {@code ✓ Added} action button in the footer.
  */
-public final class MarketMcpCard extends McpCard implements ToolkitAddable {
+public final class MarketMcpCard extends McpCard implements McpkitAddable {
     private static final PseudoClass ADDED_PSEUDO_CLASS = PseudoClass.getPseudoClass("added");
 
     private final Button actionButton;

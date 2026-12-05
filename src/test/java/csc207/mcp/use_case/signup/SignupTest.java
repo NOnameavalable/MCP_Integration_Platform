@@ -42,7 +42,7 @@ public final class SignupTest {
         check(saved.getUsername().equals("alice"), "username stripped");
         check(saved.getEmail().equals("alice@example.test"), "email stripped");
         check(saved.getPasswordHash().equals("hash: secret "), "password whitespace preserved for hashing");
-        check(saved.getMcpkit() != null, "new account owns toolkit");
+        check(saved.getMcpkit() != null, "new account owns MCP kit");
         check(result.output.getUserId().equals("u1"), "safe output identity");
         check(result.output.getUsername().equals("alice"), "safe output username");
         check(result.output.getEmail().equals("alice@example.test"), "safe output email");

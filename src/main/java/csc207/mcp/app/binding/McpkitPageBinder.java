@@ -1,6 +1,6 @@
 package csc207.mcp.app.binding;
 
-import csc207.mcp.frameworks_and_drivers.view.content.ToolkitContent;
+import csc207.mcp.frameworks_and_drivers.view.content.McpkitContent;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
@@ -8,17 +8,17 @@ import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
-/** Connects the toolkit page to the session and the user's saved MCP servers. */
-public final class ToolkitPageBinder extends PageBinder {
-  private final ToolkitContent view;
+/** Connects the MCP kit page to the session and the user's saved MCP servers. */
+public final class McpkitPageBinder extends PageBinder {
+  private final McpkitContent view;
   private final McpkitViewModel model;
   private final ListMcpkitController listController;
   private final Session session;
   private final Runnable showLogin;
   private final Runnable showHome;
 
-  /** Creates a binder using a virtual background thread for loading the user's toolkit. */
-  public ToolkitPageBinder(ToolkitContent view, McpkitViewModel model,
+  /** Creates a binder using a virtual background thread for loading the user's MCP kit. */
+  public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
       ListMcpkitController listController, Runnable onRequestFailure, Session session,
       Runnable showLogin, Runnable showHome) {
     this(view, model, listController, onRequestFailure, session, showLogin, showHome,
@@ -26,7 +26,7 @@ public final class ToolkitPageBinder extends PageBinder {
   }
 
   /** Creates a binder using the caller's background executor. */
-  public ToolkitPageBinder(ToolkitContent view, McpkitViewModel model,
+  public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
       ListMcpkitController listController, Runnable onRequestFailure, Session session,
       Runnable showLogin, Runnable showHome, Executor executor) {
     super(executor, onRequestFailure);
@@ -43,8 +43,8 @@ public final class ToolkitPageBinder extends PageBinder {
     view.setOnLogin(showLogin);
     view.setOnBrowseMarket(showHome);
 
-    model.stateProperty().addListener((observable, before, state) -> renderToolkit(state));
-    renderToolkit(model.getState());
+    model.stateProperty().addListener((observable, before, state) -> renderMcpkit(state));
+    renderMcpkit(model.getState());
 
     session.addAuthStateListener(this::handleAuthStateChanged);
     handleAuthStateChanged(session.isLoggedIn());
@@ -62,7 +62,7 @@ public final class ToolkitPageBinder extends PageBinder {
     }
   }
 
-  private void renderToolkit(McpkitState state) {
+  private void renderMcpkit(McpkitState state) {
     if (state == null) {
       view.showEmpty();
     } else if (!state.getStatus()

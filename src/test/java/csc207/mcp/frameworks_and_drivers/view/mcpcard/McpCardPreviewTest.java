@@ -8,7 +8,7 @@ import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpGatewayContent;
-import csc207.mcp.frameworks_and_drivers.view.content.ToolkitContent;
+import csc207.mcp.frameworks_and_drivers.view.content.McpkitContent;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.FixedSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
@@ -73,7 +73,7 @@ public final class McpCardPreviewTest {
 
             ContentView login = new LoginContent();
             ContentView account = new AccountContent();
-            ContentView toolkit = new ToolkitContent();
+            ContentView mcpkit = new McpkitContent();
             ContentView gateway = new McpGatewayContent();
             HomeContent home = new HomeContent(expandedOverlay);
             home.setOnLogin(() -> root.setCenter(login));
@@ -91,7 +91,7 @@ public final class McpCardPreviewTest {
             ToggleableSidebar expandable = new ExpandableSidebar(
                     root.widthProperty(),
                     () -> root.setCenter(account),
-                    () -> root.setCenter(toolkit),
+                    () -> root.setCenter(mcpkit),
                     () -> root.setCenter(gateway));
             Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
@@ -101,7 +101,7 @@ public final class McpCardPreviewTest {
             root.setCenter(home);
 
             PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, account, toolkit, gateway);
+            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway);
             for (ContentView page : pages) {
                 page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
             }

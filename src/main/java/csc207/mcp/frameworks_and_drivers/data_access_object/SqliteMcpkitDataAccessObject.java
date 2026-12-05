@@ -2,7 +2,7 @@ package csc207.mcp.frameworks_and_drivers.data_access_object;
 
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitDataAccessInterface;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 
@@ -16,7 +16,7 @@ import java.util.List;
 /** SQLite DAO for user mcpkits and MCP server catalog lookups. */
 public class SqliteMcpkitDataAccessObject
         implements ListMcpkitDataAccessInterface, RemoveFromMcpkitDataAccessInterface,
-        AddToToolkitDataAccessInterface {
+        AddToMcpkitDataAccessInterface {
     private final SqliteDatabaseManager dbManager;
 
     public SqliteMcpkitDataAccessObject(SqliteDatabaseManager dbManager) {
@@ -86,10 +86,10 @@ public class SqliteMcpkitDataAccessObject
             ps.setString(1, userId);
             ps.setString(2, serverId);
             if (ps.executeUpdate() == 0) {
-                throw new IllegalArgumentException("This MCP server is already in your toolkit.");
+                throw new IllegalArgumentException("This MCP server is already in your MCP kit.");
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Failed to save the toolkit association", e);
+            throw new IllegalStateException("Failed to save the MCP kit association", e);
         }
     }
 

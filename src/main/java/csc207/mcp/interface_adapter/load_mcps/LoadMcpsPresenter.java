@@ -17,7 +17,7 @@ public final class LoadMcpsPresenter implements LoadMcpsOutputBoundary {
         this(viewModel, LoadMcpsPresenter::dispatchToJavaFx);
     }
 
-    /** Allows deterministic UI dispatch in tests without starting the toolkit. */
+    /** Allows deterministic UI dispatch in tests without starting the MCP kit. */
     public LoadMcpsPresenter(MarketViewModel viewModel, Consumer<Runnable> uiDispatcher) {
         this.viewModel = Objects.requireNonNull(viewModel);
         this.uiDispatcher = Objects.requireNonNull(uiDispatcher);

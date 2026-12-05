@@ -4,10 +4,10 @@ import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.User;
 import csc207.mcp.frameworks_and_drivers.gateway.McpGatewayServer;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInputData;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitInteractor;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputBoundary;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputData;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInputData;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInteractor;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputBoundary;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputData;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -161,7 +161,7 @@ public final class HttpDaoIntegrationTest {
             mcpkitDao.removeFromUserMcpkit("u1", "m1");
             check(mcpkitDao.getMcpkitByUserId("u1").isEmpty(), "removeFromUserMcpkit removes entry");
 
-            addToToolkitOverHttp(db, client);
+            addToMcpkitOverHttp(db, client);
             server.stop();
             server = null;
             try {
@@ -184,7 +184,7 @@ public final class HttpDaoIntegrationTest {
         }
     }
 
-    private static void addToToolkitOverHttp(SqliteDatabaseManager db, HttpDbClient client) throws Exception {
+    private static void addToMcpkitOverHttp(SqliteDatabaseManager db, HttpDbClient client) throws Exception {
         try (var conn = db.getConnection(); var stmt = conn.createStatement()) {
             stmt.execute("INSERT INTO mcp_servers (mcp_id, name, description, url) "
                     + "VALUES ('m2', 'search', 'Search MCP', 'https://search.example.com/mcp')");
@@ -205,8 +205,8 @@ public final class HttpDaoIntegrationTest {
 
         int[] successes = {0};
         int[] failures = {0};
-        AddToToolkitOutputBoundary presenter = new AddToToolkitOutputBoundary() {
-            public void prepareSuccessView(AddToToolkitOutputData data) {
+        AddToMcpkitOutputBoundary presenter = new AddToMcpkitOutputBoundary() {
+            public void prepareSuccessView(AddToMcpkitOutputData data) {
                 successes[0]++;
                 check(dao.getMcpkitByUserId(data.getUserId()).stream()
                         .anyMatch(mcp -> mcp.getMcpId().equals(data.getServerId())),
@@ -217,9 +217,9 @@ public final class HttpDaoIntegrationTest {
                 failures[0]++;
             }
         };
-        AddToToolkitInteractor interactor = new AddToToolkitInteractor(dao, presenter);
-        interactor.excute(new AddToToolkitInputData("u1", "m2"));
-        interactor.excute(new AddToToolkitInputData("u1", "m2"));
+        AddToMcpkitInteractor interactor = new AddToMcpkitInteractor(dao, presenter);
+        interactor.excute(new AddToMcpkitInputData("u1", "m2"));
+        interactor.excute(new AddToMcpkitInputData("u1", "m2"));
         check(successes[0] == 1 && failures[0] == 1, "Interactor adds through HTTP and rejects duplicates");
         expectMcpkitFailure(() -> dao.save("u1", "missing"), "HTTP save rejects an unknown MCP");
         expectMcpkitFailure(() -> dao.save("missing", "m1"), "HTTP save rejects an unknown user");
@@ -228,9 +228,9 @@ public final class HttpDaoIntegrationTest {
 
         User alice = new SqliteUserDataAccessObject(db).findByIdentifier("alice");
         check(alice.getEmail().equals("Alice@Example.com") && alice.getPasswordHash().equals("pw-hash-1"),
-                "HTTP toolkit writes preserve account fields");
+                "HTTP MCP kit writes preserve account fields");
         expectMcpkitFailure(() -> client.post("/db/mcpkit/get-user-by-id", new JSONObject().put("userId", "u1")),
-                "The old toolkit endpoint no longer returns full user records");
+                "The old MCP kit endpoint no longer returns full user records");
         try (var conn = db.getConnection(); var stmt = conn.createStatement()) {
             stmt.execute("ALTER TABLE mcp_servers RENAME TO unavailable_mcp_servers");
         }

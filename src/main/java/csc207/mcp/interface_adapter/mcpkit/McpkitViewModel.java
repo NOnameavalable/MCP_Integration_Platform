@@ -4,14 +4,14 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 
 /**
- * JavaFX-observable view model holding the current {@link McpkitState} for the user's toolkit.
+ * JavaFX-observable view model holding the current {@link McpkitState} for the user's MCP kit.
  */
 public class McpkitViewModel {
     private final ReadOnlyObjectWrapper<McpkitState> state =
             new ReadOnlyObjectWrapper<>(this, "state", new McpkitState());
 
     /**
-     * Replaces the current toolkit state snapshot and notifies observers.
+     * Replaces the current MCP kit state snapshot and notifies observers.
      *
      * @param newState the new {@link McpkitState} snapshot
      */
@@ -20,7 +20,7 @@ public class McpkitViewModel {
     }
 
     /**
-     * Returns the current toolkit state snapshot.
+     * Returns the current MCP kit state snapshot.
      *
      * @return the latest {@link McpkitState}
      */
@@ -29,7 +29,7 @@ public class McpkitViewModel {
     }
 
     /**
-     * Returns a read-only view of the observable toolkit state property.
+     * Returns a read-only view of the observable MCP kit state property.
      *
      * @return the observable {@link McpkitState} property
      */

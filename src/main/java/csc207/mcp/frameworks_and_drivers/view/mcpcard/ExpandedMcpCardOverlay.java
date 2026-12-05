@@ -22,10 +22,10 @@ import javafx.util.Duration;
 /**
  * Expanded MCP detail card displayed as a bounded overlay preview (up to 540 x 500 px) centered
  * over the hovered {@link McpCard}, showing the server description, full tool list with parameters
- * and descriptions, and toolkit membership action button.
+ * and descriptions, and MCP kit membership action button.
  */
 public final class ExpandedMcpCardOverlay extends McpDetailCard
-        implements McpCardOverlay, ToolkitAddable {
+        implements McpCardOverlay, McpkitAddable {
     private static final double MAX_CARD_WIDTH = 540;
     private static final double MAX_CARD_HEIGHT = 500;
     private static final double ORIGIN_SCALE = 0.56;
@@ -48,7 +48,7 @@ public final class ExpandedMcpCardOverlay extends McpDetailCard
 
     /**
      * Builds the expanded overlay card with bounded dimensions, overlay shadow styling, release
-     * hint, and add-to-toolkit action button, hidden and mouse-transparent until opened.
+     * hint, and add-to-MCP kit action button, hidden and mouse-transparent until opened.
      */
     public ExpandedMcpCardOverlay() {
         getStyleClass().add("expanded-mcp-card");
@@ -180,7 +180,7 @@ public final class ExpandedMcpCardOverlay extends McpDetailCard
         this.showing = true;
 
         setMcpData(sourceCard.getMcpData());
-        setAdded(sourceCard instanceof ToolkitAddable addable && addable.isAdded());
+        setAdded(sourceCard instanceof McpkitAddable addable && addable.isAdded());
         setVisible(true);
         setMouseTransparent(false);
 

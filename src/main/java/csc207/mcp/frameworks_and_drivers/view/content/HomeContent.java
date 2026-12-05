@@ -100,7 +100,7 @@ public final class HomeContent extends ContentView {
    */
   public void showMcps(List<McpData> mcps) {
     // TODO: Retain expandedOverlay reference, listen to McpkitViewModel state changes, and
-    // wire ToolkitAddable#setAdded + setOnAddAction on both MarketMcpCard instances and
+    // wire McpkitAddable#setAdded + setOnAddAction on both MarketMcpCard instances and
     // ExpandedMcpCardOverlay.
     List<MarketMcpCard> cardNodes = mcps.stream()
         .map(MarketMcpCard::new)

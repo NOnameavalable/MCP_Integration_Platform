@@ -7,10 +7,10 @@ import javafx.css.PseudoClass;
 import javafx.scene.control.Button;
 
 /**
- * Embedded Toolkit detail card that fills its parent pane and provides a two-step confirmation
+ * Embedded MCP kit detail card that fills its parent pane and provides a two-step confirmation
  * {@code Remove} action in the footer.
  */
-public final class ToolkitDetailCard extends McpDetailCard implements ToolkitRemovable {
+public final class McpkitDetailCard extends McpDetailCard implements McpkitRemovable {
     private static final PseudoClass CONFIRMING_PSEUDO_CLASS =
             PseudoClass.getPseudoClass("confirming");
 
@@ -19,21 +19,21 @@ public final class ToolkitDetailCard extends McpDetailCard implements ToolkitRem
     private boolean confirmingRemove;
 
     /**
-     * Constructs an embedded Toolkit detail card with no remove callback attached yet.
+     * Constructs an embedded MCP kit detail card with no remove callback attached yet.
      */
-    public ToolkitDetailCard() {
+    public McpkitDetailCard() {
         this(null);
     }
 
     /**
-     * Constructs an embedded Toolkit detail card with an optional callback invoked after the user
+     * Constructs an embedded MCP kit detail card with an optional callback invoked after the user
      * confirms removal.
      *
      * @param onRemoveAction optional callback receiving the removed {@link McpData}
      */
-    public ToolkitDetailCard(Consumer<McpData> onRemoveAction) {
+    public McpkitDetailCard(Consumer<McpData> onRemoveAction) {
         this.onRemoveAction = onRemoveAction;
-        getStyleClass().add("toolkit-detail-card");
+        getStyleClass().add("mcpkit-detail-card");
         setMinSize(0, 0);
         setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 

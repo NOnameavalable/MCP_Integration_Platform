@@ -1,9 +1,5 @@
 # Signup sequence
 
-![Signup sequence](signup-sequence.png)
-
-[Full-size SVG](signup-sequence.svg) · [Mermaid source](signup-sequence.mmd)
-
 ```mermaid
 sequenceDiagram
 actor User
@@ -42,9 +38,11 @@ else Valid input
 end
 Presenter->>VM: Publish result on JavaFX thread
 VM-->>Binder: State listener
-Binder->>View: Clear passwords and busy state; display result
+Binder->>View: Clear passwords and busy state, display result
 opt Successful signup
  Binder->>Binder: Navigate to login
  Binder->>View: Show welcome confirmation with username
 end
 ```
+
+[Back to README](../../README.md#design-diagrams)

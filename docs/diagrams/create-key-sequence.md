@@ -1,9 +1,5 @@
 # Create API key sequence
 
-![Create API key sequence](create-key-sequence.png)
-
-[Full-size SVG](create-key-sequence.svg) · [Mermaid source](create-key-sequence.mmd)
-
 ```mermaid
 sequenceDiagram
 actor User
@@ -34,7 +30,7 @@ alt Saved
  UC->>Presenter: prepareSuccessView(output with raw secret)
  Presenter->>VM: showSuccess(output) on JavaFX thread
  VM-->>Binder: Safe metadata state listener
- Binder->>View: Show ID, prefix, time; finish progress
+ Binder->>View: Show ID, prefix, time, finish progress
  VM-->>Binder: One-time key-created callback
  Binder->>View: showCreatedKey(id, rawKey)
  View-->>User: One-time secret dialog
@@ -44,6 +40,8 @@ else Preparation or saving fails
  UC->>Presenter: prepareFailView(message)
  Presenter->>VM: Publish failure on JavaFX thread
  VM-->>Binder: State listener
- Binder->>View: Show error; finish progress
+ Binder->>View: Show error, finish progress
 end
 ```
+
+[Back to README](../../README.md#design-diagrams)

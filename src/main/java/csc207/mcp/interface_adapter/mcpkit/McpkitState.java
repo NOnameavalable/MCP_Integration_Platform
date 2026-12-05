@@ -12,7 +12,7 @@ public class McpkitState {
     private final List<McpData> mcpkitList;
 
     /**
-     * Creates an empty initial state with no status message and an empty toolkit list.
+     * Creates an empty initial state with no status message and an empty MCP kit list.
      */
     public McpkitState() {
         this("", false, List.of());
@@ -23,7 +23,7 @@ public class McpkitState {
      *
      * @param message the status or error message to display
      * @param status {@code true} if the last operation succeeded, {@code false} otherwise
-     * @param mcpkitList the MCP servers currently in the user's toolkit (may be {@code null})
+     * @param mcpkitList the MCP servers currently in the user's MCP kit (may be {@code null})
      */
     public McpkitState(String message, boolean status, List<McpData> mcpkitList) {
         this.message = message;
@@ -32,7 +32,7 @@ public class McpkitState {
     }
 
     /**
-     * Returns the feedback or error message from the last toolkit operation.
+     * Returns the feedback or error message from the last MCP kit operation.
      *
      * @return the status message
      */
@@ -41,7 +41,7 @@ public class McpkitState {
     }
 
     /**
-     * Returns whether the last toolkit operation succeeded.
+     * Returns whether the last MCP kit operation succeeded.
      *
      * @return {@code true} on success, {@code false} on failure or initial state
      */
@@ -50,9 +50,9 @@ public class McpkitState {
     }
 
     /**
-     * Returns an unmodifiable list of MCP entries in the user's toolkit.
+     * Returns an unmodifiable list of MCP entries in the user's MCP kit.
      *
-     * @return the toolkit's {@link McpData} entries
+     * @return the MCP kit's {@link McpData} entries
      */
     public List<McpData> getMcpkitList() {
         return this.mcpkitList;

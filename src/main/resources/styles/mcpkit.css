@@ -1,24 +1,24 @@
 /* ====== Outer Panel Override ====== */
-.toolkit-content .content-panel {
+.mcpkit-content .content-panel {
     -fx-padding: 14 20 14 10;
 }
 
-.toolkit-root {
+.mcpkit-root {
     -fx-spacing: 30;
 }
 
 /* ====== Page Header ====== */
-.toolkit-header {
+.mcpkit-header {
     -fx-padding: 15 4 0 25;
 }
 
-.toolkit-title {
+.mcpkit-title {
     -fx-text-fill: #333943;
     -fx-font-size: 27px;
     -fx-font-weight: normal;
 }
 
-.toolkit-browse-button {
+.mcpkit-browse-button {
     -fx-background-color: #374151;
     -fx-text-fill: #FFFFFF;
     -fx-font-size: 13.5px;
@@ -28,40 +28,40 @@
     -fx-cursor: hand;
 }
 
-.toolkit-browse-button:hover {
+.mcpkit-browse-button:hover {
     -fx-background-color: #4B5563;
 }
 
-.toolkit-browse-button:pressed {
+.mcpkit-browse-button:pressed {
     -fx-background-color: #1F2937;
 }
 
 /* ====== Split Layout & Columns ====== */
-.toolkit-split {
+.mcpkit-split {
     -fx-spacing: 16;
 }
 
-.toolkit-server-column {
+.mcpkit-server-column {
     -fx-spacing: 6;
 }
 
-.toolkit-section-label {
+.mcpkit-section-label {
     -fx-text-fill: #636C7B;
     -fx-font-size: 11.5px;
     -fx-font-weight: normal;
     -fx-padding: 0 0 0 25;
 }
 
-/* ====== Empty Toolkit State ====== */
-.toolkit-empty-pane {
+/* ====== Empty Mcpkit State ====== */
+.mcpkit-empty-pane {
     -fx-padding: 0 24 48 24;
 }
 
-.toolkit-empty-content {
+.mcpkit-empty-content {
     -fx-spacing: 10;
 }
 
-.toolkit-empty-icon-badge {
+.mcpkit-empty-icon-badge {
     -fx-min-width: 58px;
     -fx-min-height: 58px;
     -fx-pref-width: 58px;
@@ -76,21 +76,21 @@
     -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.06), 14, 0, 0, 4);
 }
 
-.toolkit-empty-title {
+.mcpkit-empty-title {
     -fx-text-fill: #333943;
     -fx-font-size: 24px;
     -fx-font-weight: normal;
     -fx-padding: 10 0 0 0;
 }
 
-.toolkit-empty-subtitle {
+.mcpkit-empty-subtitle {
     -fx-text-fill: #636C7B;
     -fx-font-size: 13px;
     -fx-line-spacing: 3px;
 }
 
 /* ====== Signed-Out Primary Button ====== */
-.toolkit-signin-button {
+.mcpkit-signin-button {
     -fx-background-color: #374151;
     -fx-text-fill: #FFFFFF;
     -fx-font-size: 14px;
@@ -100,10 +100,10 @@
     -fx-cursor: hand;
 }
 
-.toolkit-signin-button:hover {
+.mcpkit-signin-button:hover {
     -fx-background-color: #4B5563;
 }
 
-.toolkit-signin-button:pressed {
+.mcpkit-signin-button:pressed {
     -fx-background-color: #1F2937;
 }

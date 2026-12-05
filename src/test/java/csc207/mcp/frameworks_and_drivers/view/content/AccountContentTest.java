@@ -5,7 +5,6 @@ import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.interface_adapter.Session;
-import csc207.mcp.interface_adapter.account.AccountViewModel;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
 import csc207.mcp.use_case.login.LoginOutputData;
@@ -83,7 +82,6 @@ public final class AccountContentTest {
     AtomicInteger saves = new AtomicInteger();
     AtomicInteger revokes = new AtomicInteger();
     Session session = new Session();
-    AccountViewModel account = new AccountViewModel();
     CreateApiKeyViewModel creation = new CreateApiKeyViewModel();
     RevokeApiKeyViewModel revocation = new RevokeApiKeyViewModel();
     try {
@@ -107,7 +105,7 @@ public final class AccountContentTest {
             saved.get().revoke(Instant.now()); revokes.incrementAndGet();
           }
         }, revocation, Platform::runLater);
-        new AccountPageBinder(view, account, session, () -> { }, create.controller(),
+        new AccountPageBinder(view, session, () -> { }, create.controller(),
             revoke.controller(), creation, revocation, create.onRequestFailure(),
             revoke.onRequestFailure(), task -> {
               if (reject.get()) { throw new java.util.concurrent.RejectedExecutionException(); }
@@ -123,7 +121,8 @@ public final class AccountContentTest {
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        check(account.getState().outcome() == AccountViewModel.Outcome.ERROR, "failure in page model");
+        check(!message().isBlank() && message().equals(creation.getState().getErrorMessage()),
+            "creation error displayed");
         check(!message().contains("private"), "internal failure is sanitized");
         check(!button("create-key").isDisabled(), "failure restores controls");
         failCreate.set(false); button("create-key").fire();
@@ -131,8 +130,9 @@ public final class AccountContentTest {
       queued.getAndSet(null).run();
       fx(() -> {
         check(saves.get() == 1, "factory use case persisted one key");
-        check(account.getState().displayPrefix().equals(saved.get().getDisplayPrefix()), "prefix forwarded");
-        check(account.getState().createdAt().equals(saved.get().getCreatedAt()), "timestamp forwarded");
+        String metadata = ((Label) view.lookup("#account-key-metadata")).getText();
+        check(metadata.contains(saved.get().getDisplayPrefix()), "safe prefix rendered");
+        check(metadata.contains(saved.get().getCreatedAt().toString()), "timestamp rendered");
         check(input("key-id").getText().isEmpty(), "creation does not select key for revocation");
         check(button("revoke-key").isDisabled(), "creation does not enable revoke");
         for (Window window : List.copyOf(Window.getWindows())) {
@@ -144,7 +144,6 @@ public final class AccountContentTest {
             }
           }
         }
-        check(((Label) view.lookup("#account-key-metadata")).getText().contains(saved.get().getDisplayPrefix()), "safe metadata rendered");
         screenshot();
         confirmRevoke(saved.get().getKeyId(), false);
         check(queued.get() == null, "cancel does not invoke use case");
@@ -173,15 +172,16 @@ public final class AccountContentTest {
         reject.set(true); confirmRevoke(saved.get().getKeyId(), true);
       });
       fx(() -> {
-        check(revocation.getState().getErrorMessage().equals(account.getState().error()), "rejected revoke routes to correct model");
+        check(revocation.getState().getErrorMessage().equals(message()), "rejected revoke displays the revoke error");
         check(!button("create-key").isDisabled(), "rejected request restores controls");
         reject.set(false); button("create-key").fire();
         ((Task<?>) queued.getAndSet(null)).cancel();
       });
       fx(() -> {
-        check(account.getState().operation() == AccountViewModel.Operation.IDLE, "cancelled task resets operation");
+        check(!button("create-key").isDisabled(), "cancelled task restores controls");
         session.logout();
-        check(input("email").getText().isEmpty() && account.getState().keyId().isEmpty(), "session change clears page metadata");
+        check(input("email").getText().isEmpty()
+            && ((Label) view.lookup("#account-key-metadata")).getText().isEmpty(), "session change clears page metadata");
         check(view.lookup("#account-logout") == null, "no unscoped logout action");
         stage.close();
       });

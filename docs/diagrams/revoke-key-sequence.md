@@ -1,9 +1,5 @@
 # Revoke API key sequence
 
-![Revoke API key sequence](revoke-key-sequence.png)
-
-[Full-size SVG](revoke-key-sequence.svg) · [Mermaid source](revoke-key-sequence.mmd)
-
 ```mermaid
 sequenceDiagram
 actor User
@@ -55,3 +51,5 @@ else User confirms
  end
 end
 ```
+
+[Back to README](../../README.md#design-diagrams)

@@ -16,7 +16,7 @@ public final class SearchMarketPresenter implements SearchMarketOutputBoundary {
         this(viewModel, SearchMarketPresenter::dispatchToJavaFx);
     }
 
-    /** Allows deterministic UI dispatch in tests without starting the toolkit. */
+    /** Allows deterministic UI dispatch in tests without starting the MCP kit. */
     public SearchMarketPresenter(SearchMarketViewModel viewModel, Consumer<Runnable> uiDispatcher) {
         this.viewModel = Objects.requireNonNull(viewModel);
         this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
