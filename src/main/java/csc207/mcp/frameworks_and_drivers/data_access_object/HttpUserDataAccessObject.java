@@ -4,6 +4,8 @@ import csc207.mcp.entity.User;
 import csc207.mcp.use_case.login.LoginDataAccessInterface;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import java.util.Objects;
+import csc207.mcp.use_case.common.DataAccessException;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Client-side HTTP DAO for user registration and authentication. */
@@ -32,11 +34,16 @@ public final class HttpUserDataAccessObject
         if (res.isNull("user")) {
             return null;
         }
-        JSONObject obj = res.getJSONObject("user");
-        return new User(
-                obj.getString("userId"),
-                obj.getString("username"),
-                obj.getString("email"),
-                obj.getString("passwordHash"));
+        try {
+            JSONObject obj = res.getJSONObject("user");
+            return new User(
+                    obj.getString("userId"),
+                    obj.getString("username"),
+                    obj.getString("email"),
+                    obj.getString("passwordHash"));
+        } catch (JSONException e) {
+            throw new DataAccessException(DataAccessException.Kind.UNEXPECTED,
+                    "Malformed user in find-by-identifier response", e);
+        }
     }
 }

@@ -98,7 +98,7 @@ public class Main extends Application {
         // ===== 2. Pages & Use Case Wiring =====
         // -- Auth (Login & Signup) --
         LoginViewModel loginModel = new LoginViewModel();
-        var loginWired = LoginFactory.create(loginModel);
+        var loginWired = LoginFactory.create(loginModel, notices);
         LoginContent login = new LoginContent();
         SignupContent signup = new SignupContent();
         SignupViewModel signupModel = new SignupViewModel();

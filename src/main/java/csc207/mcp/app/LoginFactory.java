@@ -5,6 +5,7 @@ import csc207.mcp.frameworks_and_drivers.security.Pbkdf2PasswordHasher;
 import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginPresenter;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.login.LoginDataAccessInterface;
 import csc207.mcp.use_case.login.LoginInteractor;
 import java.util.function.Consumer;
@@ -15,16 +16,18 @@ public final class LoginFactory {
     private LoginFactory() {}
 
     /** Production entry point; resolves remote gateway configuration when login is submitted. */
-    public static WiredController<LoginController> create(LoginViewModel viewModel) {
-        return assemble(remoteDataAccess(), new LoginPresenter(viewModel));
+    public static WiredController<LoginController> create(
+            LoginViewModel viewModel, NoticeViewModel notices) {
+        return assemble(remoteDataAccess(), new LoginPresenter(viewModel, notices));
     }
 
     /** Testing entry point with an injected DAO and custom UI dispatcher. */
     public static WiredController<LoginController> create(
             LoginDataAccessInterface dataAccess,
             LoginViewModel viewModel,
+            NoticeViewModel notices,
             Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new LoginPresenter(viewModel, uiDispatcher));
+        return assemble(dataAccess, new LoginPresenter(viewModel, notices, uiDispatcher));
     }
 
     private static LoginDataAccessInterface remoteDataAccess() {

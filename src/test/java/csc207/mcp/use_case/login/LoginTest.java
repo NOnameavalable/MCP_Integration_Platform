@@ -11,6 +11,10 @@ import csc207.mcp.frameworks_and_drivers.security.Pbkdf2PasswordHasher;
 import csc207.mcp.app.WiredController;
 import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
+import csc207.mcp.interface_adapter.notice.CommonNotices;
+import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
+import csc207.mcp.use_case.common.DataAccessException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -65,17 +69,15 @@ class LoginTest {
         assertEquals(0, result.successes);
         assertEquals(1, result.failures);
         assertNull(result.output);
-        assertFalse(result.error.isBlank(), "an unknown user gets a message");
+        assertEquals(LoginFailure.USER_NOT_FOUND, result.error);
     }
 
     @Test
     void wrongPasswordIsRejectedWithADifferentMessage() {
-        interactor.excute(new LoginInputData("mallory", "secret"));
-        String unknownUserMessage = result.error;
         interactor.excute(new LoginInputData("alice", "wrong"));
         assertEquals(0, result.successes);
-        assertEquals(2, result.failures);
-        assertFalse(result.error.equals(unknownUserMessage),
+        assertEquals(1, result.failures);
+        assertEquals(LoginFailure.WRONG_PASSWORD, result.error,
                 "a wrong password is reported differently from an unknown user");
     }
 
@@ -88,12 +90,50 @@ class LoginTest {
     }
 
     @Test
+    void dataAccessFailuresAreReportedByKind() {
+        for (DataAccessException.Kind kind : DataAccessException.Kind.values()) {
+            Result out = new Result();
+            LoginInteractor failing = new LoginInteractor(identifier -> {
+                throw new DataAccessException(kind, "test");
+            }, out, (password, hash) -> true);
+            failing.excute(new LoginInputData("alice", "secret"));
+            assertEquals(1, out.failures);
+            assertEquals(LoginFailure.from(kind), out.error, "kind " + kind);
+        }
+    }
+
+    @Test
+    void presenterShowsCredentialErrorsInFormAndOthersAsToasts() {
+        LoginViewModel model = new LoginViewModel();
+        NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+        List<Notice> shown = new ArrayList<>();
+        notices.setListener(shown::add);
+        var presenter = new csc207.mcp.interface_adapter.login.LoginPresenter(
+                model, notices, Runnable::run);
+
+        presenter.prepareFailView(LoginFailure.WRONG_PASSWORD);
+        assertFalse(model.getErrorMessage().isBlank(), "a credential error stays in the form");
+        assertTrue(shown.isEmpty());
+
+        presenter.prepareFailView(LoginFailure.SERVER_UNREACHABLE);
+        presenter.prepareFailView(LoginFailure.NOT_CONFIGURED);
+        presenter.prepareFailView(LoginFailure.UNEXPECTED);
+        assertTrue(model.getErrorMessage().isEmpty(), "a toast failure clears the form error");
+        assertEquals(List.of(CommonNotices.serverUnreachable(), CommonNotices.notConfigured(),
+                CommonNotices.unexpected()), shown);
+    }
+
+    @Test
     void factoryAssemblyUpdatesTheViewModel() {
         Pbkdf2PasswordHasher hasher = new Pbkdf2PasswordHasher();
         User carol = new User("u3", "carol", "carol@example.test", hasher.hash("pw"));
         LoginViewModel model = new LoginViewModel();
+        NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+        List<Notice> shown = new ArrayList<>();
+        notices.setListener(shown::add);
         WiredController<LoginController> wired = LoginFactory.create(
-                identifier -> "carol".equals(identifier) ? carol : null, model, Runnable::run);
+                identifier -> "carol".equals(identifier) ? carol : null, model, notices,
+                Runnable::run);
 
         wired.controller().execute("carol", "pw");
         assertTrue(model.isSuccessful(), "real hashing verifies the right password");
@@ -106,13 +146,15 @@ class LoginTest {
 
         wired.onRequestFailure().run();
         assertFalse(model.isSuccessful());
-        assertFalse(model.getErrorMessage().isBlank(), "a request failure shows a message");
+        assertTrue(model.getErrorMessage().isEmpty(), "a request failure leaves no form error");
+        assertEquals(List.of(CommonNotices.unexpected()), shown,
+                "a request failure shows one toast");
     }
 
     private static final class Result implements LoginOutputBoundary {
         int successes;
         int failures;
-        String error;
+        LoginFailure error;
         LoginOutputData output;
 
         @Override
@@ -122,9 +164,9 @@ class LoginTest {
         }
 
         @Override
-        public void prepareFailView(String errorMessage) {
+        public void prepareFailView(LoginFailure failure) {
             failures++;
-            error = errorMessage;
+            error = failure;
         }
     }
 }
