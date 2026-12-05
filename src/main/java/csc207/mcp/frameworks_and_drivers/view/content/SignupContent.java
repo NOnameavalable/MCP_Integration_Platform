@@ -6,7 +6,6 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -15,7 +14,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Window;
 
 /**
  * Passive registration form using the shared {@link ContentView} panel.
@@ -25,7 +23,6 @@ public final class SignupContent extends ContentView {
   private final TextField email = new TextField();
   private final PasswordField password = new PasswordField();
   private final PasswordField repeatPassword = new PasswordField();
-  private final Label message = new Label();
   private final Button submit = new Button("Create account");
   private final BooleanProperty busy = new SimpleBooleanProperty(false);
   private final ObjectProperty<SubmitHandler> onSubmit = new SimpleObjectProperty<>();
@@ -52,12 +49,6 @@ public final class SignupContent extends ContentView {
     password.setPromptText("Enter a password");
     repeatPassword.setPromptText("Enter your password again");
 
-    message.setId("signup-message");
-    message.getStyleClass().add("signup-message");
-    message.setWrapText(true);
-    message.managedProperty().bind(message.textProperty().isNotEmpty());
-    message.visibleProperty().bind(message.managedProperty());
-    message.setMaxWidth(Double.MAX_VALUE);
     submit.setId("signup-submit");
     submit.getStyleClass().addAll("overlay-auth-button", "overlay-signup-button");
     submit.setMaxWidth(Double.MAX_VALUE);
@@ -77,7 +68,6 @@ public final class SignupContent extends ContentView {
         return;
       }
       clearPasswords();
-      message.setText("");
       onLogin.get().run();
     });
     HBox loginRow = new HBox(4, new Label("Already have an account?"), login);
@@ -93,7 +83,7 @@ public final class SignupContent extends ContentView {
     VBox form = new VBox(8, title, subtitle,
         field("Username", username), field("Email", email),
         field("Password", password), field("Confirm password", repeatPassword),
-        message, submit, progressRow, loginRow);
+        submit, progressRow, loginRow);
     form.getStyleClass().add("signup-form");
     form.setMaxWidth(420);
     VBox wrapper = new VBox(form);
@@ -130,7 +120,6 @@ public final class SignupContent extends ContentView {
     if (busy.get() || onSubmit.get() == null) {
       return;
     }
-    message.setText("");
     onSubmit.get().submit(username.getText(), email.getText(), password.getText(),
         repeatPassword.getText());
   }
@@ -162,29 +151,6 @@ public final class SignupContent extends ContentView {
     busy.set(value);
   }
 
-  /**
-   * Displays a message without interpreting business state.
-   *
-   * @param text message text, or an empty string to clear it
-   */
-  public void showMessage(String text) {
-    message.setText(text);
-  }
-
-  /**
-   * Shows a confirmation after an account has been created.
-   *
-   * @param owner window that owns the confirmation dialog
-   * @param registeredUsername username for the new account
-   */
-  public void showAccountCreated(Window owner, String registeredUsername) {
-    Alert confirmation = new Alert(Alert.AlertType.INFORMATION);
-    confirmation.initOwner(owner);
-    confirmation.setTitle("Account created");
-    confirmation.setHeaderText("Welcome, " + registeredUsername + "!");
-    confirmation.setContentText("You can now log in with your username or email.");
-    confirmation.show();
-  }
 
   /** Clears both password inputs. */
   public void clearPasswords() {

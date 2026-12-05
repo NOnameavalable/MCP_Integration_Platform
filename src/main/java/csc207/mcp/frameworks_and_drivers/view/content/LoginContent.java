@@ -24,7 +24,6 @@ public final class LoginContent extends ContentView {
   private final Button loginButton = new Button();
   private final Label loginButtonText = new Label("Log in");
   private final Hyperlink signupLink = new Hyperlink("Create an account");
-  private final Label errorLabel = new Label();
   private final ProgressIndicator progress = new ProgressIndicator();
   private BiConsumer<String, String> onSubmit;
   private Runnable onSignup;
@@ -74,11 +73,6 @@ public final class LoginContent extends ContentView {
     HBox signup = new HBox(6, signupPrompt, signupLink);
     signup.setAlignment(Pos.CENTER);
 
-    errorLabel.setId("login-error");
-    errorLabel.setWrapText(true);
-    errorLabel.setMinHeight(36);
-    errorLabel.setMaxWidth(Double.MAX_VALUE);
-    errorLabel.setAlignment(Pos.TOP_CENTER);
 
     progress.setId("login-progress");
     progress.setAccessibleText("Logging in");
@@ -90,7 +84,7 @@ public final class LoginContent extends ContentView {
 
     VBox form = new VBox(18, heading,
         fieldGroup("Username or email", identifierInput),
-        fieldGroup("Password", passwordInput), loginButton, progressRow, signup, errorLabel);
+        fieldGroup("Password", passwordInput), loginButton, progressRow, signup);
     form.setMinWidth(0);
     form.setMaxWidth(330);
     form.setMaxHeight(USE_PREF_SIZE);
@@ -133,7 +127,6 @@ public final class LoginContent extends ContentView {
     onSignup = callback;
     signupLink.setOnAction(event -> {
       clearPassword();
-      showError("");
       if (onSignup != null) {
         onSignup.run();
       }
@@ -163,30 +156,9 @@ public final class LoginContent extends ContentView {
     if (submitting || onSubmit == null) {
       return;
     }
-    errorLabel.setText("");
-    String identifier = identifierInput.getText().strip();
-    String password = passwordInput.getText();
-    if (identifier.isEmpty()) {
-      errorLabel.setText("Please enter your username or email.");
-      identifierInput.requestFocus();
-      return;
-    }
-    if (password.isEmpty()) {
-      errorLabel.setText("Please enter your password.");
-      passwordInput.requestFocus();
-      return;
-    }
-    onSubmit.accept(identifier, password);
+    onSubmit.accept(identifierInput.getText().strip(), passwordInput.getText());
   }
 
-  /**
-   * Displays an error without interpreting business state.
-   *
-   * @param message error text, or an empty string to clear it
-   */
-  public void showError(String message) {
-    errorLabel.setText(message);
-  }
 
   /** Clears the password input. */
   public void clearPassword() {

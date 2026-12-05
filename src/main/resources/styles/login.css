@@ -75,8 +75,3 @@
     -fx-padding: 2 0;
     -fx-underline: true;
 }
-
-#login-error {
-    -fx-font-size: 12px;
-    -fx-text-fill: #B42318;
-}

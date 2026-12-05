@@ -7,10 +7,12 @@ import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginPresenter;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
+import csc207.mcp.interface_adapter.notice.Notice;
 import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.login.LoginFailure;
 import csc207.mcp.use_case.login.LoginInputData;
 import csc207.mcp.use_case.login.LoginOutputData;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -66,25 +68,16 @@ class LoginContentTest {
       Form form = open(stage);
       assertTrue(form.submit().isDisabled(), "unbound submit is disabled");
       form.password().fireEvent(new ActionEvent());
-      assertTrue(form.error().getText().isEmpty(), "unbound Enter does not submit");
       form.view().setSubmitting(false);
       assertTrue(form.signup().isDisabled(), "unbound signup stays disabled after reset");
 
       AtomicReference<LoginInputData> inputs = new AtomicReference<>();
       form.view().setOnSubmit((identifier, password) ->
           inputs.set(new LoginInputData(identifier, password)));
-      form.submit().fire();
-      assertTrue(form.error().getText().equals("Please enter your username or email."),
-          "empty identifier retains validation text");
-      assertTrue(stage.getScene().getFocusOwner() == form.identifier(),
-          "empty identifier receives focus");
       form.identifier().setText("  alice  ");
       form.identifier().fireEvent(new ActionEvent());
       assertTrue(stage.getScene().getFocusOwner() == form.password(),
           "identifier Enter moves focus to password");
-      form.submit().fire();
-      assertTrue(form.error().getText().equals("Please enter your password."),
-          "empty password retains validation text");
       form.password().setText(" secret ");
       form.password().fireEvent(new ActionEvent());
       assertTrue(inputs.get().getIdentifier().equals("alice"), "identifier is stripped");
@@ -100,10 +93,9 @@ class LoginContentTest {
       assertTrue(((Label) form.view().lookup(".login-submit-text")).getText().equals("Logging in…"),
           "busy button text is retained");
       form.view().setSubmitting(false);
-      form.view().showError("previous error");
       form.signup().fire();
-      assertTrue(navigations.get() == 1 && form.password().getText().isEmpty()
-          && form.error().getText().isEmpty(), "signup navigation clears password and error");
+      assertTrue(navigations.get() == 1 && form.password().getText().isEmpty(),
+          "signup navigation clears the password");
       form.view().setOnSubmit(null);
       form.view().setSubmitting(false);
       assertTrue(form.submit().isDisabled(), "removing submit callback disables the button");
@@ -120,6 +112,7 @@ class LoginContentTest {
     AtomicInteger successes = new AtomicInteger();
     AtomicBoolean offFx = new AtomicBoolean();
     AtomicReference<LoginInputData> submitted = new AtomicReference<>();
+    List<Notice> toasts = new java.util.concurrent.CopyOnWriteArrayList<>();
     Form form = fx(() -> {
       Form current = open(stage);
       LoginViewModel model = new LoginViewModel();
@@ -129,7 +122,9 @@ class LoginContentTest {
           successes.incrementAndGet();
         }
       });
-      LoginPresenter presenter = new LoginPresenter(model, new NoticeViewModel(Runnable::run));
+      NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+      notices.setListener(toasts::add);
+      LoginPresenter presenter = new LoginPresenter(model, notices);
       LoginController controller = new LoginController(input -> {
         offFx.set(!Platform.isFxApplicationThread());
         submitted.set(input);
@@ -145,9 +140,6 @@ class LoginContentTest {
           }).bind();
       assertTrue(!current.progress().isVisible() && !current.progress().getParent().isManaged(),
           "idle form hides the progress indicator and its row");
-      current.password().setText("bad");
-      current.submit().fire();
-      assertTrue(queued.get() == null, "empty identifier does not reach the worker");
       fill(current, " alice ", "bad");
       assertTrue(current.submit().isDisabled(), "queued login disables submit");
       assertTrue(current.progress().isVisible() && current.progress().getParent().isManaged(),
@@ -160,7 +152,8 @@ class LoginContentTest {
     fx(() -> {
       assertTrue(offFx.get(), "controller executes off the FX thread");
       assertTrue(submitted.get().getIdentifier().equals("alice"), "binding forwards captured inputs");
-      assertTrue(form.error().getText().equals("Incorrect username/email or password."), "domain failure reaches the view");
+      assertTrue(toasts.size() == 1 && toasts.get(0).title().equals("Can't log in"),
+          "domain failure shows a toast");
       assertTrue(!form.submit().isDisabled() && form.password().getText().isEmpty(),
           "domain failure restores inputs and clears the password");
       assertTrue(!form.progress().isVisible(), "login failure hides the progress indicator");
@@ -170,8 +163,8 @@ class LoginContentTest {
     queued.getAndSet(null).run();
     fx(() -> {
       assertTrue(successes.get() == 1, "success handler runs exactly once");
-      assertTrue(form.error().getText().isEmpty() && form.password().getText().isEmpty()
-          && !form.submit().isDisabled(), "success clears error and restores the form");
+      assertTrue(toasts.size() == 1 && form.password().getText().isEmpty()
+          && !form.submit().isDisabled(), "success adds no toast and restores the form");
       assertTrue(!form.progress().isVisible(), "login success hides the progress indicator");
       return null;
     });
@@ -266,7 +259,7 @@ class LoginContentTest {
     PasswordField password = (PasswordField) view.lookupAll(".login-input").stream()
         .filter(PasswordField.class::isInstance).findFirst().orElseThrow();
     return new Form(view, root, identifier, password, (Button) view.lookup(".login-submit"),
-        (Hyperlink) view.lookup(".login-signup-link"), (Label) view.lookup("#login-error"),
+        (Hyperlink) view.lookup(".login-signup-link"),
         (ProgressIndicator) view.lookup("#login-progress"));
   }
 
@@ -281,10 +274,7 @@ class LoginContentTest {
         && !form.signup().isDisabled(), "unexpected failure restores the form");
     assertTrue(form.password().getText().isEmpty(), "unexpected failure clears the password");
     assertTrue(!form.progress().isVisible(), "unexpected failure hides the progress indicator");
-    assertTrue(!model.isSuccessful() && model.getErrorMessage().isEmpty(),
-        "unexpected failure leaves no error in the login model");
-    assertTrue(form.error().getText().isEmpty(),
-        "unexpected failure shows no in-form error; it goes to a toast");
+    assertTrue(!model.isSuccessful(), "unexpected failure is not a success");
   }
 
   private static <T> T fx(Callable<T> action) throws Exception {
@@ -294,5 +284,5 @@ class LoginContentTest {
   }
 
   private record Form(LoginContent view, BorderPane root, TextField identifier,
-      PasswordField password, Button submit, Hyperlink signup, Label error, ProgressIndicator progress) {}
+      PasswordField password, Button submit, Hyperlink signup, ProgressIndicator progress) {}
 }

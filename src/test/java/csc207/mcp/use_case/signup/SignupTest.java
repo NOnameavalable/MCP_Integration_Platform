@@ -1,6 +1,7 @@
 package csc207.mcp.use_case.signup;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.SignupFactory;
@@ -11,6 +12,7 @@ import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import csc207.mcp.interface_adapter.notice.CommonNotices;
 import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeType;
 import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.common.DataAccessException;
 import java.util.HashMap;
@@ -102,24 +104,38 @@ class SignupTest {
     }
 
     @Test
-    void presenterShowsFormErrorsInFormAndOthersAsToasts() {
+    void presenterShowsEveryResultAsAToast() {
         SignupViewModel model = new SignupViewModel();
         NoticeViewModel notices = new NoticeViewModel(Runnable::run);
         java.util.List<Notice> shown = new java.util.ArrayList<>();
         notices.setListener(shown::add);
         SignupPresenter presenter = new SignupPresenter(model, notices, Runnable::run);
 
+        presenter.prepareFailView(SignupFailure.MISSING_USERNAME);
+        presenter.prepareFailView(SignupFailure.INVALID_EMAIL);
+        presenter.prepareFailView(SignupFailure.MISSING_PASSWORD);
+        presenter.prepareFailView(SignupFailure.PASSWORDS_DO_NOT_MATCH);
         presenter.prepareFailView(SignupFailure.ALREADY_REGISTERED);
-        assertTrue(model.getErrorMessage().contains("already registered"), "form error stays in form");
-        assertTrue(shown.isEmpty());
+        assertEquals(java.util.List.of("Enter a username", "Enter a valid email address",
+                "Enter a password", "Passwords don't match", "Account already exists"),
+                shown.stream().map(Notice::title).toList(), "form errors are toasts");
+        assertTrue(shown.stream().allMatch(n -> n.type() == NoticeType.ERROR));
+        assertFalse(model.isSuccessful(), "the form leaves its busy state");
 
+        shown.clear();
         presenter.prepareFailView(SignupFailure.SERVER_UNREACHABLE);
         presenter.prepareFailView(SignupFailure.NOT_CONFIGURED);
         presenter.prepareFailView(SignupFailure.UNEXPECTED);
         presenter.prepareRequestFailureView();
-        assertTrue(model.getErrorMessage().isEmpty(), "a toast failure clears the form error");
         assertEquals(java.util.List.of(CommonNotices.serverUnreachable(), CommonNotices.notConfigured(),
                 CommonNotices.unexpected(), CommonNotices.unexpected()), shown);
+
+        shown.clear();
+        presenter.prepareSuccessView(new SignupOutputData("u1", "alice", "a@example.test"));
+        assertTrue(model.isSuccessful());
+        assertEquals(1, shown.size());
+        assertEquals(NoticeType.SUCCESS, shown.get(0).type(), "success is a toast");
+        assertTrue(shown.get(0).message().contains("alice"), "the welcome names the user");
     }
 
     @Test
@@ -141,9 +157,9 @@ class SignupTest {
         SignupViewModel model = new SignupViewModel();
         AtomicInteger events = new AtomicInteger();
         AtomicInteger navigation = new AtomicInteger();
-        javafx.beans.binding.StringBinding errorText = javafx.beans.binding.Bindings.createStringBinding(
-                model::getErrorMessage, model.stateProperty());
-        assertTrue(errorText.get().isEmpty(), "JavaFX binding starts empty");
+        javafx.beans.binding.BooleanBinding successful = javafx.beans.binding.Bindings.createBooleanBinding(
+                model::isSuccessful, model.stateProperty());
+        assertFalse(successful.get(), "JavaFX binding starts unsuccessful");
         javafx.beans.value.ChangeListener<SignupViewModel.Result> listener = (observable, oldState, newState) -> {
             assertTrue(newState == model.getState(), "JavaFX listener sees complete current state");
             events.incrementAndGet();
@@ -157,17 +173,17 @@ class SignupTest {
                 new SignupInteractor(dao, presenter, p -> "encoded-hash", () -> "u1"));
         controller.execute("alice", "alice@example.test", "secret", "secret");
         assertTrue(model.isSuccessful() && model.getUserId().equals("u1"), "controller-to-model success");
-        assertTrue(model.getErrorMessage().isEmpty() && navigation.get() == 1, "success navigation once");
+        assertTrue(successful.get() && navigation.get() == 1, "success navigation once");
         controller.execute("alice", "alice@example.test", "secret", "secret");
-        assertTrue(!model.isSuccessful() && !model.getErrorMessage().isEmpty(), "failure replaces success");
-        assertTrue(errorText.get().equals(model.getErrorMessage()), "JavaFX binding reflects failure");
+        assertFalse(model.isSuccessful(), "failure replaces success");
+        assertFalse(successful.get(), "JavaFX binding reflects failure");
         assertTrue(model.getUserId().isEmpty() && model.getEmail().isEmpty(), "stale success cleared");
         controller.execute("alice", "alice@example.test", "secret", "secret");
         assertTrue(events.get() == 3 && navigation.get() == 1, "repeated failure notifies without navigation");
         model.stateProperty().removeListener(listener);
         presenter.prepareFailView(SignupFailure.MISSING_USERNAME);
         assertTrue(events.get() == 3, "listener can be removed");
-        errorText.dispose();
+        successful.dispose();
 
         Result throwingPresenter = new Result() {
             @Override public void prepareSuccessView(SignupOutputData output) {

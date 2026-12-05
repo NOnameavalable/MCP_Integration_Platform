@@ -10,7 +10,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
  */
 public final class LoginViewModel {
     private final ReadOnlyObjectWrapper<Result> state = new ReadOnlyObjectWrapper<>(
-            this, "state", new Result(false, "", "", "", ""));
+            this, "state", new Result(false, "", "", ""));
 
     /**
      * Returns the read-only property exposing login result snapshots.
@@ -68,22 +68,14 @@ public final class LoginViewModel {
         return getState().getEmail();
     }
 
-    /**
-     * Returns the error message from the most recent failed login attempt.
-     *
-     * @return the error message, or an empty string on success
-     */
-    public String getErrorMessage() {
-        return getState().getErrorMessage();
-    }
 
     // Presenter calls these on the JavaFX application thread in the running UI.
     void showSuccess(String userId, String username, String email) {
-        state.set(new Result(true, userId, username, email, ""));
+        state.set(new Result(true, userId, username, email));
     }
 
-    void showFailure(String errorMessage) {
-        state.set(new Result(false, "", "", "", errorMessage));
+    void showFailure() {
+        state.set(new Result(false, "", "", ""));
     }
 
     /**
@@ -94,15 +86,13 @@ public final class LoginViewModel {
         private final String userId;
         private final String username;
         private final String email;
-        private final String errorMessage;
 
         private Result(boolean successful, String userId, String username,
-                       String email, String errorMessage) {
+                       String email) {
             this.successful = successful;
             this.userId = userId;
             this.username = username;
             this.email = email;
-            this.errorMessage = errorMessage;
         }
 
         /**
@@ -141,13 +131,5 @@ public final class LoginViewModel {
             return email;
         }
 
-        /**
-         * Returns the error message for a failed login attempt.
-         *
-         * @return the error message, or an empty string on success
-         */
-        public String getErrorMessage() {
-            return errorMessage;
-        }
     }
 }

@@ -4,6 +4,10 @@ import csc207.mcp.use_case.common.DataAccessException;
 
 /** Why a login attempt failed; the presenter decides how each one is shown. */
 public enum LoginFailure {
+    /** The username or email field is empty. */
+    MISSING_IDENTIFIER,
+    /** The password field is empty. */
+    MISSING_PASSWORD,
     /** No account matches the identifier. */
     USER_NOT_FOUND,
     /** The account exists but the password does not match. */
