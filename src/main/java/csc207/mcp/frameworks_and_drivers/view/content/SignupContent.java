@@ -8,6 +8,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
@@ -183,6 +184,7 @@ public final class SignupContent extends ContentView {
     confirmation.setTitle("Account created");
     confirmation.setHeaderText("Welcome, " + registeredUsername + "!");
     confirmation.setContentText("You can now log in with your username or email.");
+    ((Button) confirmation.getDialogPane().lookupButton(ButtonType.OK)).setText("OK");
     confirmation.show();
   }
 

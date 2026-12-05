@@ -153,6 +153,7 @@ public final class ApiKeyCard extends VBox {
                 commandField(command, copyCommand)));
         dialog.getDialogPane().setPrefWidth(560);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        ((Button) dialog.getDialogPane().lookupButton(ButtonType.CLOSE)).setText("Close");
         dialog.setOnHidden(event -> {
             secret.clear();
             identifier.clear();
@@ -170,7 +171,10 @@ public final class ApiKeyCard extends VBox {
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
                 "Agents using this key will lose access. Revoke it?",
                 ButtonType.CANCEL, ButtonType.OK);
+        confirmation.setTitle("Confirm revocation");
         confirmation.setHeaderText("Revoke API key");
+        ((Button) confirmation.getDialogPane().lookupButton(ButtonType.CANCEL)).setText("Cancel");
+        ((Button) confirmation.getDialogPane().lookupButton(ButtonType.OK)).setText("OK");
         if (getScene() != null) {
             confirmation.initOwner(getScene().getWindow());
         }
