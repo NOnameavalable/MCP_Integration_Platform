@@ -1,5 +1,7 @@
 package csc207.mcp.use_case.invoke;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
@@ -16,24 +18,29 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Checks both protocol-agnostic {@link InvokeInteractor} behavior and {@link GatewayHandler}
  * JSON-RPC 2.0 validation, notifications, {@code initialize}/{@code ping}, routing, and error
  * formatting.
  */
-public final class InvokeToolCallTest {
-    private static int checks;
+class InvokeToolCallTest {
+    private final String rawKey = "mcp_invoke_test_key";
+    private final String revokedRawKey = "mcp_revoked_test_key";
+    private String keyHash;
+    private ApiKey apiKey;
+    private McpServer weatherServer;
+    private McpServer githubServer;
+    private InvokeDataAccessInterface fakeDao;
 
-    private InvokeToolCallTest() {}
-
-    public static void main(String[] args) throws Exception {
-        String rawKey = "mcp_invoke_test_key";
-        String keyHash = sha256Hash(rawKey);
-        ApiKey apiKey =
+    @BeforeEach
+    void setUp() throws Exception {
+        keyHash = sha256Hash(rawKey);
+        apiKey =
                 new ApiKey("k1", "u1", keyHash, "mcp_invo", Instant.parse("2026-01-01T00:00:00Z"));
 
-        String revokedRawKey = "mcp_revoked_test_key";
         String revokedHash = sha256Hash(revokedRawKey);
         ApiKey revokedKey =
                 new ApiKey(
@@ -45,7 +52,7 @@ public final class InvokeToolCallTest {
                         null,
                         Instant.parse("2026-02-01T00:00:00Z"));
 
-        McpServer weatherServer =
+        weatherServer =
                 new McpServer(
                         "Weather",
                         "Weather MCP",
@@ -59,7 +66,7 @@ public final class InvokeToolCallTest {
         weatherServer.addTool(
                 new Tool("shared_ping", "Ping on weather", Tool.DEFAULT_INPUT_SCHEMA));
 
-        McpServer githubServer =
+        githubServer =
                 new McpServer(
                         "GitHub",
                         "GitHub MCP",
@@ -73,7 +80,7 @@ public final class InvokeToolCallTest {
         githubServer.addTool(
                 new Tool("shared_ping", "Ping on github", Tool.DEFAULT_INPUT_SCHEMA));
 
-        InvokeDataAccessInterface fakeDao =
+        fakeDao =
                 new InvokeDataAccessInterface() {
                     @Override
                     public ApiKey findApiKeyByHash(String hash) {
@@ -93,27 +100,11 @@ public final class InvokeToolCallTest {
                                 : List.of();
                     }
                 };
-
-        testDirectInteractorDomainCallbacks(rawKey, fakeDao, githubServer);
-        testInvalidAndRevokedApiKeysReturn401(revokedRawKey, fakeDao);
-        testParseErrorReturnsMinus32700WithNullId(rawKey, fakeDao);
-        testJsonRpcVersionAndInvalidRequestReturnMinus32600(rawKey, fakeDao);
-        testToolsCallMissingOrInvalidParamsReturnMinus32602(rawKey, fakeDao);
-        testInitializeReturnsServerInfoAndCapabilities(rawKey, fakeDao);
-        testNotificationsReturn202WithoutTouchingMcpkitDaoOrExecutor(rawKey, keyHash, apiKey);
-        testPingReturnsEmptyResult(rawKey, fakeDao);
-        testUnknownMethodReturnsMinus32601(rawKey, fakeDao);
-        testRoutesToMatchingServerAndPassesResultThrough(rawKey, fakeDao, githubServer);
-        testDuplicateToolNamePicksFirstMatchingServer(rawKey, fakeDao, weatherServer);
-        testUnknownToolReturnsMinus32602WithoutCallingExecutor(rawKey, fakeDao);
-        testDownstreamIsErrorPassedThroughWith200(rawKey, fakeDao);
-        testExecutorFailuresAndUnexpectedExceptionMapToMinus32603(rawKey, fakeDao);
-
-        System.out.println("Invoke protocol & tools/call checks passed: " + checks);
     }
 
-    private static void testDirectInteractorDomainCallbacks(
-            String rawKey, InvokeDataAccessInterface fakeDao, McpServer expectedServer) {
+    @Test
+    void directInteractorDomainCallbacks() {
+        McpServer expectedServer = githubServer;
         AtomicReference<McpServer> capturedServer = new AtomicReference<>();
         InvokeInteractor interactor =
                 new InvokeInteractor(
@@ -125,25 +116,25 @@ public final class InvokeToolCallTest {
 
         RecordingBoundary authOk = new RecordingBoundary();
         interactor.authenticate(rawKey, authOk);
-        check("authorized".equals(authOk.outcome), "interactor authenticates active key");
+        assertTrue("authorized".equals(authOk.outcome), "interactor authenticates active key");
 
         RecordingBoundary authFail = new RecordingBoundary();
         interactor.authenticate("bad-key", authFail);
-        check("unauthorized".equals(authFail.outcome), "interactor rejects unknown key");
+        assertTrue("unauthorized".equals(authFail.outcome), "interactor rejects unknown key");
 
         RecordingBoundary callOk = new RecordingBoundary();
         interactor.callTool(
                 new InvokeInputData(rawKey, "search_issues", Map.of("q", "ca")), callOk);
-        check("toolCallResult".equals(callOk.outcome), "interactor publishes toolCallResult");
-        check(capturedServer.get() == expectedServer, "interactor routes to owning server");
+        assertTrue("toolCallResult".equals(callOk.outcome), "interactor publishes toolCallResult");
+        assertTrue(capturedServer.get() == expectedServer, "interactor routes to owning server");
 
         RecordingBoundary notFound = new RecordingBoundary();
         interactor.callTool(new InvokeInputData(rawKey, "missing_tool", Map.of()), notFound);
-        check("toolNotFound:missing_tool".equals(notFound.outcome), "interactor signals missing tool");
+        assertTrue("toolNotFound:missing_tool".equals(notFound.outcome), "interactor signals missing tool");
     }
 
-    private static void testInvalidAndRevokedApiKeysReturn401(
-            String revokedRawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void invalidAndRevokedApiKeysReturn401() {
         GatewayHandler handler =
                 new GatewayHandler(
                         new InvokeInteractor(
@@ -153,19 +144,19 @@ public final class InvokeToolCallTest {
                                 }));
         String validRpc = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
 
-        check(
+        assertTrue(
                 "401".equals(handler.handleRequest("wrong-key", validRpc).getStatusCode()),
                 "unknown API key returns HTTP 401");
-        check(
+        assertTrue(
                 "401".equals(handler.handleRequest("   ", validRpc).getStatusCode()),
                 "blank API key returns HTTP 401");
-        check(
+        assertTrue(
                 "401".equals(handler.handleRequest(revokedRawKey, validRpc).getStatusCode()),
                 "revoked API key returns HTTP 401");
     }
 
-    private static void testParseErrorReturnsMinus32700WithNullId(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void parseErrorReturnsMinus32700WithNullId() {
         GatewayHandler handler =
                 new GatewayHandler(
                         new InvokeInteractor(
@@ -180,8 +171,8 @@ public final class InvokeToolCallTest {
         }
     }
 
-    private static void testJsonRpcVersionAndInvalidRequestReturnMinus32600(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void jsonRpcVersionAndInvalidRequestReturnMinus32600() {
         GatewayHandler handler =
                 new GatewayHandler(
                         new InvokeInteractor(
@@ -238,8 +229,8 @@ public final class InvokeToolCallTest {
         assertRpcError(handler.handleRequest(rawKey, "[1,2,3]"), JSONObject.NULL, -32600, null);
     }
 
-    private static void testToolsCallMissingOrInvalidParamsReturnMinus32602(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void toolsCallMissingOrInvalidParamsReturnMinus32602() {
         AtomicBoolean called = new AtomicBoolean(false);
         GatewayHandler handler =
                 new GatewayHandler(
@@ -296,11 +287,11 @@ public final class InvokeToolCallTest {
                 -32602,
                 "arguments");
 
-        check(!called.get(), "executor is never called when tools/call params are invalid");
+        assertTrue(!called.get(), "executor is never called when tools/call params are invalid");
     }
 
-    private static void testInitializeReturnsServerInfoAndCapabilities(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void initializeReturnsServerInfoAndCapabilities() {
         GatewayHandler handler =
                 new GatewayHandler(
                         new InvokeInteractor(
@@ -313,25 +304,25 @@ public final class InvokeToolCallTest {
                         + "\"params\":{\"protocolVersion\":\"2024-11-05\"}}";
         InvokeResponse resp = handler.handleRequest(rawKey, req);
 
-        check("200".equals(resp.getStatusCode()), "initialize returns HTTP 200");
+        assertTrue("200".equals(resp.getStatusCode()), "initialize returns HTTP 200");
         JSONObject json = new JSONObject(resp.getResponse());
-        check("2.0".equals(json.getString("jsonrpc")), "initialize jsonrpc is 2.0");
-        check(json.getInt("id") == 1, "initialize echoes request id");
+        assertTrue("2.0".equals(json.getString("jsonrpc")), "initialize jsonrpc is 2.0");
+        assertTrue(json.getInt("id") == 1, "initialize echoes request id");
 
         JSONObject result = json.getJSONObject("result");
-        check(
+        assertTrue(
                 "2024-11-05".equals(result.getString("protocolVersion")),
                 "initialize returns protocolVersion");
-        check(
+        assertTrue(
                 result.getJSONObject("capabilities").has("tools"),
                 "initialize advertises tools capability");
         JSONObject serverInfo = result.getJSONObject("serverInfo");
-        check(!serverInfo.getString("name").isBlank(), "initialize includes serverInfo.name");
-        check(!serverInfo.getString("version").isBlank(), "initialize includes serverInfo.version");
+        assertTrue(!serverInfo.getString("name").isBlank(), "initialize includes serverInfo.name");
+        assertTrue(!serverInfo.getString("version").isBlank(), "initialize includes serverInfo.version");
     }
 
-    private static void testNotificationsReturn202WithoutTouchingMcpkitDaoOrExecutor(
-            String rawKey, String keyHash, ApiKey apiKey) {
+    @Test
+    void notificationsReturn202WithoutTouchingMcpkitDaoOrExecutor() {
         AtomicBoolean mcpkitQueried = new AtomicBoolean(false);
         AtomicBoolean executorCalled = new AtomicBoolean(false);
 
@@ -364,15 +355,15 @@ public final class InvokeToolCallTest {
                     handler.handleRequest(
                             rawKey,
                             "{\"jsonrpc\":\"2.0\",\"method\":\"" + notificationMethod + "\"}");
-            check("202".equals(resp.getStatusCode()), notificationMethod + " returns HTTP 202");
-            check(resp.getResponse() == null, notificationMethod + " has null body");
-            check(!mcpkitQueried.get(), notificationMethod + " does not query mcpkit DAO");
-            check(!executorCalled.get(), notificationMethod + " does not invoke executor");
+            assertTrue("202".equals(resp.getStatusCode()), notificationMethod + " returns HTTP 202");
+            assertTrue(resp.getResponse() == null, notificationMethod + " has null body");
+            assertTrue(!mcpkitQueried.get(), notificationMethod + " does not query mcpkit DAO");
+            assertTrue(!executorCalled.get(), notificationMethod + " does not invoke executor");
         }
     }
 
-    private static void testPingReturnsEmptyResult(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void pingReturnsEmptyResult() {
         GatewayHandler handler =
                 new GatewayHandler(
                         new InvokeInteractor(
@@ -383,15 +374,15 @@ public final class InvokeToolCallTest {
         InvokeResponse resp =
                 handler.handleRequest(
                         rawKey, "{\"jsonrpc\":\"2.0\",\"id\":\"ping-7\",\"method\":\"ping\"}");
-        check("200".equals(resp.getStatusCode()), "ping returns HTTP 200");
+        assertTrue("200".equals(resp.getStatusCode()), "ping returns HTTP 200");
         JSONObject json = new JSONObject(resp.getResponse());
-        check("2.0".equals(json.getString("jsonrpc")), "ping jsonrpc is 2.0");
-        check("ping-7".equals(json.getString("id")), "ping echoes string id");
-        check(json.getJSONObject("result").isEmpty(), "ping returns empty result object");
+        assertTrue("2.0".equals(json.getString("jsonrpc")), "ping jsonrpc is 2.0");
+        assertTrue("ping-7".equals(json.getString("id")), "ping echoes string id");
+        assertTrue(json.getJSONObject("result").isEmpty(), "ping returns empty result object");
     }
 
-    private static void testUnknownMethodReturnsMinus32601(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void unknownMethodReturnsMinus32601() {
         GatewayHandler handler =
                 new GatewayHandler(
                         new InvokeInteractor(
@@ -406,8 +397,9 @@ public final class InvokeToolCallTest {
         assertRpcError(resp, 77, -32601, "resources/list");
     }
 
-    private static void testRoutesToMatchingServerAndPassesResultThrough(
-            String rawKey, InvokeDataAccessInterface fakeDao, McpServer expectedServer) {
+    @Test
+    void routesToMatchingServerAndPassesResultThrough() {
+        McpServer expectedServer = githubServer;
         AtomicReference<McpServer> capturedServer = new AtomicReference<>();
         AtomicReference<String> capturedTool = new AtomicReference<>();
         AtomicReference<Map<String, Object>> capturedArgs = new AtomicReference<>();
@@ -436,24 +428,25 @@ public final class InvokeToolCallTest {
                         + "\"params\":{\"name\":\"search_issues\",\"arguments\":{\"q\":\"bug\"}}}";
         InvokeResponse invokeResponse = handler.handleRequest(rawKey, request);
 
-        check("200".equals(invokeResponse.getStatusCode()), "tools/call returns HTTP 200");
-        check(capturedServer.get() == expectedServer, "routes to githubServer owning search_issues");
-        check("search_issues".equals(capturedTool.get()), "passes toolName to executor");
-        check("bug".equals(capturedArgs.get().get("q")), "passes arguments to executor");
+        assertTrue("200".equals(invokeResponse.getStatusCode()), "tools/call returns HTTP 200");
+        assertTrue(capturedServer.get() == expectedServer, "routes to githubServer owning search_issues");
+        assertTrue("search_issues".equals(capturedTool.get()), "passes toolName to executor");
+        assertTrue("bug".equals(capturedArgs.get().get("q")), "passes arguments to executor");
 
         JSONObject response = new JSONObject(invokeResponse.getResponse());
-        check("2.0".equals(response.getString("jsonrpc")), "jsonrpc version is 2.0");
-        check(response.getInt("id") == 42, "echoes request id");
+        assertTrue("2.0".equals(response.getString("jsonrpc")), "jsonrpc version is 2.0");
+        assertTrue(response.getInt("id") == 42, "echoes request id");
 
         JSONObject result = response.getJSONObject("result");
-        check(result.similar(new JSONObject(downstreamResultJson)), "result is passed through as-is");
+        assertTrue(result.similar(new JSONObject(downstreamResultJson)), "result is passed through as-is");
         JSONArray content = result.getJSONArray("content");
-        check(content.length() == 2, "preserves multi-part content");
-        check("image".equals(content.getJSONObject(1).getString("type")), "preserves image item");
+        assertTrue(content.length() == 2, "preserves multi-part content");
+        assertTrue("image".equals(content.getJSONObject(1).getString("type")), "preserves image item");
     }
 
-    private static void testDuplicateToolNamePicksFirstMatchingServer(
-            String rawKey, InvokeDataAccessInterface fakeDao, McpServer firstServer) {
+    @Test
+    void duplicateToolNamePicksFirstMatchingServer() {
+        McpServer firstServer = weatherServer;
         AtomicReference<McpServer> capturedServer = new AtomicReference<>();
         McpToolExecutor fakeExecutor =
                 (server, toolName, arguments) -> {
@@ -467,15 +460,15 @@ public final class InvokeToolCallTest {
                         + "\"params\":{\"name\":\"shared_ping\"}}";
         InvokeResponse resp = handler.handleRequest(rawKey, request);
 
-        check(
+        assertTrue(
                 "200".equals(resp.getStatusCode())
                         && new JSONObject(resp.getResponse()).has("result"),
                 "shared_ping succeeds");
-        check(capturedServer.get() == firstServer, "colliding tool name routes to first server");
+        assertTrue(capturedServer.get() == firstServer, "colliding tool name routes to first server");
     }
 
-    private static void testUnknownToolReturnsMinus32602WithoutCallingExecutor(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void unknownToolReturnsMinus32602WithoutCallingExecutor() {
         AtomicBoolean called = new AtomicBoolean(false);
         McpToolExecutor fakeExecutor =
                 (server, toolName, arguments) -> {
@@ -490,11 +483,11 @@ public final class InvokeToolCallTest {
         InvokeResponse resp = handler.handleRequest(rawKey, request);
 
         assertRpcError(resp, 9, -32602, "Unknown tool: not_in_mcpkit");
-        check(!called.get(), "executor is not invoked when tool is absent from user's mcpkit");
+        assertTrue(!called.get(), "executor is not invoked when tool is absent from user's mcpkit");
     }
 
-    private static void testDownstreamIsErrorPassedThroughWith200(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void downstreamIsErrorPassedThroughWith200() {
         String errorResultJson =
                 "{\"content\":[{\"type\":\"text\",\"text\":\"Invalid city name\"}],\"isError\":true}";
         McpToolExecutor fakeExecutor =
@@ -506,17 +499,17 @@ public final class InvokeToolCallTest {
                         + "\"params\":{\"name\":\"get_forecast\",\"arguments\":{\"city\":\"\"}}}";
         InvokeResponse invokeResponse = handler.handleRequest(rawKey, request);
 
-        check("200".equals(invokeResponse.getStatusCode()), "downstream isError:true returns HTTP 200");
+        assertTrue("200".equals(invokeResponse.getStatusCode()), "downstream isError:true returns HTTP 200");
         JSONObject response = new JSONObject(invokeResponse.getResponse());
-        check(!response.has("error"), "downstream isError:true is not wrapped as JSON-RPC error");
-        check("req-err".equals(response.getString("id")), "echoes string id");
-        check(
+        assertTrue(!response.has("error"), "downstream isError:true is not wrapped as JSON-RPC error");
+        assertTrue("req-err".equals(response.getString("id")), "echoes string id");
+        assertTrue(
                 response.getJSONObject("result").similar(new JSONObject(errorResultJson)),
                 "isError:true result payload is preserved verbatim");
     }
 
-    private static void testExecutorFailuresAndUnexpectedExceptionMapToMinus32603(
-            String rawKey, InvokeDataAccessInterface fakeDao) {
+    @Test
+    void executorFailuresAndUnexpectedExceptionMapToMinus32603() {
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"get_forecast\",\"arguments\":{\"city\":\"Toronto\"}}}";
@@ -533,7 +526,7 @@ public final class InvokeToolCallTest {
                                 }));
         InvokeResponse resp502 = handler502.handleRequest(rawKey, request);
         assertRpcError(resp502, 11, -32603, "Downstream MCP server unavailable");
-        check(
+        assertTrue(
                 !resp502.getResponse().contains("weather.example.com")
                         && !resp502.getResponse().contains("secret=1"),
                 "502 RPC error hides downstream URL");
@@ -550,7 +543,7 @@ public final class InvokeToolCallTest {
                                 }));
         InvokeResponse resp504 = handler504.handleRequest(rawKey, request);
         assertRpcError(resp504, 11, -32603, "Downstream MCP server timed out");
-        check(
+        assertTrue(
                 !resp504.getResponse().contains("weather.example.com"),
                 "504 RPC error hides downstream URL");
 
@@ -565,29 +558,29 @@ public final class InvokeToolCallTest {
                                 }));
         InvokeResponse respCrash = handlerCrash.handleRequest(rawKey, request);
         assertRpcError(respCrash, 11, -32603, "Internal error");
-        check(
+        assertTrue(
                 !respCrash.getResponse().contains("sensitive"),
                 "unexpected exception details are not leaked");
     }
 
     private static void assertRpcError(
             InvokeResponse resp, Object expectedId, int expectedCode, String expectedMsgSubstring) {
-        check("200".equals(resp.getStatusCode()), "JSON-RPC errors return HTTP 200");
+        assertTrue("200".equals(resp.getStatusCode()), "JSON-RPC errors return HTTP 200");
         JSONObject json = new JSONObject(resp.getResponse());
-        check("2.0".equals(json.getString("jsonrpc")), "JSON-RPC error has jsonrpc=2.0");
-        check(json.has("id"), "JSON-RPC error includes id member");
+        assertTrue("2.0".equals(json.getString("jsonrpc")), "JSON-RPC error has jsonrpc=2.0");
+        assertTrue(json.has("id"), "JSON-RPC error includes id member");
         if (expectedId == JSONObject.NULL) {
-            check(json.isNull("id"), "JSON-RPC error echoes null id");
+            assertTrue(json.isNull("id"), "JSON-RPC error echoes null id");
         } else {
-            check(expectedId.equals(json.get("id")), "JSON-RPC error echoes original id");
+            assertTrue(expectedId.equals(json.get("id")), "JSON-RPC error echoes original id");
         }
-        check(!json.has("result"), "JSON-RPC error omits result");
+        assertTrue(!json.has("result"), "JSON-RPC error omits result");
         JSONObject err = json.getJSONObject("error");
-        check(err.getInt("code") == expectedCode, "JSON-RPC error code is " + expectedCode);
+        assertTrue(err.getInt("code") == expectedCode, "JSON-RPC error code is " + expectedCode);
         String msg = err.getString("message");
-        check(!msg.isBlank(), "JSON-RPC error message is non-blank");
+        assertTrue(!msg.isBlank(), "JSON-RPC error message is non-blank");
         if (expectedMsgSubstring != null) {
-            check(
+            assertTrue(
                     msg.contains(expectedMsgSubstring),
                     "JSON-RPC error message contains '" + expectedMsgSubstring + "', got: " + msg);
         }
@@ -597,13 +590,6 @@ public final class InvokeToolCallTest {
         byte[] digest =
                 MessageDigest.getInstance("SHA-256").digest(rawKey.getBytes(StandardCharsets.UTF_8));
         return "sha256$" + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
-    }
-
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-        checks++;
     }
 
     private static final class RecordingBoundary implements InvokeOutputBoundary {

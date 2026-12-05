@@ -1,5 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import csc207.mcp.app.CreateApiKeyFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.binding.AccountPageBinder;
@@ -26,17 +28,15 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /** Real page and factory-assembled use cases with an isolated in-memory key store. */
-public final class AccountContentTest {
-  private static int checks;
+class AccountContentTest {
   private static AccountContent view;
   private static Stage stage;
 
-  private static void check(boolean value, String description) {
-    if (!value) { throw new AssertionError(description); }
-    checks++;
-  }
   private static void fx(Runnable action) throws Exception {
     FutureTask<Void> task = new FutureTask<>(action, null);
     Platform.runLater(task);
@@ -47,14 +47,44 @@ public final class AccountContentTest {
   private static String message() { return ((Label) view.lookup("#account-message")).getText(); }
   private static void confirmRevoke(String id, boolean accept) {
     input("key-id").setText(id);
-    Platform.runLater(() -> {
-      for (Window window : List.copyOf(Window.getWindows())) {
-        if (window != stage && window.getScene().getRoot() instanceof DialogPane pane) {
-          ((Button) pane.lookupButton(accept ? ButtonType.OK : ButtonType.CANCEL)).fire();
+    answerDialog(accept ? ButtonType.OK : ButtonType.CANCEL);
+    button("revoke-key").fire();
+  }
+  /**
+   * Clicks a button in the confirmation dialog once it is showing. The dialog blocks in
+   * showAndWait and its window appears only after native events, so a single runLater can run
+   * too early and leave it open forever; this checks every 50 ms for up to 10 seconds instead.
+   */
+  private static void answerDialog(ButtonType choice) {
+    Thread.ofVirtual().start(() -> {
+      AtomicBoolean clicked = new AtomicBoolean();
+      for (int attempt = 0; attempt < 200 && !clicked.get(); attempt++) {
+        try {
+          Thread.sleep(50);
+        } catch (InterruptedException interrupted) {
+          return;
         }
+        Platform.runLater(() -> {
+          for (Window window : List.copyOf(Window.getWindows())) {
+            if (!clicked.get() && window != stage && window.isShowing()
+                && dialogPane(window) instanceof DialogPane pane
+                && pane.lookupButton(choice) instanceof Button choiceButton) {
+              clicked.set(true);
+              choiceButton.fire();
+            }
+          }
+        });
       }
     });
-    button("revoke-key").fire();
+  }
+  /** Finds a dialog's pane; JavaFX may wrap it, so it is not always the scene root. */
+  private static DialogPane dialogPane(Window window) {
+    if (window.getScene() == null) {
+      return null;
+    }
+    javafx.scene.Parent root = window.getScene().getRoot();
+    return root instanceof DialogPane pane ? pane
+        : root.lookup(".dialog-pane") instanceof DialogPane pane ? pane : null;
   }
   private static void screenshot() {
     String path = System.getProperty("account.screenshot");
@@ -70,9 +100,13 @@ public final class AccountContentTest {
     catch (java.io.IOException failure) { throw new RuntimeException(failure); }
   }
 
-  public static void main(String[] args) throws Exception {
-    Platform.startup(() -> { });
-    Platform.setImplicitExit(false);
+  @BeforeAll
+  static void startToolkit() {
+    FxToolkit.start();
+  }
+
+  @Test
+  void createsAndRevokesKeysThroughThePage() throws Exception {
     AtomicReference<Runnable> queued = new AtomicReference<>();
     AtomicReference<ApiKey> saved = new AtomicReference<>();
     AtomicBoolean failCreate = new AtomicBoolean(true);
@@ -87,9 +121,9 @@ public final class AccountContentTest {
       fx(() -> {
         view = new AccountContent(); stage = new Stage();
         stage.setScene(new Scene(view, 800, 800)); stage.setResizable(false); stage.show(); view.applyCss();
-        check(button("create-key").isDisabled(), "standalone page has no create action");
+        assertTrue(button("create-key").isDisabled(), "standalone page has no create action");
         var create = CreateApiKeyFactory.create(key -> {
-          check(!Platform.isFxApplicationThread(), "save runs off UI thread");
+          assertTrue(!Platform.isFxApplicationThread(), "save runs off UI thread");
           if (failCreate.get()) { throw new IllegalStateException("private details"); }
           saved.set(key); saves.incrementAndGet();
         }, creation, Platform::runLater);
@@ -99,8 +133,8 @@ public final class AccountContentTest {
             return Optional.ofNullable(saved.get()).filter(key -> key.getKeyId().equals(id));
           }
           public void revoke(String id, String owner) {
-            check(!Platform.isFxApplicationThread(), "revoke runs off UI thread");
-            check(saved.get().belongsTo(owner), "revoke uses session owner");
+            assertTrue(!Platform.isFxApplicationThread(), "revoke runs off UI thread");
+            assertTrue(saved.get().belongsTo(owner), "revoke uses session owner");
             saved.get().revoke(Instant.now()); revokes.incrementAndGet();
           }
         }, revocation, Platform::runLater);
@@ -108,83 +142,94 @@ public final class AccountContentTest {
             revoke.controller(), creation, revocation, create.onRequestFailure(),
             revoke.onRequestFailure(), task -> {
               if (reject.get()) { throw new java.util.concurrent.RejectedExecutionException(); }
-              check(queued.compareAndSet(null, task), "only one pending request");
+              assertTrue(queued.compareAndSet(null, task), "only one pending request");
             }).bind();
-        check(view.lookup("#account-signed-out").isVisible(), "signed-out page shown");
+        assertTrue(view.lookup("#account-signed-out").isVisible(), "signed-out page shown");
         session.login("u1", "alice", "alice@example.test");
-        check(input("email").getText().equals("alice@example.test"), "profile uses session email");
+        assertTrue(input("email").getText().equals("alice@example.test"), "profile uses session email");
         button("create-key").fire();
-        check(button("create-key").getText().equals("Creating key…"), "create busy label");
-        check(button("revoke-key").getText().equals("Revoke key"), "create does not relabel revoke");
+        assertTrue(button("create-key").getText().equals("Creating key…"), "create busy label");
+        assertTrue(button("revoke-key").getText().equals("Revoke key"), "create does not relabel revoke");
         button("create-key").fire();
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        check(!message().isBlank() && message().equals(creation.getState().getErrorMessage()),
+        assertTrue(!message().isBlank() && message().equals(creation.getState().getErrorMessage()),
             "creation error displayed");
-        check(!message().contains("private"), "internal failure is sanitized");
-        check(!button("create-key").isDisabled(), "failure restores controls");
+        assertTrue(!message().contains("private"), "internal failure is sanitized");
+        assertTrue(!button("create-key").isDisabled(), "failure restores controls");
         failCreate.set(false); button("create-key").fire();
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        check(saves.get() == 1, "factory use case persisted one key");
+        assertTrue(saves.get() == 1, "factory use case persisted one key");
         String metadata = ((Label) view.lookup("#account-key-metadata")).getText();
-        check(metadata.contains(saved.get().getDisplayPrefix()), "safe prefix rendered");
-        check(metadata.contains(saved.get().getCreatedAt().toString()), "timestamp rendered");
-        check(input("key-id").getText().isEmpty(), "creation does not select key for revocation");
-        check(button("revoke-key").isDisabled(), "creation does not enable revoke");
+        assertTrue(metadata.contains(saved.get().getDisplayPrefix()), "safe prefix rendered");
+        assertTrue(metadata.contains(saved.get().getCreatedAt().toString()), "timestamp rendered");
+        assertTrue(input("key-id").getText().isEmpty(), "creation does not select key for revocation");
+        assertTrue(button("revoke-key").isDisabled(), "creation does not enable revoke");
         for (Window window : List.copyOf(Window.getWindows())) {
-          if (window != stage && window.getScene().getRoot() instanceof DialogPane pane) {
-            check(pane.getContent().lookupAll(".text-field").size() == 2, "one-time dialog includes secret and ID");
+          if (window != stage && dialogPane(window) instanceof DialogPane pane) {
+            assertTrue(pane.getContent().lookupAll(".text-field").size() == 2, "one-time dialog includes secret and ID");
             ((Button) pane.lookupButton(ButtonType.CLOSE)).fire();
             for (var node : pane.getContent().lookupAll(".text-field")) {
-              check(((TextField) node).getText().isEmpty(), "dialog releases secret and ID");
+              assertTrue(((TextField) node).getText().isEmpty(), "dialog releases secret and ID");
             }
           }
         }
+      });
+      // A new step, so the closed one-time dialog's nested event loop can end before the
+      // revoke confirmation starts its own.
+      fx(() -> {
         screenshot();
         confirmRevoke(saved.get().getKeyId(), false);
-        check(queued.get() == null, "cancel does not invoke use case");
+        assertTrue(queued.get() == null, "cancel does not invoke use case");
         confirmRevoke(saved.get().getKeyId(), true);
-        check(button("revoke-key").getText().equals("Revoking key…"), "revoke busy label");
-        check(button("create-key").getText().equals("Create API key"), "revoke does not relabel create");
+        assertTrue(button("revoke-key").getText().equals("Revoking key…"), "revoke busy label");
+        assertTrue(button("create-key").getText().equals("Create API key"), "revoke does not relabel create");
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        check(revokes.get() == 1 && !saved.get().isActive(), "real revoke use case updates store");
-        check(message().equals("API key revoked."), "revocation result displayed");
-        check(input("key-id").getText().isEmpty(), "revoke clears selection");
+        assertTrue(revokes.get() == 1 && !saved.get().isActive(), "real revoke use case updates store");
+        assertTrue(message().equals("API key revoked."), "revocation result displayed");
+        assertTrue(input("key-id").getText().isEmpty(), "revoke clears selection");
         confirmRevoke(saved.get().getKeyId(), true);
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        check(message().contains("already revoked"), "already-revoked state displayed distinctly");
-        check(revokes.get() == 1, "repeat revoke does not write twice");
+        assertTrue(message().contains("already revoked"), "already-revoked state displayed distinctly");
+        assertTrue(revokes.get() == 1, "repeat revoke does not write twice");
         failRevoke.set(true); confirmRevoke(saved.get().getKeyId(), true);
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        check(!revocation.getState().isSuccessful(), "revoke failure uses revoke model");
-        check(creation.getState().isSuccessful(), "revoke failure leaves creation result intact");
-        check(!message().contains("private"), "lookup failure sanitized");
+        assertTrue(!revocation.getState().isSuccessful(), "revoke failure uses revoke model");
+        assertTrue(creation.getState().isSuccessful(), "revoke failure leaves creation result intact");
+        assertTrue(!message().contains("private"), "lookup failure sanitized");
         reject.set(true); confirmRevoke(saved.get().getKeyId(), true);
       });
       fx(() -> {
-        check(revocation.getState().getErrorMessage().equals(message()), "rejected revoke displays the revoke error");
-        check(!button("create-key").isDisabled(), "rejected request restores controls");
+        assertTrue(revocation.getState().getErrorMessage().equals(message()), "rejected revoke displays the revoke error");
+        assertTrue(!button("create-key").isDisabled(), "rejected request restores controls");
         reject.set(false); button("create-key").fire();
         ((Task<?>) queued.getAndSet(null)).cancel();
       });
       fx(() -> {
-        check(!button("create-key").isDisabled(), "cancelled task restores controls");
+        assertTrue(!button("create-key").isDisabled(), "cancelled task restores controls");
         session.logout();
-        check(input("email").getText().isEmpty()
+        assertTrue(input("email").getText().isEmpty()
             && ((Label) view.lookup("#account-key-metadata")).getText().isEmpty(), "session change clears page metadata");
-        check(view.lookup("#account-logout") == null, "no unscoped logout action");
+        assertTrue(view.lookup("#account-logout") == null, "no unscoped logout action");
         stage.close();
       });
-      System.out.println("Account checks passed: " + checks);
-    } finally { Platform.exit(); }
+    } finally {
+      // Not awaited: a failure above may leave the UI thread busy, and waiting here would
+      // replace that failure with a timeout.
+      Platform.runLater(() -> {
+        if (stage != null) {
+          stage.close();
+        }
+      });
+    }
   }
 }

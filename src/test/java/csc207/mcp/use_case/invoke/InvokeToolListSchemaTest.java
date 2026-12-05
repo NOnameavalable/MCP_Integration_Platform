@@ -1,5 +1,7 @@
 package csc207.mcp.use_case.invoke;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
@@ -14,31 +16,33 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Checks that {@link InvokeInteractor#listTools} exposes {@link McpData.ToolData} DTOs and that
  * {@link GatewayHandler} serializes each tool's {@code inputSchema} as a JSON object.
  */
-public final class InvokeToolListSchemaTest {
-    private static int checks;
+class InvokeToolListSchemaTest {
+    private static final String RAW_KEY = "mcp_test_secret_key";
+    private static final String WEATHER_SCHEMA =
+            "{\"type\":\"object\",\"properties\":"
+                    + "{\"city\":{\"type\":\"string\"},\"days\":{\"type\":\"integer\"}},"
+                    + "\"required\":[\"city\"]}";
 
-    private InvokeToolListSchemaTest() {}
+    private InvokeInteractor interactor;
 
-    public static void main(String[] args) throws Exception {
-        String rawKey = "mcp_test_secret_key";
+    @BeforeEach
+    void setUp() throws Exception {
         byte[] digest =
-                MessageDigest.getInstance("SHA-256").digest(rawKey.getBytes(StandardCharsets.UTF_8));
+                MessageDigest.getInstance("SHA-256").digest(RAW_KEY.getBytes(StandardCharsets.UTF_8));
         String keyHash = "sha256$" + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
         ApiKey apiKey =
                 new ApiKey("k1", "u1", keyHash, "mcp_test", Instant.parse("2026-01-01T00:00:00Z"));
 
-        String weatherSchema =
-                "{\"type\":\"object\",\"properties\":"
-                        + "{\"city\":{\"type\":\"string\"},\"days\":{\"type\":\"integer\"}},"
-                        + "\"required\":[\"city\"]}";
         McpServer server =
                 new McpServer("Weather", "Weather MCP", "m1", "https://weather.example.com/mcp");
-        server.addTool(new Tool("get_forecast", "Get forecast", weatherSchema));
+        server.addTool(new Tool("get_forecast", "Get forecast", WEATHER_SCHEMA));
 
         InvokeDataAccessInterface fakeDao =
                 new InvokeDataAccessInterface() {
@@ -58,12 +62,14 @@ public final class InvokeToolListSchemaTest {
                     throw new AssertionError("tools/list must not invoke toolExecutor");
                 };
 
-        InvokeInteractor interactor = new InvokeInteractor(fakeDao, unusedExecutor);
+        interactor = new InvokeInteractor(fakeDao, unusedExecutor);
+    }
 
-        // 1. Direct Interactor check (protocol-free ToolData DTOs)
+    @Test
+    void interactorPublishesToolDataWithRawSchema() {
         AtomicReference<List<McpData.ToolData>> capturedTools = new AtomicReference<>();
         interactor.listTools(
-                rawKey,
+                RAW_KEY,
                 new InvokeOutputBoundary() {
                     @Override
                     public void prepareAuthorized() {
@@ -106,45 +112,38 @@ public final class InvokeToolListSchemaTest {
                     }
                 });
 
-        check(
+        assertTrue(
                 capturedTools.get() != null && capturedTools.get().size() == 1,
                 "interactor publishes one ToolData DTO");
-        check(
-                weatherSchema.equals(capturedTools.get().get(0).inputSchema()),
+        assertTrue(
+                WEATHER_SCHEMA.equals(capturedTools.get().get(0).inputSchema()),
                 "ToolData carries raw inputSchema");
+    }
 
-        // 2. GatewayHandler + InvokePresenter JSON-RPC formatting check
+    @Test
+    void gatewaySerializesInputSchemaAsJsonObject() {
         GatewayHandler gatewayHandler = new GatewayHandler(interactor);
         InvokeResponse gatewayResp =
                 gatewayHandler.handleRequest(
-                        rawKey, "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/list\"}");
+                        RAW_KEY, "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/list\"}");
 
-        check("200".equals(gatewayResp.getStatusCode()), "tools/list succeeds with 200");
+        assertTrue("200".equals(gatewayResp.getStatusCode()), "tools/list succeeds with 200");
         JSONObject response = new JSONObject(gatewayResp.getResponse());
-        check(response.getInt("id") == 7, "tools/list echoes request id");
+        assertTrue(response.getInt("id") == 7, "tools/list echoes request id");
 
         JSONArray tools = response.getJSONObject("result").getJSONArray("tools");
-        check(tools.length() == 1, "tools/list returns one tool");
+        assertTrue(tools.length() == 1, "tools/list returns one tool");
         JSONObject toolJson = tools.getJSONObject(0);
-        check("get_forecast".equals(toolJson.getString("name")), "tool name matches");
-        check("Get forecast".equals(toolJson.getString("description")), "tool description matches");
+        assertTrue("get_forecast".equals(toolJson.getString("name")), "tool name matches");
+        assertTrue("Get forecast".equals(toolJson.getString("description")), "tool description matches");
 
         Object rawInputSchema = toolJson.get("inputSchema");
-        check(
+        assertTrue(
                 rawInputSchema instanceof JSONObject,
                 "inputSchema is serialized as a JSON object, not a string");
         JSONObject inputSchema = (JSONObject) rawInputSchema;
-        check(
-                inputSchema.similar(new JSONObject(weatherSchema)),
+        assertTrue(
+                inputSchema.similar(new JSONObject(WEATHER_SCHEMA)),
                 "inputSchema matches tool definition");
-
-        System.out.println("Invoke tools/list schema checks passed: " + checks);
-    }
-
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-        checks++;
     }
 }
