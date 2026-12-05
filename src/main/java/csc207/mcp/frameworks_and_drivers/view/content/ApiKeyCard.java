@@ -134,7 +134,9 @@ public final class ApiKeyCard extends VBox {
         }
         DashboardLayout.addStylesheet(dialog.getDialogPane());
         TextField secret = readOnlyField(rawKey);
+        secret.setId("api-key-dialog-secret");
         TextField identifier = readOnlyField(id);
+        identifier.setId("api-key-dialog-identifier");
         TextArea command = new TextArea(McpGatewayContent.claudeCodeCommand(endpoint, rawKey));
         command.setId("api-key-dialog-command");
         command.setEditable(false);
@@ -149,7 +151,8 @@ public final class ApiKeyCard extends VBox {
                 + "Keep the Key ID if you may want to revoke the key later.");
         note.setWrapText(true);
         dialog.getDialogPane().setContent(new VBox(12, note,
-                field("API key", secret), field("Key ID", identifier),
+                copyableField("API key", secret, "api-key-dialog-copy-key"),
+                copyableField("Key ID", identifier, "api-key-dialog-copy-id"),
                 commandField(command, copyCommand)));
         dialog.getDialogPane().setPrefWidth(560);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
@@ -195,11 +198,18 @@ public final class ApiKeyCard extends VBox {
         return field;
     }
 
-    private static VBox field(String title, TextField input) {
+    private static VBox copyableField(String title, TextField input, String copyId) {
         Label label = new Label(title);
         label.getStyleClass().add("gateway-snippet-title");
         label.setLabelFor(input);
-        return new VBox(6, label, input);
+        Button copy = new Button("Copy");
+        copy.setId(copyId);
+        copy.setAccessibleText("Copy " + title);
+        DashboardLayout.wireCopy(copy, input::getText);
+        HBox row = new HBox(10, input, copy);
+        row.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(input, Priority.ALWAYS);
+        return new VBox(6, label, row);
     }
 
     private static VBox commandField(TextArea command, Button copy) {

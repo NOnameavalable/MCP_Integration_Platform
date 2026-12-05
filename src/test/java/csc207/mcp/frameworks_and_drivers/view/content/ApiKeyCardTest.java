@@ -33,6 +33,8 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -140,6 +142,21 @@ class ApiKeyCardTest {
                         sawDialog = true;
                         assertEquals(2, pane.getContent().lookupAll(".text-field").size(),
                                 "the one-time dialog shows the secret and the key ID");
+                        Clipboard clipboard = Clipboard.getSystemClipboard();
+                        ClipboardContent previous = new ClipboardContent();
+                        for (var format : clipboard.getContentTypes()) {
+                            previous.put(format, clipboard.getContent(format));
+                        }
+                        try {
+                            ((Button) pane.lookup("#api-key-dialog-copy-key")).fire();
+                            assertEquals(((TextField) pane.lookup("#api-key-dialog-secret")).getText(),
+                                    clipboard.getString(), "copies only the raw key");
+                            ((Button) pane.lookup("#api-key-dialog-copy-id")).fire();
+                            assertEquals(saved.get().getKeyId(), clipboard.getString(),
+                                    "copies only the key ID");
+                        } finally {
+                            clipboard.setContent(previous);
+                        }
                         TextArea command = (TextArea) pane.lookup("#api-key-dialog-command");
                         assertTrue(command.getText().startsWith(
                                 "claude mcp add --transport http mcp-relay " + ENDPOINT),

@@ -9,12 +9,12 @@
 }
 
 .signup-wrapper {
-    -fx-background-color: #F4F5F7;
-    -fx-padding: 8 8 12 8;
+    -fx-background-color: transparent;
+    -fx-padding: 12 0;
 }
 
 .signup-form {
-    -fx-padding: 8;
+    -fx-padding: 0;
 }
 
 .signup-title {
@@ -74,6 +74,8 @@
 }
 
 #signup-login {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
     -fx-font-size: 13px;
     -fx-text-fill: #333943;
     -fx-padding: 2 0;

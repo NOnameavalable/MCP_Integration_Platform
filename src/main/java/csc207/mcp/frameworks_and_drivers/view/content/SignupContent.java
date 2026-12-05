@@ -15,6 +15,7 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
@@ -60,9 +61,8 @@ public final class SignupContent extends ContentView {
     message.visibleProperty().bind(message.managedProperty());
     message.setMaxWidth(Double.MAX_VALUE);
     submit.setId("signup-submit");
-    submit.getStyleClass().addAll("overlay-auth-button", "overlay-signup-button");
     submit.setMaxWidth(Double.MAX_VALUE);
-    submit.setMinHeight(44);
+    submit.setMinHeight(46);
     submit.disableProperty().bind(busy.or(onSubmit.isNull()));
     submit.textProperty().bind(javafx.beans.binding.Bindings.when(busy)
         .then("Creating account…").otherwise("Create account"));
@@ -71,7 +71,6 @@ public final class SignupContent extends ContentView {
 
     Button login = new Button("Log in");
     login.setId("signup-login");
-    login.getStyleClass().addAll("overlay-auth-button", "overlay-login-button");
     login.disableProperty().bind(busy.or(onLogin.isNull()));
     login.setOnAction(event -> {
       if (busy.get() || onLogin.get() == null) {
@@ -91,20 +90,24 @@ public final class SignupContent extends ContentView {
     progressRow.setAlignment(Pos.CENTER);
 
     progressRow.managedProperty().bind(busy);
-    VBox form = new VBox(8, title, subtitle,
+    VBox form = new VBox(14, title, subtitle,
         field("Username", username), field("Email", email),
         field("Password", password), field("Confirm password", repeatPassword),
         message, submit, progressRow, loginRow);
     form.getStyleClass().add("signup-form");
-    form.setMaxWidth(420);
-    VBox wrapper = new VBox(form);
-    wrapper.setAlignment(Pos.CENTER);
+    form.setMinWidth(0);
+    form.setMaxWidth(330);
+    form.setMaxHeight(USE_PREF_SIZE);
+    StackPane wrapper = new StackPane(form);
     wrapper.getStyleClass().add("signup-wrapper");
     ScrollPane scroll = new ScrollPane(wrapper);
     scroll.setFitToWidth(true);
     scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     scroll.getStyleClass().add("signup-scroll");
     scroll.setMinSize(0, 0);
+    scroll.viewportBoundsProperty().addListener((observable, before, bounds) ->
+        wrapper.setMinHeight(bounds.getHeight()));
     setFillingBodyContent(scroll);
 
     for (TextField field : new TextField[] {username, email, password, repeatPassword}) {
@@ -123,6 +126,8 @@ public final class SignupContent extends ContentView {
     label.setLabelFor(input);
     label.getStyleClass().add("signup-field-label");
     input.getStyleClass().add("signup-input");
+    input.setMinWidth(0);
+    input.setMinHeight(46);
     input.setMaxWidth(Double.MAX_VALUE);
     return new VBox(6, label, input);
   }

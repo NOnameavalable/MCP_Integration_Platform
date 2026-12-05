@@ -49,7 +49,11 @@ class AccountContentTest {
 
     @AfterEach
     void closePage() {
-        Platform.runLater(() -> stage.close());
+        Platform.runLater(() -> {
+            if (stage != null) {
+                stage.close();
+            }
+        });
     }
 
     @Test
@@ -88,6 +92,18 @@ class AccountContentTest {
             assertTrue(field("username").getText().isEmpty()
                     && field("email").getText().isEmpty()
                     && field("user-id").getText().isEmpty(), "the profile is cleared");
+        });
+    }
+
+    @Test
+    void missingDisplayNameDoesNotAppearAsNull() throws Exception {
+        fx(() -> {
+            for (String name : new String[] {null, "", "   "}) {
+                view.renderProfile("u1", name, null);
+                assertEquals("Account", ((Label) node("heading")).getText());
+                assertEquals("You are logged in on this device.",
+                        ((Label) node("signed-in-as")).getText());
+            }
         });
     }
 

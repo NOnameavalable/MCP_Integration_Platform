@@ -67,10 +67,13 @@ public final class AccountContent extends ContentView {
         boolean signedIn = id != null && !id.isBlank();
         DashboardLayout.showSignedIn(signedInPane, signedOutPane, signedIn);
         userId.setText(signedIn ? id : "");
-        username.setText(signedIn ? Objects.requireNonNullElse(name, "") : "");
+        String displayName = Objects.requireNonNullElse(name, "");
+        username.setText(signedIn ? displayName : "");
         email.setText(signedIn ? Objects.requireNonNullElse(address, "") : "");
-        heading.setText(signedIn ? "Hi, " + name : "Account");
-        signedInAs.setText(signedIn ? "You are logged in as " + name + " on this device." : "");
+        heading.setText(signedIn && !displayName.isBlank() ? "Hi, " + displayName : "Account");
+        signedInAs.setText(!signedIn ? "" : displayName.isBlank()
+                ? "You are logged in on this device."
+                : "You are logged in as " + displayName + " on this device.");
     }
 
     /** Binds the log-in button shown to signed-out users. */
