@@ -55,7 +55,7 @@ public final class AccountPageBinder extends AsyncPageBinder {
       view.showKeyProgress(false, false);
       if (result.isSuccessful()) {
         view.showKeyMetadata(result.getKeyId(), result.getDisplayPrefix(), result.getCreatedAt());
-        view.showMessage("API key created. Save the secret before closing the dialog.");
+        view.showMessage("");
       } else {
         view.showMessage(result.getErrorMessage());
       }

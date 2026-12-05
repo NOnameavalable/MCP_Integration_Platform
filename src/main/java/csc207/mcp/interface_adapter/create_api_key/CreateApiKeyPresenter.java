@@ -39,8 +39,12 @@ public final class CreateApiKeyPresenter implements CreateApiKeyOutputBoundary {
     @Override
     public void prepareSuccessView(CreateApiKeyOutputData output) {
         Objects.requireNonNull(output);
-        uiDispatcher.accept(() -> viewModel.showSuccess(output.getKeyId(),
-                output.getDisplayPrefix(), output.getCreatedAt(), output.getRawKey()));
+        uiDispatcher.accept(() -> {
+            viewModel.showSuccess(output.getKeyId(),
+                    output.getDisplayPrefix(), output.getCreatedAt(), output.getRawKey());
+            notices.publish(Notice.success("API key created",
+                    "Save the secret before closing the dialog."));
+        });
     }
 
     @Override

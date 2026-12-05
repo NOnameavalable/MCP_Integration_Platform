@@ -66,8 +66,11 @@ public final class HttpDbClient {
         }
 
         String errorMessage = extractErrorMessage(body, "HTTP " + status + " from " + path);
-        if (status == 400 || status == 409) {
+        if (status == 409) {
             throw new IllegalArgumentException(errorMessage);
+        }
+        if (status == 400) {
+            throw new DataAccessException(Kind.UNEXPECTED, errorMessage);
         }
         if (status == 401 || status == 403) {
             throw new DataAccessException(Kind.NOT_CONFIGURED, errorMessage);

@@ -80,7 +80,7 @@ public class Main extends Application {
     });
     private final MarketViewModel marketViewModel = new MarketViewModel();
     private final McpkitViewModel mcpkitViewModel = new McpkitViewModel();
-    /** Shared by every presenter; not yet passed to any (see error-handling redesign). */
+    /** Shared by the presenters; its notices are shown as toasts. */
     private final NoticeViewModel notices = new NoticeViewModel();
 
     /**

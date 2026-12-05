@@ -46,8 +46,8 @@ public final class LoginPresenter implements LoginOutputBoundary {
     public void prepareFailView(LoginFailure failure) {
         Objects.requireNonNull(failure);
         switch (failure) {
-            case USER_NOT_FOUND -> showInForm("You are not a User, please try again");
-            case WRONG_PASSWORD -> showInForm("Wrong Password");
+            case USER_NOT_FOUND -> showInForm("Incorrect username/email or password.");
+            case WRONG_PASSWORD -> showInForm("Incorrect username/email or password.");
             case SERVER_UNREACHABLE -> showAsToast(CommonNotices.serverUnreachable());
             case NOT_CONFIGURED -> showAsToast(CommonNotices.notConfigured());
             case UNEXPECTED -> showAsToast(CommonNotices.unexpected());

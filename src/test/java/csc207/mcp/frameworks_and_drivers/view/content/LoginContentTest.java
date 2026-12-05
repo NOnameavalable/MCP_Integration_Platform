@@ -160,7 +160,7 @@ class LoginContentTest {
     fx(() -> {
       assertTrue(offFx.get(), "controller executes off the FX thread");
       assertTrue(submitted.get().getIdentifier().equals("alice"), "binding forwards captured inputs");
-      assertTrue(form.error().getText().equals("Wrong Password"), "domain failure reaches the view");
+      assertTrue(form.error().getText().equals("Incorrect username/email or password."), "domain failure reaches the view");
       assertTrue(!form.submit().isDisabled() && form.password().getText().isEmpty(),
           "domain failure restores inputs and clears the password");
       assertTrue(!form.progress().isVisible(), "login failure hides the progress indicator");
