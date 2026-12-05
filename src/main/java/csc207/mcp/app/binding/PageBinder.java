@@ -20,6 +20,12 @@ public abstract class PageBinder {
 
   /** Submits work from the JavaFX thread and reports failures on that thread. */
   protected final void runAsync(Runnable work) {
+    runAsync(work, onRequestFailure);
+  }
+
+  /** Routes request failures to the presenter for the selected operation. */
+  protected final void runAsync(Runnable work, Runnable failureHandler) {
+    Objects.requireNonNull(failureHandler);
     Task<Void> request = new Task<>() {
       @Override
       protected Void call() {
@@ -27,12 +33,12 @@ public abstract class PageBinder {
         return null;
       }
     };
-    request.setOnFailed(event -> onRequestFailure.run());
-    request.setOnCancelled(event -> onRequestFailure.run());
+    request.setOnFailed(event -> failureHandler.run());
+    request.setOnCancelled(event -> failureHandler.run());
     try {
       executor.execute(request);
     } catch (RuntimeException failure) {
-      onRequestFailure.run();
+      failureHandler.run();
     }
   }
 

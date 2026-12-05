@@ -56,6 +56,11 @@ public final class Session {
         return currentUser == null ? null : currentUser.getUsername();
     }
 
+    /** Returns the authenticated email, or null when signed out. */
+    public String getEmail() {
+        return currentUser == null ? null : currentUser.getEmail();
+    }
+
     private void notifyAuthStateChanged(boolean loggedIn) {
         for (AuthStateListener listener : List.copyOf(authStateListeners)) {
             listener.onAuthStateChanged(loggedIn);
