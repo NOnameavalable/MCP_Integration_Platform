@@ -7,6 +7,8 @@ import csc207.mcp.frameworks_and_drivers.view.search.OverlayLayer;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.layout.StackPane;
 
@@ -17,6 +19,10 @@ import javafx.scene.layout.StackPane;
 public final class HomeContent extends ContentView {
   private final OverlayLayer overlay;
   private final McpCardsPane cards;
+  private final ExpandedMcpCardOverlay expandedOverlay;
+  private Consumer<McpData> onAddToToolkit;
+  private Set<String> addedMcpIds = Set.of();
+  private List<MarketMcpCard> currentCards = List.of();
 
   /** Constructs the standalone marketplace layout without business dependencies. */
   public HomeContent() {
@@ -29,6 +35,8 @@ public final class HomeContent extends ContentView {
    * @param expandedOverlay card preview overlay, or null when previews are unavailable
    */
   public HomeContent(ExpandedMcpCardOverlay expandedOverlay) {
+    this.expandedOverlay = expandedOverlay;
+
     StackPane layers = new StackPane();
     layers.setMinSize(0, 0);
 
@@ -64,6 +72,47 @@ public final class HomeContent extends ContentView {
   }
 
   /**
+   * Supplies the marketplace search callback independently of the view layout.
+   *
+   * @param callback search callback receiving the current query text, or {@code null} to clear
+   */
+  public void setOnSearch(Consumer<String> callback) {
+    overlay.setOnSearch(callback);
+  }
+
+  /**
+   * Supplies the callback invoked when the user clicks {@code + Add} on a marketplace card or the
+   * expanded preview overlay.
+   *
+   * @param callback add-to-toolkit callback receiving the target {@link McpData}, or {@code null}
+   */
+  public void setOnAddToToolkit(Consumer<McpData> callback) {
+    this.onAddToToolkit = callback;
+    if (expandedOverlay != null) {
+      expandedOverlay.setOnAddAction(callback);
+    }
+    for (MarketMcpCard card : currentCards) {
+      card.setOnAddAction(callback);
+    }
+  }
+
+  /**
+   * Synchronizes toolkit membership visual state across all rendered marketplace cards and any
+   * currently displayed expanded preview overlay.
+   *
+   * @param mcpIds IDs of MCP servers currently in the user's toolkit, or {@code null} when empty
+   */
+  public void setAddedMcpIds(Set<String> mcpIds) {
+    this.addedMcpIds = mcpIds == null ? Set.of() : Set.copyOf(mcpIds);
+    for (MarketMcpCard card : currentCards) {
+      card.setAdded(this.addedMcpIds.contains(card.getMcpId()));
+    }
+    if (expandedOverlay != null && expandedOverlay.getMcpData() != null) {
+      expandedOverlay.setAdded(this.addedMcpIds.contains(expandedOverlay.getMcpData().mcpId()));
+    }
+  }
+
+  /**
    * Updates authentication controls without observing the application session.
    *
    * @param loggedIn whether a user is currently authenticated
@@ -89,22 +138,26 @@ public final class HomeContent extends ContentView {
 
   /** Reserves the empty-marketplace presentation entry point; rendering remains deferred. */
   public void showEmpty() {
+    currentCards = List.of();
     cards.setCards(List.of());
     // TODO: Render empty-marketplace state.
   }
 
   /**
-   * Displays the supplied marketplace entries as cards.
+   * Displays the supplied marketplace entries as cards, preserving toolkit membership state and
+   * add-to-toolkit callbacks.
    *
    * @param mcps marketplace entries to display
    */
   public void showMcps(List<McpData> mcps) {
-    // TODO: Retain expandedOverlay reference, listen to McpkitViewModel state changes, and
-    // wire ToolkitAddable#setAdded + setOnAddAction on both MarketMcpCard instances and
-    // ExpandedMcpCardOverlay.
     List<MarketMcpCard> cardNodes = mcps.stream()
-        .map(MarketMcpCard::new)
+        .map(mcp -> {
+          MarketMcpCard card = new MarketMcpCard(mcp, onAddToToolkit);
+          card.setAdded(addedMcpIds.contains(mcp.mcpId()));
+          return card;
+        })
         .toList();
+    currentCards = cardNodes;
     cards.setCards(cardNodes);
   }
 }
