@@ -103,7 +103,7 @@ public class Main extends Application {
         SignupContent signup = new SignupContent();
         SignupViewModel signupModel = new SignupViewModel();
         Runnable showLogin = () -> root.setCenter(login);
-        var signupWired = SignupFactory.create(signupModel);
+        var signupWired = SignupFactory.create(signupModel, notices);
         PageBinder signupBinder = new SignupPageBinder(signup, signupWired.controller(),
                 signupModel, signupWired.onRequestFailure(), showLogin, signupWorker);
         signupBinder.bind();

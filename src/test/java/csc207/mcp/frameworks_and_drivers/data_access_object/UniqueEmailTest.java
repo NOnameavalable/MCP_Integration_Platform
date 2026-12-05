@@ -34,7 +34,7 @@ class UniqueEmailTest {
         Result result = new Result();
         new SignupInteractor(dao, result, password -> "encoded-hash")
                 .execute(new SignupInputData("bob", "alice@example.com", "secret", "secret"));
-        assertEquals("This username or email is already registered.", result.error,
+        assertEquals(csc207.mcp.use_case.signup.SignupFailure.ALREADY_REGISTERED, result.error,
                 "Use case reports duplicate email");
         assertNull(dao.findByIdentifier("bob"), "Rejected signup creates no account");
 
@@ -76,7 +76,7 @@ class UniqueEmailTest {
     }
 
     private static final class Result implements SignupOutputBoundary {
-        String error;
+        csc207.mcp.use_case.signup.SignupFailure error;
 
         @Override
         public void prepareSuccessView(SignupOutputData data) {
@@ -84,8 +84,8 @@ class UniqueEmailTest {
         }
 
         @Override
-        public void prepareFailView(String message) {
-            error = message;
+        public void prepareFailView(csc207.mcp.use_case.signup.SignupFailure failure) {
+            error = failure;
         }
     }
 }

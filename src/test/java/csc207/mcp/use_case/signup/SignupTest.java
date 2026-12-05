@@ -1,5 +1,6 @@
 package csc207.mcp.use_case.signup;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.SignupFactory;
@@ -8,6 +9,10 @@ import csc207.mcp.frameworks_and_drivers.security.Pbkdf2PasswordHasher;
 import csc207.mcp.interface_adapter.signup.SignupController;
 import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
+import csc207.mcp.interface_adapter.notice.CommonNotices;
+import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
+import csc207.mcp.use_case.common.DataAccessException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -80,8 +85,41 @@ class SignupTest {
             new SignupInteractor(dao, output, p -> "encoded-hash", () -> "u1").execute(valid());
             assertTrue(output.failures == 1 && output.successes == 0, "save failure or duplicate reported");
             assertTrue(dao.users.isEmpty(), "failed operation saves no user in test DAO");
-            assertTrue(!output.error.contains("internal-sensitive-detail"), "internal exception not exposed");
+            assertEquals(failure == 1 ? SignupFailure.UNEXPECTED : SignupFailure.ALREADY_REGISTERED,
+                    output.error, "storage failure and duplicate are told apart");
         }
+    }
+
+    @Test
+    void dataAccessFailuresAreReportedByKind() {
+        for (DataAccessException.Kind kind : DataAccessException.Kind.values()) {
+            Result out = new Result();
+            new SignupInteractor(user -> { throw new DataAccessException(kind, "test"); },
+                    out, p -> "hash", () -> "u1").execute(valid());
+            assertEquals(1, out.failures);
+            assertEquals(SignupFailure.from(kind), out.error, "kind " + kind);
+        }
+    }
+
+    @Test
+    void presenterShowsFormErrorsInFormAndOthersAsToasts() {
+        SignupViewModel model = new SignupViewModel();
+        NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+        java.util.List<Notice> shown = new java.util.ArrayList<>();
+        notices.setListener(shown::add);
+        SignupPresenter presenter = new SignupPresenter(model, notices, Runnable::run);
+
+        presenter.prepareFailView(SignupFailure.ALREADY_REGISTERED);
+        assertTrue(model.getErrorMessage().contains("already registered"), "form error stays in form");
+        assertTrue(shown.isEmpty());
+
+        presenter.prepareFailView(SignupFailure.SERVER_UNREACHABLE);
+        presenter.prepareFailView(SignupFailure.NOT_CONFIGURED);
+        presenter.prepareFailView(SignupFailure.UNEXPECTED);
+        presenter.prepareRequestFailureView();
+        assertTrue(model.getErrorMessage().isEmpty(), "a toast failure clears the form error");
+        assertEquals(java.util.List.of(CommonNotices.serverUnreachable(), CommonNotices.notConfigured(),
+                CommonNotices.unexpected(), CommonNotices.unexpected()), shown);
     }
 
     @Test
@@ -91,7 +129,7 @@ class SignupTest {
         new SignupInteractor(dao, result, p -> { throw new IllegalStateException("secret"); })
                 .execute(valid());
         assertTrue(result.failures == 1 && dao.saves == 0, "hash failure prevents save");
-        assertTrue(!result.error.contains("secret"), "hash error sanitized");
+        assertEquals(SignupFailure.UNEXPECTED, result.error, "hash error reported as unexpected");
         Result identityFailure = new Result();
         new SignupInteractor(dao, identityFailure, p -> "encoded-hash", () -> " ").execute(valid());
         assertTrue(identityFailure.failures == 1 && dao.saves == 0, "invalid generated ID prevents save");
@@ -114,7 +152,7 @@ class SignupTest {
             }
         };
         model.stateProperty().addListener(listener);
-        SignupPresenter presenter = new SignupPresenter(model, Runnable::run);
+        SignupPresenter presenter = new SignupPresenter(model, new NoticeViewModel(Runnable::run), Runnable::run);
         SignupController controller = new SignupController(
                 new SignupInteractor(dao, presenter, p -> "encoded-hash", () -> "u1"));
         controller.execute("alice", "alice@example.test", "secret", "secret");
@@ -127,7 +165,7 @@ class SignupTest {
         controller.execute("alice", "alice@example.test", "secret", "secret");
         assertTrue(events.get() == 3 && navigation.get() == 1, "repeated failure notifies without navigation");
         model.stateProperty().removeListener(listener);
-        presenter.prepareFailView("test");
+        presenter.prepareFailView(SignupFailure.MISSING_USERNAME);
         assertTrue(events.get() == 3, "listener can be removed");
         errorText.dispose();
 
@@ -166,7 +204,7 @@ class SignupTest {
                 navigation.incrementAndGet();
             }
         });
-        SignupController controller = SignupFactory.create(dao, model, Runnable::run).controller();
+        SignupController controller = SignupFactory.create(dao, model, new NoticeViewModel(Runnable::run), Runnable::run).controller();
         controller.execute("bob", "bob@example.test", "password", "password");
         assertTrue(model.isSuccessful() && navigation.get() == 1, "production assembly runs registration");
         assertTrue(hasher.matches("password", dao.users.get("bob").getPasswordHash()), "saved hash usable by login");
@@ -186,7 +224,7 @@ class SignupTest {
                 navigation.incrementAndGet();
             }
         });
-        SignupPresenter presenter = new SignupPresenter(model, queue::add);
+        SignupPresenter presenter = new SignupPresenter(model, new NoticeViewModel(Runnable::run), queue::add);
         SignupViewModel.Result initial = model.getState();
         presenter.prepareSuccessView(new SignupOutputData("u1", "alice", "alice@example.test"));
         assertTrue(queue.size() == 1 && model.getState() == initial, "worker result is queued, not applied immediately");
@@ -194,7 +232,7 @@ class SignupTest {
         queue.remove(0).run();
         SignupViewModel.Result success = model.getState();
         assertTrue(navigation.get() == 1 && events.get() == 1, "one dispatched success notification");
-        presenter.prepareFailView("Unable to register");
+        presenter.prepareFailView(SignupFailure.PASSWORDS_DO_NOT_MATCH);
         assertTrue(model.getState() == success, "failure also waits for UI dispatch");
         queue.remove(0).run();
         assertTrue(!model.isSuccessful() && model.getUserId().isEmpty(), "failure atomically clears old success data");
@@ -206,10 +244,10 @@ class SignupTest {
     private static class Result implements SignupOutputBoundary {
         int successes;
         int failures;
-        String error;
+        SignupFailure error;
         SignupOutputData output;
         @Override public void prepareSuccessView(SignupOutputData data) { successes++; output = data; }
-        @Override public void prepareFailView(String message) { failures++; error = message; }
+        @Override public void prepareFailView(SignupFailure failure) { failures++; error = failure; }
     }
 
     private static final class MemoryDao implements SignupDataAccessInterface {

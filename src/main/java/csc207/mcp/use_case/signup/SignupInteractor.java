@@ -1,6 +1,7 @@
 package csc207.mcp.use_case.signup;
 
 import csc207.mcp.entity.User;
+import csc207.mcp.use_case.common.DataAccessException;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -30,9 +31,9 @@ public final class SignupInteractor implements SignupInputBoundary {
 
     @Override
     public void execute(SignupInputData inputData) {
-        String validationError = validate(inputData);
-        if (validationError != null) {
-            presenter.prepareFailView(validationError);
+        SignupFailure validationFailure = validate(inputData);
+        if (validationFailure != null) {
+            presenter.prepareFailView(validationFailure);
             return;
         }
         // Normalize outer whitespace only; do not change case or alter passwords.
@@ -44,17 +45,20 @@ public final class SignupInteractor implements SignupInputBoundary {
             user = new User(userIdGenerator.get(), username, email, passwordHash);
         } catch (RuntimeException failure) {
             // Do not expose implementation errors or credential material to the UI.
-            presenter.prepareFailView("The account could not be prepared. Please try again.");
+            presenter.prepareFailView(SignupFailure.UNEXPECTED);
             return;
         }
         try {
             dataAccess.save(user);
         } catch (IllegalArgumentException conflict) {
             // The DAO must enforce uniqueness even if the earlier checks passed.
-            presenter.prepareFailView("This username or email is already registered.");
+            presenter.prepareFailView(SignupFailure.ALREADY_REGISTERED);
+            return;
+        } catch (DataAccessException failure) {
+            presenter.prepareFailView(SignupFailure.from(failure.kind()));
             return;
         } catch (IllegalStateException failure) {
-            presenter.prepareFailView("The account could not be saved. Please try again.");
+            presenter.prepareFailView(SignupFailure.UNEXPECTED);
             return;
         }
         // Presentation errors must not be caught and mislabeled as storage failures.
@@ -62,19 +66,18 @@ public final class SignupInteractor implements SignupInputBoundary {
                 user.getUserId(), user.getUsername(), user.getEmail()));
     }
 
-    private String validate(SignupInputData input) {
-        if (input == null) { return "Please provide registration information."; }
-        if (input.getUsername() == null || input.getUsername().isBlank()) {
-            return "Please enter a username.";
+    private SignupFailure validate(SignupInputData input) {
+        if (input == null || input.getUsername() == null || input.getUsername().isBlank()) {
+            return SignupFailure.MISSING_USERNAME;
         }
         if (input.getEmail() == null || !EMAIL.matcher(input.getEmail().strip()).matches()) {
-            return "Please enter a valid email address.";
+            return SignupFailure.INVALID_EMAIL;
         }
         if (input.getPassword() == null || input.getPassword().isBlank()) {
-            return "Please enter a password.";
+            return SignupFailure.MISSING_PASSWORD;
         }
         if (!input.getPassword().equals(input.getRepeatPassword())) {
-            return "The passwords do not match.";
+            return SignupFailure.PASSWORDS_DO_NOT_MATCH;
         }
         return null;
     }

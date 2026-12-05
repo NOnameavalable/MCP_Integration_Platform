@@ -12,6 +12,8 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
 import csc207.mcp.interface_adapter.signup.SignupController;
 import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
+import csc207.mcp.use_case.signup.SignupFailure;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
@@ -76,7 +78,7 @@ class SignupContentTest {
     AtomicBoolean workerOffFx = new AtomicBoolean();
     fx(() -> {
       SignupViewModel model = new SignupViewModel();
-      var wired = SignupFactory.create(dao, model, Platform::runLater);
+      var wired = SignupFactory.create(dao, model, new NoticeViewModel(Runnable::run), Platform::runLater);
       view = new SignupContent();
       new SignupPageBinder(view, wired.controller(), model, wired.onRequestFailure(),
           navigations::incrementAndGet, task -> {
@@ -148,8 +150,8 @@ class SignupContentTest {
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      assertTrue(message().contains("could not be saved") && !message().contains("private"),
-          "database failure is sanitized");
+      assertTrue(message().isEmpty(),
+          "database failure leaves no in-form text; it goes to a toast");
       stage.setWidth(540);
       stage.setHeight(460);
       return null;
@@ -236,7 +238,7 @@ class SignupContentTest {
         offFx.set(!Platform.isFxApplicationThread());
         throw new IllegalStateException("private server details");
       });
-      SignupPresenter presenter = new SignupPresenter(failedModel);
+      SignupPresenter presenter = new SignupPresenter(failedModel, new NoticeViewModel(Runnable::run));
       new SignupPageBinder(view, controller, failedModel,
           presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
       fill("alice", "alice@example.test", "secret", "secret");
@@ -249,7 +251,7 @@ class SignupContentTest {
       assertRecovered(failedModel);
       openStandalone();
       SignupViewModel rejectedModel = new SignupViewModel();
-      SignupPresenter presenter = new SignupPresenter(rejectedModel);
+      SignupPresenter presenter = new SignupPresenter(rejectedModel, new NoticeViewModel(Runnable::run));
       Executor reject = task -> {
         throw new RejectedExecutionException("private executor details");
       };
@@ -266,7 +268,7 @@ class SignupContentTest {
     AtomicBoolean started = new AtomicBoolean();
     fx(() -> {
       openStandalone();
-      SignupPresenter presenter = new SignupPresenter(cancelledModel);
+      SignupPresenter presenter = new SignupPresenter(cancelledModel, new NoticeViewModel(Runnable::run));
       SignupController controller = new SignupController(input -> started.set(true));
       new SignupPageBinder(view, controller, cancelledModel,
           presenter::prepareRequestFailureView, () -> {}, queued::set).bind();
@@ -293,10 +295,10 @@ class SignupContentTest {
     fx(() -> {
       openStandalone();
       SignupViewModel model = new SignupViewModel();
-      SignupPresenter presenter = new SignupPresenter(model);
+      SignupPresenter presenter = new SignupPresenter(model, new NoticeViewModel(Runnable::run));
       SignupController controller = new SignupController(input -> {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
-        presenter.prepareFailView("The passwords do not match.");
+        presenter.prepareFailView(SignupFailure.PASSWORDS_DO_NOT_MATCH);
         ran.countDown();
       });
       new SignupPageBinder(view, controller, model, presenter::prepareRequestFailureView,
@@ -331,10 +333,10 @@ class SignupContentTest {
     assertTrue(field("signup-password").getText().isEmpty()
         && field("signup-repeat-password").getText().isEmpty(),
         "unexpected failure clears both passwords");
-    assertTrue(model.getErrorMessage().equals("Registration is temporarily unavailable. Please try again."),
-        "unexpected failure is published in the signup model");
-    assertTrue(message().equals(model.getErrorMessage()),
-        "unexpected failure shows only the existing fallback text");
+    assertTrue(model.getErrorMessage().isEmpty(),
+        "unexpected failure leaves no error in the signup model");
+    assertTrue(message().isEmpty(),
+        "unexpected failure shows no in-form text; it goes to a toast");
     assertTrue(field("signup-username").getText().equals("alice")
         && field("signup-email").getText().equals("alice@example.test"),
         "unexpected failure preserves non-secret inputs");

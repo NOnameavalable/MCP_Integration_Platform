@@ -5,6 +5,7 @@ import csc207.mcp.frameworks_and_drivers.security.Pbkdf2PasswordHasher;
 import csc207.mcp.interface_adapter.signup.SignupController;
 import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import csc207.mcp.use_case.signup.SignupInteractor;
 import java.util.function.Consumer;
@@ -15,16 +16,18 @@ public final class SignupFactory {
     private SignupFactory() {}
 
     /** Production entry point; resolves remote configuration when registration is submitted. */
-    public static WiredController<SignupController> create(SignupViewModel viewModel) {
-        return assemble(remoteDataAccess(), new SignupPresenter(viewModel));
+    public static WiredController<SignupController> create(
+            SignupViewModel viewModel, NoticeViewModel notices) {
+        return assemble(remoteDataAccess(), new SignupPresenter(viewModel, notices));
     }
 
     /** Testing entry point with an injected DAO and custom UI dispatcher. */
     public static WiredController<SignupController> create(
             SignupDataAccessInterface dataAccess,
             SignupViewModel viewModel,
+            NoticeViewModel notices,
             Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new SignupPresenter(viewModel, uiDispatcher));
+        return assemble(dataAccess, new SignupPresenter(viewModel, notices, uiDispatcher));
     }
 
     private static SignupDataAccessInterface remoteDataAccess() {
