@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/** Updates JavaFX-observable toolkit state for list operations on the UI thread. */
+/** Updates JavaFX-observable MCP kit state for list operations on the UI thread. */
 public final class ListMcpkitPresenter implements ListMcpkitOutputBoundary {
     private final McpkitViewModel mcpkitViewModel;
     private final Consumer<Runnable> uiDispatcher;
@@ -30,10 +30,10 @@ public final class ListMcpkitPresenter implements ListMcpkitOutputBoundary {
                 outputdata.isSuccess(), outputdata.getMcpkitList())));
     }
 
-    /** Presents a sanitized toolkit failure message when a background request cannot complete. */
+    /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
     public void prepareRequestFailureView() {
         uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(
-                "Unable to load your toolkit. Please try again.", false, List.of())));
+                "Unable to load your MCP kit. Please try again.", false, List.of())));
     }
 
     private static void dispatchToJavaFx(Runnable action) {

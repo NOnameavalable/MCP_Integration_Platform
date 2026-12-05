@@ -5,7 +5,7 @@ import javafx.scene.layout.Region;
 
 /**
  * Common display contract for expanded MCP detail views such as the marketplace preview overlay
- * and the Toolkit detail pane.
+ * and the MCP kit detail pane.
  */
 public interface McpDetailView {
 

@@ -4,14 +4,14 @@ import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.function.Consumer;
 
 /**
- * Role interface for MCP views that support removing an MCP server from the user's toolkit with
+ * Role interface for MCP views that support removing an MCP server from the user's MCP kit with
  * two-step confirmation.
  */
-public interface ToolkitRemovable {
+public interface McpkitRemovable {
 
     /**
      * Registers the callback invoked once the user confirms removing the MCP server from their
-     * toolkit.
+     * MCP kit.
      *
      * @param onRemoveAction optional callback receiving the removed {@link McpData}
      */

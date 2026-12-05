@@ -17,12 +17,12 @@ public final class ListMcpkitFactory {
     private ListMcpkitFactory() {}
 
     /**
-     * Assembles a production {@link ListMcpkitController} backed by remote HTTP toolkit access.
+     * Assembles a production {@link ListMcpkitController} backed by remote HTTP MCP kit access.
      *
-     * <p>Gateway URL and internal secret configuration are resolved lazily when toolkit loading
+     * <p>Gateway URL and internal secret configuration are resolved lazily when MCP kit loading
      * executes so controller construction on startup never blocks or throws.
      *
-     * @param viewModel the shared toolkit view model updated by the presenter
+     * @param viewModel the shared MCP kit view model updated by the presenter
      * @return the wired controller and request-failure callback
      */
     public static WiredController<ListMcpkitController> create(McpkitViewModel viewModel) {
@@ -34,7 +34,7 @@ public final class ListMcpkitFactory {
      * deterministic tests or custom thread scheduling.
      *
      * @param dataAccess data-access gateway supplying a user's saved MCP servers
-     * @param viewModel the shared toolkit view model updated by the presenter
+     * @param viewModel the shared MCP kit view model updated by the presenter
      * @param uiDispatcher dispatcher used by the presenter to publish state updates
      * @return the wired controller and request-failure callback
      */
@@ -47,7 +47,7 @@ public final class ListMcpkitFactory {
 
     private static ListMcpkitDataAccessInterface remoteDataAccess() {
         Supplier<HttpMcpkitDataAccessObject> delegate =
-                RemoteDbClientSupplier.lazyDao("toolkit", HttpMcpkitDataAccessObject::new);
+                RemoteDbClientSupplier.lazyDao("mcpkit", HttpMcpkitDataAccessObject::new);
         return userId -> delegate.get().getMcpkitByUserId(userId);
     }
 

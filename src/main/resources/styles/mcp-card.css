@@ -14,12 +14,12 @@
     -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.09), 16, 0, 0, 5);
 }
 
-.toolkit-mcp-card {
+.mcpkit-mcp-card {
     -fx-cursor: hand;
     -fx-padding: 12 14 10 14;
 }
 
-.toolkit-mcp-card .mcp-tool-chip {
+.mcpkit-mcp-card .mcp-tool-chip {
     -fx-font-size: 11px;
     -fx-padding: 2 8 2 8;
     -fx-alignment: center;
@@ -123,8 +123,8 @@
     -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.18), 48, 0, 0, 20);
 }
 
-/* Embedded Toolkit detail card */
-.toolkit-detail-card {
+/* Embedded Mcpkit detail card */
+.mcpkit-detail-card {
     -fx-border-color: #E4E7EC;
     -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.05), 12, 0, 0, 3);
 }

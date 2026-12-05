@@ -1,13 +1,13 @@
 package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 
-import csc207.mcp.app.AddToToolkitFactory;
+import csc207.mcp.app.AddToMcpkitFactory;
 import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.RemoveFromMcpkitFactory;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.app.binding.PageBinder;
-import csc207.mcp.app.binding.ToolkitPageBinder;
+import csc207.mcp.app.binding.McpkitPageBinder;
 import csc207.mcp.entity.Mcp;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
@@ -16,7 +16,7 @@ import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpGatewayContent;
-import csc207.mcp.frameworks_and_drivers.view.content.ToolkitContent;
+import csc207.mcp.frameworks_and_drivers.view.content.McpkitContent;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.FixedSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
@@ -27,7 +27,7 @@ import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitDataAccessInterface;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.load_mcps.LoadMcpsDataAccessInterface;
 import csc207.mcp.use_case.login.LoginOutputData;
@@ -105,10 +105,10 @@ public final class McpCardPreviewTest {
                 }
                 catalogById.put(mcp.getMcpId(), server);
             }
-            List<McpServer> savedToolkit = new ArrayList<>();
+            List<McpServer> savedMcpkit = new ArrayList<>();
             LoadMcpsDataAccessInterface catalogDao = () -> sampleCatalog;
-            ListMcpkitDataAccessInterface listDao = userId -> List.copyOf(savedToolkit);
-            AddToToolkitDataAccessInterface addDao = new AddToToolkitDataAccessInterface() {
+            ListMcpkitDataAccessInterface listDao = userId -> List.copyOf(savedMcpkit);
+            AddToMcpkitDataAccessInterface addDao = new AddToMcpkitDataAccessInterface() {
                 @Override
                 public boolean exists(String userId, String serverId) {
                     return catalogById.containsKey(serverId);
@@ -117,9 +117,9 @@ public final class McpCardPreviewTest {
                 @Override
                 public void save(String userId, String serverId) {
                     McpServer server = catalogById.get(serverId);
-                    if (server != null && savedToolkit.stream()
+                    if (server != null && savedMcpkit.stream()
                             .noneMatch(existing -> existing.getMcpId().equals(serverId))) {
-                        savedToolkit.add(server);
+                        savedMcpkit.add(server);
                     }
                 }
             };
@@ -137,24 +137,24 @@ public final class McpCardPreviewTest {
 
                         @Override
                         public List<McpServer> getMcpkitByUserId(String userId) {
-                            return List.copyOf(savedToolkit);
+                            return List.copyOf(savedMcpkit);
                         }
 
                         @Override
                         public void removeFromUserMcpkit(String userId, String mcpId) {
-                            savedToolkit.removeIf(server -> server.getMcpId().equals(mcpId));
+                            savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
                         }
                     };
 
             ContentView login = new LoginContent();
             ContentView account = new AccountContent();
-            ToolkitContent toolkit = new ToolkitContent();
+            McpkitContent mcpkit = new McpkitContent();
             ContentView gateway = new McpGatewayContent();
             HomeContent home = new HomeContent(expandedOverlay);
 
             var loadWired = LoadMcpsFactory.create(catalogDao, marketViewModel, Runnable::run);
             var listWired = ListMcpkitFactory.create(listDao, mcpkitViewModel, Runnable::run);
-            var addWired = AddToToolkitFactory.create(
+            var addWired = AddToMcpkitFactory.create(
                     addDao, mcpkitViewModel, session, Runnable::run);
             var removeWired = RemoveFromMcpkitFactory.create(
                     removeDao, mcpkitViewModel, Runnable::run);
@@ -166,17 +166,17 @@ public final class McpCardPreviewTest {
                     addWired.onRequestFailure(), listWired.controller(), session,
                     () -> root.setCenter(login), () -> root.setCenter(login), Runnable::run);
             homeBinder.bind();
-            PageBinder toolkitBinder = new ToolkitPageBinder(toolkit, mcpkitViewModel,
+            PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
                     listWired.controller(), listWired.onRequestFailure(),
                     removeWired.controller(), removeWired.onRequestFailure(), session,
                     () -> root.setCenter(login), () -> root.setCenter(home), Runnable::run);
-            toolkitBinder.bind();
+            mcpkitBinder.bind();
 
             Header header = new PlatformHeader();
             ToggleableSidebar expandable = new ExpandableSidebar(
                     root.widthProperty(),
                     () -> root.setCenter(account),
-                    () -> root.setCenter(toolkit),
+                    () -> root.setCenter(mcpkit),
                     () -> root.setCenter(gateway));
             Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
@@ -186,7 +186,7 @@ public final class McpCardPreviewTest {
             root.setCenter(home);
 
             PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, account, toolkit, gateway);
+            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway);
             for (ContentView page : pages) {
                 page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
             }
@@ -235,17 +235,17 @@ public final class McpCardPreviewTest {
                     firstAdd.fire();
                     if (!"✓ Added".equals(firstAdd.getText())
                             || mcpkitViewModel.getState().getMcpkitList().size() != 1) {
-                        throw new AssertionError("Clicking + Add did not update card and toolkit");
+                        throw new AssertionError("Clicking + Add did not update card and MCP kit");
                     }
-                    root.setCenter(toolkit);
+                    root.setCenter(mcpkit);
                     sceneRoot.applyCss();
                     sceneRoot.layout();
-                    Button removeButton = (Button) toolkit.lookup(".mcp-remove-button");
+                    Button removeButton = (Button) mcpkit.lookup(".mcp-remove-button");
                     removeButton.fire();
                     removeButton.fire();
                     if (!mcpkitViewModel.getState().getMcpkitList().isEmpty()
                             || !"+ Add".equals(firstAdd.getText())) {
-                        throw new AssertionError("Removing from toolkit did not reset Home card");
+                        throw new AssertionError("Removing from MCP kit did not reset Home card");
                     }
                     System.out.println("MCP card preview checks passed");
                 } finally {

@@ -6,7 +6,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 
 /**
- * JavaFX-observable marketplace state shared by LoadMcps, SearchMarket, and AddToToolkit.
+ * JavaFX-observable marketplace state shared by LoadMcps, SearchMarket, and AddToMcpkit.
  */
 public final class MarketViewModel {
     private final ReadOnlyObjectWrapper<State> state = new ReadOnlyObjectWrapper<>(

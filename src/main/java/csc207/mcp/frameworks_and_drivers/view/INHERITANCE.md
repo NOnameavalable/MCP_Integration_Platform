@@ -20,15 +20,15 @@ Region (JavaFX)
     │       ├── content.LoginContent
     │       ├── content.McpGatewayContent
     │       ├── content.SignupContent
-    │       └── content.ToolkitContent
+    │       └── content.McpkitContent
     ├── VBox (JavaFX)
     │   ├── mcpcard.McpCard (abstract)
     │   │   ├── mcpcard.MarketMcpCard
-    │   │   └── mcpcard.ToolkitMcpCard
+    │   │   └── mcpcard.McpkitMcpCard
     │   ├── mcpcard.McpCardsPane
     │   ├── mcpcard.McpDetailCard (abstract)
     │   │   ├── mcpcard.ExpandedMcpCardOverlay
-    │   │   └── mcpcard.ToolkitDetailCard
+    │   │   └── mcpcard.McpkitDetailCard
     │   └── navigation.Sidebar (abstract)
     │       ├── navigation.FixedSidebar
     │       └── navigation.ToggleableSidebar (abstract)

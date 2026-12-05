@@ -1,31 +1,31 @@
-package csc207.mcp.interface_adapter.add_to_toolkit;
+package csc207.mcp.interface_adapter.add_to_mcpkit;
 
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputBoundary;
-import csc207.mcp.use_case.add_to_toolkit.AddToToolkitOutputData;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputBoundary;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputData;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/** Publishes add feedback while ListMcpkit supplies the toolkit entries. */
-public final class AddToToolkitPresenter implements AddToToolkitOutputBoundary {
+/** Publishes add feedback while ListMcpkit supplies the MCP kit entries. */
+public final class AddToMcpkitPresenter implements AddToMcpkitOutputBoundary {
     private final McpkitViewModel viewModel;
     private final Consumer<Runnable> uiDispatcher;
 
-    public AddToToolkitPresenter(McpkitViewModel viewModel) {
-        this(viewModel, AddToToolkitPresenter::dispatchToJavaFx);
+    public AddToMcpkitPresenter(McpkitViewModel viewModel) {
+        this(viewModel, AddToMcpkitPresenter::dispatchToJavaFx);
     }
 
-    public AddToToolkitPresenter(McpkitViewModel viewModel, Consumer<Runnable> uiDispatcher) {
+    public AddToMcpkitPresenter(McpkitViewModel viewModel, Consumer<Runnable> uiDispatcher) {
         this.viewModel = Objects.requireNonNull(viewModel);
         this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
     }
 
     @Override
-    public void prepareSuccessView(AddToToolkitOutputData data) {
+    public void prepareSuccessView(AddToMcpkitOutputData data) {
         Objects.requireNonNull(data);
-        updateStatus("Added to toolkit successfully.", true);
+        updateStatus("Added to MCP kit successfully.", true);
     }
 
     @Override
@@ -34,9 +34,9 @@ public final class AddToToolkitPresenter implements AddToToolkitOutputBoundary {
         updateStatus(errorMessage, false);
     }
 
-    /** Presents a sanitized toolkit failure message when a background request cannot complete. */
+    /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
     public void prepareRequestFailureView() {
-        prepareFailView("Unable to add the MCP server to your toolkit. Please try again.");
+        prepareFailView("Unable to add the MCP server to your MCP kit. Please try again.");
     }
 
     private void updateStatus(String message, boolean success) {

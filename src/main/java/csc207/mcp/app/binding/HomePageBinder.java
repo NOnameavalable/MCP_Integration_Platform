@@ -3,7 +3,7 @@ package csc207.mcp.app.binding;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
-import csc207.mcp.interface_adapter.add_to_toolkit.AddToToolkitController;
+import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitController;
 import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 
 /**
  * Connects the home page to the session, marketplace catalog, marketplace search, and
- * add-to-toolkit actions.
+ * add-to-MCP kit actions.
  */
 public final class HomePageBinder extends PageBinder {
   private final HomeContent view;
@@ -31,8 +31,8 @@ public final class HomePageBinder extends PageBinder {
   private final SearchMarketViewModel searchModel;
   private final SearchMarketController searchController;
   private final McpkitViewModel mcpkitModel;
-  private final AddToToolkitController addToToolkitController;
-  private final Runnable onAddToToolkitFailure;
+  private final AddToMcpkitController addToMcpkitController;
+  private final Runnable onAddToMcpkitFailure;
   private final ListMcpkitController listMcpkitController;
   private final Session session;
   private final Runnable showLogin;
@@ -47,7 +47,7 @@ public final class HomePageBinder extends PageBinder {
         virtualExecutor("load-mcps-request"));
   }
 
-  /** Creates a binder using the caller's background executor without search or toolkit wiring. */
+  /** Creates a binder using the caller's background executor without search or MCP kit wiring. */
   public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
       Runnable onRequestFailure, Session session, Runnable showLogin, Runnable showSignup,
       Executor executor) {
@@ -58,8 +58,8 @@ public final class HomePageBinder extends PageBinder {
     this.searchModel = null;
     this.searchController = null;
     this.mcpkitModel = null;
-    this.addToToolkitController = null;
-    this.onAddToToolkitFailure = null;
+    this.addToMcpkitController = null;
+    this.onAddToMcpkitFailure = null;
     this.listMcpkitController = null;
     this.session = Objects.requireNonNull(session);
     this.showLogin = Objects.requireNonNull(showLogin);
@@ -87,8 +87,8 @@ public final class HomePageBinder extends PageBinder {
     this.searchModel = Objects.requireNonNull(searchModel);
     this.searchController = Objects.requireNonNull(searchController);
     this.mcpkitModel = null;
-    this.addToToolkitController = null;
-    this.onAddToToolkitFailure = null;
+    this.addToMcpkitController = null;
+    this.onAddToMcpkitFailure = null;
     this.listMcpkitController = null;
     this.session = Objects.requireNonNull(session);
     this.showLogin = Objects.requireNonNull(showLogin);
@@ -96,28 +96,28 @@ public final class HomePageBinder extends PageBinder {
   }
 
   /**
-   * Creates a binder with marketplace search and add-to-toolkit wiring using a virtual background
+   * Creates a binder with marketplace search and add-to-MCP kit wiring using a virtual background
    * thread.
    */
   public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
       Runnable onRequestFailure, SearchMarketViewModel searchModel,
       SearchMarketController searchController, McpkitViewModel mcpkitModel,
-      AddToToolkitController addToToolkitController, Runnable onAddToToolkitFailure,
+      AddToMcpkitController addToMcpkitController, Runnable onAddToMcpkitFailure,
       ListMcpkitController listMcpkitController, Session session, Runnable showLogin,
       Runnable showSignup) {
     this(view, model, controller, onRequestFailure, searchModel, searchController, mcpkitModel,
-        addToToolkitController, onAddToToolkitFailure, listMcpkitController, session, showLogin,
+        addToMcpkitController, onAddToMcpkitFailure, listMcpkitController, session, showLogin,
         showSignup, virtualExecutor("load-mcps-request"));
   }
 
   /**
-   * Creates a binder with marketplace search and add-to-toolkit wiring using the caller's
+   * Creates a binder with marketplace search and add-to-MCP kit wiring using the caller's
    * background executor.
    */
   public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
       Runnable onRequestFailure, SearchMarketViewModel searchModel,
       SearchMarketController searchController, McpkitViewModel mcpkitModel,
-      AddToToolkitController addToToolkitController, Runnable onAddToToolkitFailure,
+      AddToMcpkitController addToMcpkitController, Runnable onAddToMcpkitFailure,
       ListMcpkitController listMcpkitController, Session session, Runnable showLogin,
       Runnable showSignup, Executor executor) {
     super(executor, onRequestFailure);
@@ -127,8 +127,8 @@ public final class HomePageBinder extends PageBinder {
     this.searchModel = Objects.requireNonNull(searchModel);
     this.searchController = Objects.requireNonNull(searchController);
     this.mcpkitModel = Objects.requireNonNull(mcpkitModel);
-    this.addToToolkitController = Objects.requireNonNull(addToToolkitController);
-    this.onAddToToolkitFailure = Objects.requireNonNull(onAddToToolkitFailure);
+    this.addToMcpkitController = Objects.requireNonNull(addToMcpkitController);
+    this.onAddToMcpkitFailure = Objects.requireNonNull(onAddToMcpkitFailure);
     this.listMcpkitController = Objects.requireNonNull(listMcpkitController);
     this.session = Objects.requireNonNull(session);
     this.showLogin = Objects.requireNonNull(showLogin);
@@ -147,8 +147,8 @@ public final class HomePageBinder extends PageBinder {
       searchModel.stateProperty().addListener((observable, before, result) -> renderSearch(result));
     }
 
-    if (mcpkitModel != null && addToToolkitController != null && listMcpkitController != null) {
-      view.setOnAddToToolkit(this::handleAddToToolkit);
+    if (mcpkitModel != null && addToMcpkitController != null && listMcpkitController != null) {
+      view.setOnAddToMcpkit(this::handleAddToMcpkit);
       mcpkitModel.stateProperty().addListener(
           (observable, before, state) -> syncAddedMcps(state));
       syncAddedMcps(mcpkitModel.getState());
@@ -159,7 +159,7 @@ public final class HomePageBinder extends PageBinder {
     runAsync(controller::execute);
   }
 
-  private void handleAddToToolkit(McpData mcp) {
+  private void handleAddToMcpkit(McpData mcp) {
     if (mcp == null) {
       return;
     }
@@ -178,10 +178,10 @@ public final class HomePageBinder extends PageBinder {
     }
     runAsync(() -> {
       try {
-        addToToolkitController.execute(serverId);
+        addToMcpkitController.execute(serverId);
         listMcpkitController.execute(userId);
       } catch (RuntimeException failure) {
-        onAddToToolkitFailure.run();
+        onAddToMcpkitFailure.run();
       }
     });
   }

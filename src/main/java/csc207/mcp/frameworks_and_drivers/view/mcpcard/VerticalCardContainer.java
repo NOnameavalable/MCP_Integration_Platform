@@ -9,7 +9,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * Single-column vertical {@link VBox}-backed {@link CardContainer} that stacks {@link McpCard}
- * instances full-width, suitable for list-detail sidebars such as the Toolkit page.
+ * instances full-width, suitable for list-detail sidebars such as the MCP kit page.
  */
 public final class VerticalCardContainer implements CardContainer {
     private static final double DEFAULT_SPACING = 15;

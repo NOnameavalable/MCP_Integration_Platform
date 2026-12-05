@@ -1,6 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
-import csc207.mcp.app.AddToToolkitFactory;
+import csc207.mcp.app.AddToMcpkitFactory;
 import csc207.mcp.app.CreateApiKeyFactory;
 import csc207.mcp.app.ListCallHistoryFactory;
 import csc207.mcp.app.ListMcpkitFactory;
@@ -17,14 +17,14 @@ import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.app.binding.McpGatewayPageBinder;
 import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.SignupPageBinder;
-import csc207.mcp.app.binding.ToolkitPageBinder;
+import csc207.mcp.app.binding.McpkitPageBinder;
 import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpGatewayContent;
 import csc207.mcp.frameworks_and_drivers.view.content.SignupContent;
-import csc207.mcp.frameworks_and_drivers.view.content.ToolkitContent;
+import csc207.mcp.frameworks_and_drivers.view.content.McpkitContent;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.ExpandedMcpCardOverlay;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.FixedSidebar;
@@ -109,13 +109,13 @@ public class Main extends Application {
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
         var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
-        var addToToolkitWired = AddToToolkitFactory.create(mcpkitViewModel, session);
+        var addToMcpkitWired = AddToMcpkitFactory.create(mcpkitViewModel, session);
         SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
         var searchMarketController = SearchMarketFactory.create(searchMarketModel);
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
                 loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), searchMarketModel,
-                searchMarketController, mcpkitViewModel, addToToolkitWired.controller(),
-                addToToolkitWired.onRequestFailure(), listMcpkitWired.controller(), session,
+                searchMarketController, mcpkitViewModel, addToMcpkitWired.controller(),
+                addToMcpkitWired.onRequestFailure(), listMcpkitWired.controller(), session,
                 showLogin, () -> root.setCenter(signup), loadMcpsWorker);
         homeBinder.bind();
 
@@ -130,14 +130,14 @@ public class Main extends Application {
                 revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
         accountBinder.bind();
 
-        // -- Toolkit (Mcpkit) --
-        ToolkitContent toolkit = new ToolkitContent();
+        // -- MCP kit (Mcpkit) --
+        McpkitContent mcpkit = new McpkitContent();
         var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(mcpkitViewModel);
-        PageBinder toolkitBinder = new ToolkitPageBinder(toolkit, mcpkitViewModel,
+        PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
                 listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
                 removeFromMcpkitWired.controller(), removeFromMcpkitWired.onRequestFailure(),
                 session, showLogin, () -> root.setCenter(home));
-        toolkitBinder.bind();
+        mcpkitBinder.bind();
 
         // -- MCP Gateway --
         McpGatewayContent gateway = new McpGatewayContent();
@@ -160,7 +160,7 @@ public class Main extends Application {
         // -- Header & Sidebars --
         Header header = new PlatformHeader();
         ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
-                () -> root.setCenter(account), () -> root.setCenter(toolkit),
+                () -> root.setCenter(account), () -> root.setCenter(mcpkit),
                 () -> root.setCenter(gateway));
         Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
@@ -174,7 +174,7 @@ public class Main extends Application {
         // Broadcast sidebar visibility as a custom CSS pseudo-class so every page can adjust its
         // outer padding/corner styling consistently regardless of which page is currently mounted.
         PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-        List<ContentView> pages = List.of(home, login, signup, account, toolkit, gateway);
+        List<ContentView> pages = List.of(home, login, signup, account, mcpkit, gateway);
         for (ContentView page : pages) {
             page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
         }

@@ -20,7 +20,7 @@ public final class HomeContent extends ContentView {
   private final OverlayLayer overlay;
   private final McpCardsPane cards;
   private final ExpandedMcpCardOverlay expandedOverlay;
-  private Consumer<McpData> onAddToToolkit;
+  private Consumer<McpData> onAddToMcpkit;
   private Set<String> addedMcpIds = Set.of();
   private List<MarketMcpCard> currentCards = List.of();
 
@@ -84,10 +84,10 @@ public final class HomeContent extends ContentView {
    * Supplies the callback invoked when the user clicks {@code + Add} on a marketplace card or the
    * expanded preview overlay.
    *
-   * @param callback add-to-toolkit callback receiving the target {@link McpData}, or {@code null}
+   * @param callback add-to-MCP kit callback receiving the target {@link McpData}, or {@code null}
    */
-  public void setOnAddToToolkit(Consumer<McpData> callback) {
-    this.onAddToToolkit = callback;
+  public void setOnAddToMcpkit(Consumer<McpData> callback) {
+    this.onAddToMcpkit = callback;
     if (expandedOverlay != null) {
       expandedOverlay.setOnAddAction(callback);
     }
@@ -97,10 +97,10 @@ public final class HomeContent extends ContentView {
   }
 
   /**
-   * Synchronizes toolkit membership visual state across all rendered marketplace cards and any
+   * Synchronizes MCP kit membership visual state across all rendered marketplace cards and any
    * currently displayed expanded preview overlay.
    *
-   * @param mcpIds IDs of MCP servers currently in the user's toolkit, or {@code null} when empty
+   * @param mcpIds IDs of MCP servers currently in the user's MCP kit, or {@code null} when empty
    */
   public void setAddedMcpIds(Set<String> mcpIds) {
     this.addedMcpIds = mcpIds == null ? Set.of() : Set.copyOf(mcpIds);
@@ -144,15 +144,15 @@ public final class HomeContent extends ContentView {
   }
 
   /**
-   * Displays the supplied marketplace entries as cards, preserving toolkit membership state and
-   * add-to-toolkit callbacks.
+   * Displays the supplied marketplace entries as cards, preserving MCP kit membership state and
+   * add-to-MCP kit callbacks.
    *
    * @param mcps marketplace entries to display
    */
   public void showMcps(List<McpData> mcps) {
     List<MarketMcpCard> cardNodes = mcps.stream()
         .map(mcp -> {
-          MarketMcpCard card = new MarketMcpCard(mcp, onAddToToolkit);
+          MarketMcpCard card = new MarketMcpCard(mcp, onAddToMcpkit);
           card.setAdded(addedMcpIds.contains(mcp.mcpId()));
           return card;
         })

@@ -19,13 +19,13 @@ public final class RemoveFromMcpkitFactory {
     private RemoveFromMcpkitFactory() {}
 
     /**
-     * Assembles a production {@link RemoveFromMcpkitController} backed by remote HTTP toolkit
+     * Assembles a production {@link RemoveFromMcpkitController} backed by remote HTTP MCP kit
      * access.
      *
      * <p>Gateway URL and internal secret configuration are resolved lazily when removal executes so
      * controller construction on startup never blocks or throws.
      *
-     * @param viewModel the shared toolkit view model updated by the presenter
+     * @param viewModel the shared MCP kit view model updated by the presenter
      * @return the wired controller and request-failure callback
      */
     public static WiredController<RemoveFromMcpkitController> create(McpkitViewModel viewModel) {
@@ -37,7 +37,7 @@ public final class RemoveFromMcpkitFactory {
      * for deterministic tests or custom thread scheduling.
      *
      * @param dataAccess data-access gateway updating a user's saved MCP servers
-     * @param viewModel the shared toolkit view model updated by the presenter
+     * @param viewModel the shared MCP kit view model updated by the presenter
      * @param uiDispatcher dispatcher used by the presenter to publish state updates
      * @return the wired controller and request-failure callback
      */
@@ -50,7 +50,7 @@ public final class RemoveFromMcpkitFactory {
 
     private static RemoveFromMcpkitDataAccessInterface remoteDataAccess() {
         Supplier<HttpMcpkitDataAccessObject> delegate =
-                RemoteDbClientSupplier.lazyDao("toolkit", HttpMcpkitDataAccessObject::new);
+                RemoteDbClientSupplier.lazyDao("mcpkit", HttpMcpkitDataAccessObject::new);
         return new RemoveFromMcpkitDataAccessInterface() {
             @Override
             public boolean userExists(String userId) {

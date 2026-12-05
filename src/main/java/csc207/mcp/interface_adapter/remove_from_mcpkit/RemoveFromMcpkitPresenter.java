@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/** Updates JavaFX-observable toolkit state for removal operations on the UI thread. */
+/** Updates JavaFX-observable MCP kit state for removal operations on the UI thread. */
 public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary {
     private final McpkitViewModel mcpkitViewModel;
     private final Consumer<Runnable> uiDispatcher;
@@ -32,10 +32,10 @@ public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary
                 new McpkitState(message, outputData.isSuccess(), outputData.getMcpkitList())));
     }
 
-    /** Presents a sanitized toolkit failure message when a background request cannot complete. */
+    /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
     public void prepareRequestFailureView() {
         uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(
-                "Unable to remove the MCP server from your toolkit. Please try again.",
+                "Unable to remove the MCP server from your MCP kit. Please try again.",
                 false, mcpkitViewModel.getState().getMcpkitList())));
     }
 

@@ -40,7 +40,7 @@ public final class SignupContent extends ContentView {
 
     Label title = new Label("Create your account");
     title.getStyleClass().add("signup-title");
-    Label subtitle = new Label("Your toolkit. Your keys. One place.");
+    Label subtitle = new Label("Your MCP kit. Your keys. One place.");
     subtitle.getStyleClass().add("signup-subtitle");
     subtitle.setWrapText(true);
     username.setId("signup-username");

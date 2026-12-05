@@ -30,7 +30,7 @@ public final class McpCardsPane extends VBox {
 
     /**
      * Creates a scrollable cards pane using a default {@link FlowCardContainer} with no top overlay
-     * spacer or clip (suitable for pages like Toolkit).
+     * spacer or clip (suitable for pages like MCP kit).
      */
     public McpCardsPane() {
         this(new FlowCardContainer(), null, null);
