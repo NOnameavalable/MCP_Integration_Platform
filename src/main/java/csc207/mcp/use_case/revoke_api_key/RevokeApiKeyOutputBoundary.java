@@ -14,7 +14,7 @@ public interface RevokeApiKeyOutputBoundary {
     /**
      * Presents an unsuccessful revocation without exposing credentials or hashes.
      *
-     * @param errorMessage a user-facing explanation
+     * @param failure why the key could not be revoked
      */
-    void prepareFailView(String errorMessage);
+    void prepareFailView(RevokeApiKeyFailure failure);
 }

@@ -8,6 +8,8 @@ import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.frameworks_and_drivers.security.SecureApiKeyCredentials;
 import csc207.mcp.interface_adapter.create_api_key.*;
+import csc207.mcp.interface_adapter.notice.*;
+import csc207.mcp.use_case.common.DataAccessException;
 import csc207.mcp.interface_adapter.revoke_api_key.*;
 import csc207.mcp.use_case.create_api_key.*;
 import csc207.mcp.use_case.revoke_api_key.*;
@@ -52,7 +54,8 @@ class ApiKeyManagementTest {
             Dao failed = new Dao(); failed.failure = failure; Created error = new Created();
             creator(failed, error, CREDENTIALS).execute(new CreateApiKeyInputData("u1"));
             assertTrue(error.successes == 0 && error.output == null && error.failures == 1, "failed save never reveals secret");
-            assertTrue(failed.keys.isEmpty() && !error.error.contains(SECRET), "failed save leaves no record in fake DAO");
+            assertTrue(failed.keys.isEmpty() && error.error == CreateApiKeyFailure.UNEXPECTED,
+                    "failed save leaves no record in fake DAO and reports no detail");
         }
         for (String bad : new String[]{null, "short", " " .repeat(40)}) {
             Created error = new Created(); Dao rejected = new Dao();
@@ -103,7 +106,9 @@ class ApiKeyManagementTest {
             Dao failed = new Dao(); failed.keys.put("k1", key("u1")); failed.failure = failure; Revoked error = new Revoked();
             new RevokeApiKeyInteractor(failed, error).execute(new RevokeApiKeyInputData("u1", "k1"));
             assertTrue(error.failures == 1 && error.successes == 0, "lookup/update/race error reported");
-            assertTrue(failed.keys.get("k1").isActive() && !error.error.contains("sensitive"), "no premature local mutation or internal details");
+            assertTrue(failed.keys.get("k1").isActive(), "no premature local mutation");
+            assertEquals(failure == 3 ? RevokeApiKeyFailure.NOT_OWNED : RevokeApiKeyFailure.UNEXPECTED,
+                    error.error, "lookup/update errors are unexpected; a race is not owned");
         }
     }
     @Test
@@ -116,15 +121,15 @@ class ApiKeyManagementTest {
             assertEquals(created.getState().getKeyId(), keyId, "listener receives the new key ID");
             assertTrue(rawKey.startsWith("mcp_"), "one-time display receives credential"); displayed.incrementAndGet();
         });
-        CreateApiKeyController controller = CreateApiKeyFactory.create(new Dao(), created, queue::add).controller();
+        CreateApiKeyController controller = CreateApiKeyFactory.create(new Dao(), created, new NoticeViewModel(Runnable::run), queue::add).controller();
         controller.execute("u1");
         assertTrue(!created.getState().isSuccessful() && displayed.get() == 0 && queue.size() == 1, "creation waits for UI dispatch");
         queue.remove(0).run();
         assertTrue(displayed.get() == 1 && events.get() == 1, "one confirmed creation presentation");
         CreateApiKeyViewModel.Result prior = created.getState();
-        CreateApiKeyPresenter presenter = new CreateApiKeyPresenter(created, queue::add);
-        presenter.prepareFailView("failed"); queue.remove(0).run();
-        presenter.prepareFailView("failed"); queue.remove(0).run();
+        CreateApiKeyPresenter presenter = new CreateApiKeyPresenter(created, new NoticeViewModel(Runnable::run), queue::add);
+        presenter.prepareFailView(CreateApiKeyFailure.UNEXPECTED); queue.remove(0).run();
+        presenter.prepareFailView(CreateApiKeyFailure.UNEXPECTED); queue.remove(0).run();
         assertTrue(events.get() == 3 && prior.isSuccessful(), "repeated errors notify; previous snapshot immutable");
         assertTrue(created.getState().getKeyId().isEmpty() && !created.getState().isSuccessful(), "failure clears stale key metadata");
         assertTrue(!(created.stateProperty() instanceof javafx.beans.property.Property), "read-only creation state");
@@ -139,7 +144,7 @@ class ApiKeyManagementTest {
                 refresh.incrementAndGet();
             }
         });
-        RevokeApiKeyController revoke = RevokeApiKeyFactory.create(dao, revoked, queue::add).controller();
+        RevokeApiKeyController revoke = RevokeApiKeyFactory.create(dao, revoked, new NoticeViewModel(Runnable::run), queue::add).controller();
         revoke.execute("u1", "k1");
         assertTrue(refresh.get() == 0 && queue.size() == 1, "revocation callback queued"); queue.remove(0).run();
         assertTrue(refresh.get() == 1 && revoked.getState().getKeyId().equals("k1"), "revoke controller/factory/model integration");
@@ -147,6 +152,56 @@ class ApiKeyManagementTest {
         assertTrue(!revoked.getState().isSuccessful() && revoked.getState().getKeyId().isEmpty() && refresh.get() == 1, "failed revoke clears state without refresh");
         assertTrue(!(revoked.stateProperty() instanceof javafx.beans.property.Property), "read-only revocation state");
     }
+    @Test
+    void dataAccessFailuresAreReportedByKind() {
+        for (DataAccessException.Kind kind : DataAccessException.Kind.values()) {
+            Created created = new Created();
+            new CreateApiKeyInteractor(key -> { throw new DataAccessException(kind, "test"); },
+                    created, CREDENTIALS, Clock.fixed(NOW, ZoneOffset.UTC), () -> "k1")
+                    .execute(new CreateApiKeyInputData("u1"));
+            assertEquals(CreateApiKeyFailure.from(kind), created.error, "create " + kind);
+
+            for (boolean failLookup : new boolean[]{true, false}) {
+                Revoked revoked = new Revoked();
+                new RevokeApiKeyInteractor(new RevokeApiKeyDataAccessInterface() {
+                    public Optional<ApiKey> findById(String id) {
+                        if (failLookup) { throw new DataAccessException(kind, "test"); }
+                        return Optional.of(key("u1"));
+                    }
+                    public void revoke(String id, String owner) {
+                        throw new DataAccessException(kind, "test");
+                    }
+                }, revoked).execute(new RevokeApiKeyInputData("u1", "k1"));
+                assertEquals(RevokeApiKeyFailure.from(kind), revoked.error,
+                        (failLookup ? "lookup " : "revoke ") + kind);
+            }
+        }
+    }
+
+    @Test
+    void presentersShowToasts() {
+        NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+        List<Notice> shown = new ArrayList<>();
+        notices.setListener(shown::add);
+        CreateApiKeyViewModel created = new CreateApiKeyViewModel();
+        CreateApiKeyPresenter create = new CreateApiKeyPresenter(created, notices, Runnable::run);
+        create.prepareFailView(CreateApiKeyFailure.SERVER_UNREACHABLE);
+        assertTrue(created.getState().getErrorMessage().isEmpty(), "create failure leaves no inline text");
+        assertEquals(List.of(CommonNotices.serverUnreachable()), shown);
+
+        RevokeApiKeyViewModel revoked = new RevokeApiKeyViewModel();
+        RevokeApiKeyPresenter revoke = new RevokeApiKeyPresenter(revoked, notices, Runnable::run);
+        revoke.prepareSuccessView(new RevokeApiKeyOutputData("k1", false));
+        revoke.prepareSuccessView(new RevokeApiKeyOutputData("k1", true));
+        revoke.prepareFailView(RevokeApiKeyFailure.NOT_CONFIGURED);
+        revoke.prepareRequestFailureView();
+        assertEquals(NoticeType.SUCCESS, shown.get(1).type());
+        assertEquals(NoticeType.INFO, shown.get(2).type(), "already revoked is information");
+        assertEquals(List.of(CommonNotices.notConfigured(), CommonNotices.unexpected()),
+                shown.subList(3, 5));
+        assertTrue(revoked.getState().getErrorMessage().isEmpty(), "revoke failure leaves no inline text");
+    }
+
     @Test
     void credentials() {
         SecureApiKeyCredentials credentials = new SecureApiKeyCredentials();
@@ -160,14 +215,14 @@ class ApiKeyManagementTest {
     }
     private static ApiKey key(String owner) { return new ApiKey("k1", owner, "hash", "mcp_prefix", NOW); }
     private static class Created implements CreateApiKeyOutputBoundary {
-        int successes, failures; String error; CreateApiKeyOutputData output;
+        int successes, failures; CreateApiKeyFailure error; CreateApiKeyOutputData output;
         public void prepareSuccessView(CreateApiKeyOutputData output) { successes++; this.output = output; }
-        public void prepareFailView(String errorMessage) { failures++; error = errorMessage; }
+        public void prepareFailView(CreateApiKeyFailure failure) { failures++; error = failure; }
     }
     private static final class Revoked implements RevokeApiKeyOutputBoundary {
-        int successes, failures; String error; RevokeApiKeyOutputData output;
+        int successes, failures; RevokeApiKeyFailure error; RevokeApiKeyOutputData output;
         public void prepareSuccessView(RevokeApiKeyOutputData output) { successes++; this.output = output; }
-        public void prepareFailView(String errorMessage) { failures++; error = errorMessage; }
+        public void prepareFailView(RevokeApiKeyFailure failure) { failures++; error = failure; }
     }
     private static final class Dao implements CreateApiKeyDataAccessInterface, RevokeApiKeyDataAccessInterface {
         final Map<String,ApiKey> keys = new HashMap<>(); int failure, saves, lookups, revokes;

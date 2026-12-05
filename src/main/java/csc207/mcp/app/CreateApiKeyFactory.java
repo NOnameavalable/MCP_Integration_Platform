@@ -5,6 +5,7 @@ import csc207.mcp.frameworks_and_drivers.security.SecureApiKeyCredentials;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyController;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyPresenter;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.create_api_key.CreateApiKeyDataAccessInterface;
 import csc207.mcp.use_case.create_api_key.CreateApiKeyInteractor;
 import java.util.function.Consumer;
@@ -15,16 +16,18 @@ public final class CreateApiKeyFactory {
     private CreateApiKeyFactory() {}
 
     /** Production entry point; resolves remote gateway configuration on first key creation. */
-    public static WiredController<CreateApiKeyController> create(CreateApiKeyViewModel viewModel) {
-        return assemble(remoteDataAccess(), new CreateApiKeyPresenter(viewModel));
+    public static WiredController<CreateApiKeyController> create(
+            CreateApiKeyViewModel viewModel, NoticeViewModel notices) {
+        return assemble(remoteDataAccess(), new CreateApiKeyPresenter(viewModel, notices));
     }
 
     /** Testing entry point with an injected DAO and custom UI dispatcher. */
     public static WiredController<CreateApiKeyController> create(
             CreateApiKeyDataAccessInterface dataAccess,
             CreateApiKeyViewModel viewModel,
+            NoticeViewModel notices,
             Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new CreateApiKeyPresenter(viewModel, uiDispatcher));
+        return assemble(dataAccess, new CreateApiKeyPresenter(viewModel, notices, uiDispatcher));
     }
 
     private static CreateApiKeyDataAccessInterface remoteDataAccess() {

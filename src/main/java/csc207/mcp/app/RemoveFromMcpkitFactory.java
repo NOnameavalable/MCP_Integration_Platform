@@ -2,6 +2,7 @@ package csc207.mcp.app;
 
 import csc207.mcp.frameworks_and_drivers.data_access_object.HttpMcpkitDataAccessObject;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitController;
 import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitPresenter;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
@@ -23,11 +24,13 @@ public final class RemoveFromMcpkitFactory {
      * <p>Gateway URL and internal secret configuration are resolved lazily when removal executes so
      * controller construction on startup never blocks or throws.
      *
+     * @param notices the shared notice channel the presenter publishes toasts to
      * @param viewModel the shared MCP kit view model updated by the presenter
      * @return the wired controller and request-failure callback
      */
-    public static WiredController<RemoveFromMcpkitController> create(McpkitViewModel viewModel) {
-        return assemble(remoteDataAccess(), new RemoveFromMcpkitPresenter(viewModel));
+    public static WiredController<RemoveFromMcpkitController> create(
+            NoticeViewModel notices, McpkitViewModel viewModel) {
+        return assemble(remoteDataAccess(), new RemoveFromMcpkitPresenter(notices, viewModel));
     }
 
     /**
@@ -35,15 +38,18 @@ public final class RemoveFromMcpkitFactory {
      * for deterministic tests or custom thread scheduling.
      *
      * @param dataAccess data-access gateway updating a user's saved MCP servers
+     * @param notices the shared notice channel the presenter publishes toasts to
      * @param viewModel the shared MCP kit view model updated by the presenter
      * @param uiDispatcher dispatcher used by the presenter to publish state updates
      * @return the wired controller and request-failure callback
      */
     public static WiredController<RemoveFromMcpkitController> create(
             RemoveFromMcpkitDataAccessInterface dataAccess,
+            NoticeViewModel notices,
             McpkitViewModel viewModel,
             Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new RemoveFromMcpkitPresenter(viewModel, uiDispatcher));
+        return assemble(dataAccess,
+                new RemoveFromMcpkitPresenter(notices, viewModel, uiDispatcher));
     }
 
     private static RemoveFromMcpkitDataAccessInterface remoteDataAccess() {

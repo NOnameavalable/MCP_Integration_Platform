@@ -143,7 +143,8 @@ public final class McpCardPreview {
                     addDao, new csc207.mcp.interface_adapter.notice.NoticeViewModel(), mcpkitViewModel,
                     session, Runnable::run);
             var removeWired = RemoveFromMcpkitFactory.create(
-                    removeDao, mcpkitViewModel, Runnable::run);
+                    removeDao, new csc207.mcp.interface_adapter.notice.NoticeViewModel(), mcpkitViewModel,
+                    Runnable::run);
             SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
             var searchController = SearchMarketFactory.create(searchMarketModel, Runnable::run);
             PageBinder homeBinder = new HomePageBinder(home, marketViewModel,

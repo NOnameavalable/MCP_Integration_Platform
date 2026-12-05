@@ -1,6 +1,7 @@
 package csc207.mcp.use_case.create_api_key;
 
 import csc207.mcp.entity.ApiKey;
+import csc207.mcp.use_case.common.DataAccessException;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.UUID;
@@ -28,9 +29,11 @@ public final class CreateApiKeyInteractor implements CreateApiKeyInputBoundary {
         this.keyIdGenerator = Objects.requireNonNull(keyIdGenerator);
     }
     @Override public void execute(CreateApiKeyInputData input) {
-        if (input == null) { presenter.prepareFailView("Please provide a key creation request."); return; }
-        String owner = input.getUserId();
-        if (owner == null || owner.isBlank()) { presenter.prepareFailView("Please log in before creating an API key."); return; }
+        String owner = input == null ? null : input.getUserId();
+        if (owner == null || owner.isBlank()) {
+            presenter.prepareFailView(CreateApiKeyFailure.NOT_LOGGED_IN);
+            return;
+        }
         ApiKey key;
         String secret;
         try {
@@ -42,13 +45,20 @@ public final class CreateApiKeyInteractor implements CreateApiKeyInputBoundary {
             if (secret.equals(hash)) { throw new IllegalStateException("Secret must not be stored as its hash"); }
             key = new ApiKey(keyIdGenerator.get(), owner, hash, secret.substring(0, 12), clock.instant());
         } catch (RuntimeException failure) {
-            presenter.prepareFailView("The API key could not be prepared. Please try again."); return;
+            // Do not expose implementation errors or credential material to the UI.
+            presenter.prepareFailView(CreateApiKeyFailure.UNEXPECTED);
+            return;
         }
-        try { dataAccess.save(key); }
-        catch (IllegalArgumentException conflict) {
-            presenter.prepareFailView("The API key conflicts with an existing record. Please try again."); return;
-        } catch (IllegalStateException failure) {
-            presenter.prepareFailView("The API key could not be saved. Please try again."); return;
+        try {
+            dataAccess.save(key);
+        } catch (DataAccessException failure) {
+            presenter.prepareFailView(CreateApiKeyFailure.from(failure.kind()));
+            return;
+        } catch (IllegalArgumentException | IllegalStateException failure) {
+            // A conflicting record (a generated ID collision) is retried the same way as any other
+            // save failure, so it is not told apart.
+            presenter.prepareFailView(CreateApiKeyFailure.UNEXPECTED);
+            return;
         }
         presenter.prepareSuccessView(new CreateApiKeyOutputData(
                 key.getKeyId(), key.getDisplayPrefix(), key.getCreatedAt(), secret));

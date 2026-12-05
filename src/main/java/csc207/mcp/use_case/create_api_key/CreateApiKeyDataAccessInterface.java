@@ -12,7 +12,7 @@ public interface CreateApiKeyDataAccessInterface {
      *
      * @param apiKey the new API key record to persist
      * @throws IllegalArgumentException if the record conflicts with an existing key
-     * @throws IllegalStateException if the record cannot be saved
+     * @throws csc207.mcp.use_case.common.DataAccessException if the record cannot be saved
      */
     void save(ApiKey apiKey);
 }

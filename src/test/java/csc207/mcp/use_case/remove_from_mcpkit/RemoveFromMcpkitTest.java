@@ -9,7 +9,12 @@ import csc207.mcp.app.WiredController;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.notice.CommonNotices;
+import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeType;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitController;
+import csc207.mcp.use_case.common.DataAccessException;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,13 +32,17 @@ class RemoveFromMcpkitTest {
 
     private Dao dao;
     private RemoveFromMcpkitOutputData output;
+    private RemoveFromMcpkitFailure failure;
     private RemoveFromMcpkitInteractor interactor;
 
     @BeforeEach
     void setUp() {
         dao = new Dao();
         dao.kits.put("u1", new ArrayList<>(List.of(WEATHER, SEARCH)));
-        interactor = new RemoveFromMcpkitInteractor(dao, data -> output = data);
+        interactor = new RemoveFromMcpkitInteractor(dao, new RemoveFromMcpkitOutputBoundary() {
+            @Override public void prepareSuccessView(RemoveFromMcpkitOutputData data) { output = data; }
+            @Override public void prepareFailView(RemoveFromMcpkitFailure reason) { failure = reason; }
+        });
     }
 
     private static List<String> ids(List<McpData> kit) {
@@ -75,31 +84,57 @@ class RemoveFromMcpkitTest {
     }
 
     @Test
+    void blankUserIsNotLoggedIn() {
+        interactor.removeFromMcpkit(new RemoveFromMcpkitInputData(" ", "m1"));
+        assertEquals(RemoveFromMcpkitFailure.NOT_LOGGED_IN, failure);
+        assertTrue(dao.calls.isEmpty(), "no data access without a user");
+    }
+
+    @Test
+    void dataAccessFailuresAreReportedByKind() {
+        for (DataAccessException.Kind kind : DataAccessException.Kind.values()) {
+            failure = null;
+            output = null;
+            new RemoveFromMcpkitInteractor((userId, mcpId) -> {
+                throw new DataAccessException(kind, "test");
+            }, new RemoveFromMcpkitOutputBoundary() {
+                @Override public void prepareSuccessView(RemoveFromMcpkitOutputData data) { output = data; }
+                @Override public void prepareFailView(RemoveFromMcpkitFailure reason) { failure = reason; }
+            }).removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "m1"));
+            assertEquals(RemoveFromMcpkitFailure.from(kind), failure, "kind " + kind);
+            assertEquals(null, output);
+        }
+    }
+
+    @Test
     void factoryAssemblyUpdatesTheSharedViewModel() {
         McpkitViewModel model = new McpkitViewModel();
+        NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+        List<Notice> shown = new ArrayList<>();
+        notices.setListener(shown::add);
         List<Runnable> queue = new ArrayList<>();
         WiredController<RemoveFromMcpkitController> wired =
-                RemoveFromMcpkitFactory.create(dao, model, queue::add);
+                RemoveFromMcpkitFactory.create(dao, notices, model, queue::add);
 
         wired.controller().execute("u1", "m2");
-        assertTrue(model.getState().getMcpkitList().isEmpty(), "results wait for the UI");
+        assertTrue(model.getState().getMcpkitList().isEmpty(), "list updates wait for the UI");
         queue.remove(0).run();
         McpkitState removed = model.getState();
         assertTrue(removed.getStatus());
         assertEquals(List.of("m1"), ids(removed.getMcpkitList()));
-        assertEquals("Removed from your MCP kit.", removed.getMessage(),
-                "the message is readable text, not debug output");
+        assertTrue(removed.getMessage().isEmpty(), "the message goes to a toast, not the kit state");
+        assertEquals(NoticeType.SUCCESS, shown.get(0).type());
 
         wired.controller().execute("u1", "m2");
         queue.remove(0).run();
-        assertFalse(model.getState().getStatus());
-        assertEquals("This server is not in your MCP kit.", model.getState().getMessage());
+        assertEquals(List.of("m1"), ids(model.getState().getMcpkitList()));
+        assertEquals(NoticeType.INFO, shown.get(1).type(), "already removed is information");
 
         wired.onRequestFailure().run();
-        queue.remove(0).run();
-        assertFalse(model.getState().getStatus());
+        assertTrue(queue.isEmpty(), "a failure does not touch the kit");
         assertEquals(List.of("m1"), ids(model.getState().getMcpkitList()),
                 "a request failure keeps the kit that is on screen");
+        assertEquals(CommonNotices.unexpected(), shown.get(2));
     }
 
     /** In-memory per-user kits; records every removal request. */

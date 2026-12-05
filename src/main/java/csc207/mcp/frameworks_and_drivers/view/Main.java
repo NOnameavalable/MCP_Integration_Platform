@@ -130,8 +130,8 @@ public class Main extends Application {
         AccountContent account = new AccountContent();
         CreateApiKeyViewModel createKeyModel = new CreateApiKeyViewModel();
         RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
-        var createKeyWired = CreateApiKeyFactory.create(createKeyModel);
-        var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel);
+        var createKeyWired = CreateApiKeyFactory.create(createKeyModel, notices);
+        var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel, notices);
         PageBinder accountBinder = new AccountPageBinder(account, session, showLogin,
                 createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
                 revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
@@ -139,7 +139,7 @@ public class Main extends Application {
 
         // -- MCP kit (Mcpkit) --
         McpkitContent mcpkit = new McpkitContent();
-        var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(mcpkitViewModel);
+        var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(notices, mcpkitViewModel);
         PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
                 listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
                 removeFromMcpkitWired.controller(), removeFromMcpkitWired.onRequestFailure(),
