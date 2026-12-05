@@ -220,7 +220,8 @@ public abstract class McpCard extends VBox {
     private void updateMoreLabel(int shownCount) {
         int toolCount = mcpData.tools().size();
         int remaining = Math.max(0, toolCount - shownCount);
-        String countText = remaining > 0 ? "+" + remaining + " more" : toolCount + " tools";
+        String countText = remaining > 0 ? "+" + remaining + " more"
+                : toolCount + (toolCount == 1 ? " tool" : " tools");
         // Guard against redundant setText calls during layout passes to avoid extra invalidations.
         if (!countText.equals(moreLabel.getText())) {
             moreLabel.setText(countText);

@@ -1,5 +1,8 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
+import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
+import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpCardsPane;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpDetailView;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpkitDetailCard;
@@ -15,14 +18,11 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.TextAlignment;
 
 /**
  * Passive MCP kit management page displaying the user's saved MCP servers in a scrollable vertical
@@ -35,20 +35,19 @@ public final class McpkitContent extends ContentView {
     private static final double LIST_MAX_WIDTH = 340;
     private static final double LIST_WIDTH_FRACTION = 0.28;
     private static final String KIT_ICON = "wrench";
-    private static final double EMPTY_ICON_SIZE = 26;
-    private static final double EMPTY_SUBTITLE_MAX_WIDTH = 440;
 
     // ====== State & View References ======
     private final StackPane rootPane;
     private final VBox loggedInPane;
     private final StackPane loggedInBodyPane;
     private final Region splitPane;
-    private final Region signInPromptPane;
+    private final SignedOutPane signedOutPane = new SignedOutPane("/icons/lucide/lock.png",
+            "Log in to see your MCP kit",
+            "Your MCP kit lists the MCP servers and tools your API keys can reach.", "mcpkit-");
     private final StatusPane bodyStatus;
     private McpCardsPane cardsPane;
     private McpDetailView detailView;
     private McpkitRemovable removableDetail;
-    private Runnable onLogin;
     private Runnable onBrowseMarket;
     private List<McpkitMcpCard> currentCards = List.of();
     private String selectedMcpId;
@@ -69,14 +68,14 @@ public final class McpkitContent extends ContentView {
      */
     public McpkitContent(Consumer<McpData> onRemoveMcp) {
         getStyleClass().add("mcpkit-content");
+        DashboardStyles.addTo(this);
         getStylesheets().add(Objects.requireNonNull(
                 McpkitContent.class.getResource("/styles/mcpkit.css"),
-                "Missing /styles/MCP kit.css").toExternalForm());
+                "Missing /styles/mcpkit.css").toExternalForm());
 
         // ====== 1. Build Body Panes ======
         this.splitPane = createSplitPane(onRemoveMcp);
         this.bodyStatus = new StatusPane();
-        this.signInPromptPane = createSignInPromptPane();
 
         // ====== 2. Assemble Signed-In & Root Containers ======
         this.loggedInBodyPane = new StackPane();
@@ -96,27 +95,20 @@ public final class McpkitContent extends ContentView {
         setLoggedIn(false);
     }
 
-    // ====== Shared Header (Logged-In States) ======
+    // ====== Page Header ======
 
-    private Region createPageHeader() {
-        Label titleLabel = new Label("My MCP kit");
-        titleLabel.getStyleClass().add("mcpkit-title");
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        Button browseMarketButton = new Button("+ Browse Market");
-        browseMarketButton.getStyleClass().add("mcpkit-browse-button");
+    private PageHeader createPageHeader() {
+        Button browseMarketButton = new Button("Browse marketplace");
+        browseMarketButton.setId("mcpkit-browse-market");
+        browseMarketButton.getStyleClass().addAll("btn", "btn-primary");
         browseMarketButton.setOnAction(event -> {
             if (onBrowseMarket != null) {
                 onBrowseMarket.run();
             }
         });
-
-        HBox header = new HBox(titleLabel, spacer, browseMarketButton);
-        header.getStyleClass().add("mcpkit-header");
-        header.setAlignment(Pos.CENTER_LEFT);
-        return header;
+        return new PageHeader("MCP kit",
+                "Servers whose tools your agents can call through the MCP Gateway.",
+                browseMarketButton);
     }
 
     // ====== Populated MCP kit Pane ======
@@ -155,64 +147,6 @@ public final class McpkitContent extends ContentView {
         return split;
     }
 
-    // ====== Signed-Out Prompt Pane ======
-
-    private Region createSignInPromptPane() {
-        Button loginButton = new Button("Log in");
-        loginButton.getStyleClass().add("mcpkit-signin-button");
-        loginButton.setOnAction(event -> {
-            if (onLogin != null) {
-                onLogin.run();
-            }
-        });
-        VBox.setMargin(loginButton, new Insets(10, 0, 0, 0));
-
-        return createCenteredStatePane(
-                "/icons/lucide/lock.png",
-                "Sign in to view your MCP kit",
-                "Log in to inspect which MCP servers and tools are currently enabled for your"
-                        + " personal API keys.",
-                loginButton);
-    }
-
-    private Region createCenteredStatePane(
-            String iconPath, String titleText, String subtitleText, Button actionButton) {
-        var iconUrl = Objects.requireNonNull(
-                McpkitContent.class.getResource(iconPath),
-                "Missing " + iconPath);
-        ImageView icon = new ImageView(new Image(iconUrl.toExternalForm()));
-        icon.setFitWidth(EMPTY_ICON_SIZE);
-        icon.setFitHeight(EMPTY_ICON_SIZE);
-        icon.setPreserveRatio(true);
-        icon.setSmooth(true);
-
-        StackPane iconBadge = new StackPane(icon);
-        iconBadge.getStyleClass().add("mcpkit-empty-icon-badge");
-
-        Label title = new Label(titleText);
-        title.getStyleClass().add("mcpkit-empty-title");
-
-        Label subtitle = new Label(subtitleText);
-        subtitle.getStyleClass().add("mcpkit-empty-subtitle");
-        subtitle.setWrapText(true);
-        subtitle.setTextAlignment(TextAlignment.CENTER);
-        subtitle.setMaxWidth(EMPTY_SUBTITLE_MAX_WIDTH);
-
-        VBox content = new VBox(iconBadge, title, subtitle);
-        if (actionButton != null) {
-            content.getChildren().add(actionButton);
-        }
-        content.getStyleClass().add("mcpkit-empty-content");
-        content.setAlignment(Pos.CENTER);
-        content.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-
-        StackPane pane = new StackPane(content);
-        pane.getStyleClass().add("mcpkit-empty-pane");
-        pane.setAlignment(Pos.CENTER);
-        pane.setMinSize(0, 0);
-        return pane;
-    }
-
     // ====== Public API & Auth Listener ======
 
     /**
@@ -231,7 +165,7 @@ public final class McpkitContent extends ContentView {
      * @param onLogin navigation callback, or {@code null} to disable navigation
      */
     public void setOnLogin(Runnable onLogin) {
-        this.onLogin = onLogin;
+        signedOutPane.setOnLogin(onLogin);
     }
 
     /**
@@ -329,7 +263,7 @@ public final class McpkitContent extends ContentView {
 
     private void updateVisibleBody() {
         if (!loggedIn) {
-            setSingleChild(rootPane, signInPromptPane);
+            setSingleChild(rootPane, signedOutPane);
             return;
         }
         setSingleChild(rootPane, loggedInPane);

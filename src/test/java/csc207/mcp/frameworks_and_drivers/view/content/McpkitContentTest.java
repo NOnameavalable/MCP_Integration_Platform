@@ -1,6 +1,8 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.ListMcpkitFactory;
@@ -17,11 +19,13 @@ import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import java.util.List;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
@@ -116,6 +120,20 @@ class McpkitContentTest {
       assertTrue(model.getState().getMcpkitList().isEmpty(),
           "the old load response cannot undo the removal on screen");
     });
+  }
+
+  @Test
+  void signedOutUsersSeeTheSharedLogInPrompt() throws Exception {
+    AtomicBoolean loginShown = new AtomicBoolean();
+    fx(() -> {
+      view.setOnLogin(() -> loginShown.set(true));
+      view.setLoggedIn(false);
+      view.applyCss();
+      assertNotNull(view.lookup("#mcpkit-signed-out"), "the shared prompt is shown");
+      assertNull(view.lookup(".mcpkit-split"), "the server list is hidden");
+      ((Button) view.lookup("#mcpkit-login")).fire();
+    });
+    assertTrue(loginShown.get(), "the log in button navigates to the login page");
   }
 
   private void layout() {
