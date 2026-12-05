@@ -1,30 +1,85 @@
+/*
+ * Shared look of the dashboard pages (MCP kit, MCP Gateway, Usage). Pages compose their own
+ * layout with HBox/VBox and pick these classes for cards, tiles, buttons, and text.
+ */
+
 /* ====== Page Frame ====== */
-.gateway-scroll,
-.gateway-scroll > .viewport {
+.page-scroll,
+.page-scroll > .viewport {
     -fx-background-color: transparent;
 }
 
-.gateway-page {
-    -fx-padding: 8 12 24 12;
+.page-column {
+    -fx-padding: 6 12 24 12;
 }
 
-.gateway-title {
+/* ====== Page Header ====== */
+.page-header {
+    -fx-padding: 8 12 12 12;
+    -fx-spacing: 16;
+}
+
+.page-title {
     -fx-text-fill: #333943;
     -fx-font-size: 27px;
 }
 
-.gateway-muted {
+.page-subtitle {
     -fx-text-fill: #636C7B;
     -fx-font-size: 12.5px;
 }
 
-.gateway-error {
+/* ====== Signed-Out & Empty States ====== */
+.state-pane {
+    -fx-padding: 0 24 48 24;
+}
+
+.state-content {
+    -fx-spacing: 10;
+}
+
+.state-icon-badge {
+    -fx-min-width: 58px;
+    -fx-min-height: 58px;
+    -fx-pref-width: 58px;
+    -fx-pref-height: 58px;
+    -fx-max-width: 58px;
+    -fx-max-height: 58px;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-border-color: rgba(24, 24, 27, 0.08);
+    -fx-border-radius: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.06), 14, 0, 0, 4);
+}
+
+.state-title {
+    -fx-text-fill: #333943;
+    -fx-font-size: 24px;
+    -fx-padding: 10 0 0 0;
+}
+
+.state-text {
+    -fx-text-fill: #636C7B;
+    -fx-font-size: 13px;
+    -fx-line-spacing: 3px;
+}
+
+.state-action {
+    -fx-padding: 10 0 0 0;
+}
+
+.muted {
+    -fx-text-fill: #636C7B;
+    -fx-font-size: 12.5px;
+}
+
+.error-text {
     -fx-text-fill: #B42318;
     -fx-font-size: 12.5px;
 }
 
 /* ====== Cards ====== */
-.gateway-card {
+.card {
     -fx-background-color: #FFFFFF;
     -fx-background-radius: 16;
     -fx-border-color: rgba(24, 24, 27, 0.07);
@@ -33,49 +88,49 @@
     -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 12, 0, 0, 3);
 }
 
-.gateway-card-title {
+.card-title {
     -fx-text-fill: #333943;
     -fx-font-size: 15px;
     -fx-font-weight: bold;
 }
 
 /* ====== Stat Tiles ====== */
-.gateway-stat {
+.stat {
     -fx-padding: 14 16 14 16;
 }
 
-.gateway-stat-title {
+.stat-title {
     -fx-text-fill: #636C7B;
     -fx-font-size: 10.5px;
 }
 
-.gateway-stat-value {
+.stat-value {
     -fx-text-fill: #18181B;
     -fx-font-size: 24px;
     -fx-font-weight: bold;
 }
 
-.gateway-stat-caption {
+.stat-caption {
     -fx-text-fill: #8A93A3;
     -fx-font-size: 11.5px;
 }
 
 /* ====== Code Fields & Snippets ====== */
-.gateway-code-field,
-.gateway-snippet,
-.gateway-snippet .content {
+.code-field,
+.snippet,
+.snippet .content {
     -fx-font-family: "Menlo", "Consolas", monospace;
     -fx-font-size: 12.5px;
 }
 
-.gateway-code-field {
+.code-field {
     -fx-background-color: #F3F5F8;
     -fx-background-radius: 10;
     -fx-text-fill: #18181B;
     -fx-padding: 9 12 9 12;
 }
 
-.gateway-snippet {
+.snippet {
     -fx-text-fill: #18181B;
     -fx-highlight-fill: #D5DAE1;
     -fx-highlight-text-fill: #18181B;
@@ -85,128 +140,134 @@
     -fx-padding: 4;
 }
 
-.gateway-snippet .content {
+.snippet .content {
     -fx-background-color: #F3F5F8;
     -fx-background-radius: 10;
 }
 
-.gateway-snippet .scroll-pane,
-.gateway-snippet .viewport {
+.snippet .scroll-pane,
+.snippet .viewport {
     -fx-background-color: transparent;
 }
 
-.gateway-snippet-title {
+.snippet-title {
     -fx-text-fill: #4B5563;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
 /* ====== Buttons ====== */
-.gateway-button {
+.btn {
     -fx-background-radius: 999px;
     -fx-cursor: hand;
     -fx-font-size: 12.5px;
     -fx-padding: 7 16 7 16;
 }
 
-.gateway-primary {
+.btn-primary {
     -fx-background-color: #374151;
     -fx-text-fill: #FFFFFF;
     -fx-font-size: 14px;
     -fx-padding: 10 24 10 24;
 }
 
-.gateway-primary:hover {
+.btn-primary:hover {
     -fx-background-color: #4B5563;
 }
 
-.gateway-secondary,
-.gateway-copy {
+.btn-primary:pressed {
+    -fx-background-color: #1F2937;
+}
+
+.btn-primary:disabled {
+    -fx-opacity: 0.5;
+}
+
+.btn-secondary {
     -fx-background-color: #FFFFFF;
     -fx-text-fill: #374151;
     -fx-border-color: #D5DAE1;
     -fx-border-radius: 999px;
 }
 
-.gateway-secondary:hover,
-.gateway-copy:hover {
+.btn-secondary:hover {
     -fx-background-color: #F3F5F8;
 }
 
-.gateway-danger {
+.btn-danger {
     -fx-background-color: #FFF1F0;
     -fx-text-fill: #B42318;
     -fx-border-color: #FDA29B;
     -fx-border-radius: 999px;
 }
 
-.gateway-danger:hover {
+.btn-danger:hover {
     -fx-background-color: #FEE4E2;
 }
 
 /* ====== Status Pills ====== */
-.gateway-pill {
+.status-pill {
     -fx-background-radius: 999px;
     -fx-padding: 3 10 3 10;
     -fx-font-size: 11.5px;
 }
 
-.gateway-pill-ok {
+.status-ok {
     -fx-background-color: #ECFDF3;
     -fx-text-fill: #067647;
 }
 
-.gateway-pill-bad {
+.status-bad {
     -fx-background-color: #FEF3F2;
     -fx-text-fill: #B42318;
 }
 
 /* ====== Call Table ====== */
-.gateway-table-cell {
+.grid-cell {
     -fx-padding: 9 8 9 0;
     -fx-border-color: transparent transparent #EEF1F4 transparent;
 }
 
-.gateway-table-heading {
+.table-heading {
     -fx-text-fill: #8A93A3;
     -fx-font-size: 10.5px;
 }
 
-.gateway-cell {
+.cell-text {
     -fx-text-fill: #333943;
     -fx-font-size: 12.5px;
 }
 
-.gateway-cell-muted {
+.cell-text-muted {
     -fx-text-fill: #636C7B;
     -fx-font-size: 12px;
 }
 
-.gateway-cell-code {
+.cell-text-code {
     -fx-text-fill: #333943;
     -fx-font-family: "Menlo", "Consolas", monospace;
     -fx-font-size: 11.5px;
 }
 
-.gateway-empty {
+.empty-note {
     -fx-padding: 18 0 10 0;
     -fx-alignment: center;
 }
 
-.gateway-empty-title {
+.empty-title {
     -fx-text-fill: #333943;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
 }
 
 /* ====== Range Toggle ====== */
-.gateway-segmented {
+.segmented {
     -fx-background-color: #F3F5F8;
     -fx-background-radius: 999px;
     -fx-padding: 3;
 }
 
-.gateway-segment {
+.segment {
     -fx-background-color: transparent;
     -fx-background-radius: 999px;
     -fx-text-fill: #636C7B;
@@ -215,53 +276,53 @@
     -fx-cursor: hand;
 }
 
-.gateway-segment:hover {
+.segment:hover {
     -fx-text-fill: #333943;
 }
 
-.gateway-segment:selected {
+.segment:selected {
     -fx-background-color: #FFFFFF;
     -fx-text-fill: #18181B;
     -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.10), 4, 0, 0, 1);
 }
 
 /* ====== Usage Chart ====== */
-.gateway-chart-grid {
+.usage-chart-grid {
     -fx-background-color: #EEF1F4;
 }
 
-.gateway-chart-axis {
+.usage-chart-axis {
     -fx-text-fill: #8A93A3;
     -fx-font-size: 10.5px;
     -fx-alignment: center-right;
 }
 
-.gateway-chart-success {
+.usage-chart-success {
     -fx-background-color: #374151;
 }
 
-.gateway-chart-failed {
+.usage-chart-failed {
     -fx-background-color: #C4C9D1;
 }
 
-.gateway-chart-top {
+.usage-chart-top {
     -fx-background-radius: 4 4 0 0;
 }
 
-.gateway-chart-bottom {
+.usage-chart-bottom {
     -fx-background-radius: 0;
 }
 
-.gateway-chart-hover {
+.usage-chart-hover {
     -fx-background-color: transparent;
     -fx-background-radius: 6;
 }
 
-.gateway-chart-hover:hover {
+.usage-chart-hover:hover {
     -fx-background-color: rgba(24, 24, 27, 0.04);
 }
 
-.gateway-legend-swatch {
+.legend-swatch {
     -fx-min-width: 10;
     -fx-min-height: 10;
     -fx-max-width: 10;

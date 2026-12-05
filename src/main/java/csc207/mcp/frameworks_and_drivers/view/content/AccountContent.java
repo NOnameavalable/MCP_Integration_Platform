@@ -1,10 +1,12 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
+import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
+import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import java.util.Objects;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -14,11 +16,11 @@ import javafx.scene.layout.VBox;
  * the MCP Gateway page.
  */
 public final class AccountContent extends ContentView {
-    private final Button login = new Button("Log in");
-    private final VBox signedOutPane = DashboardLayout.signedOutPane("Account",
-            "Log in to see your profile.", login, "account-");
-    private final ScrollPane signedInPane;
-    private final Label heading = new Label("Account");
+    private final SignedOutPane signedOutPane = new SignedOutPane("/icons/lucide/user-round.png",
+            "Log in to see your account", "See your profile and log out of this device.",
+            "account-");
+    private final VBox signedInPane;
+    private final PageHeader header = new PageHeader("Account", "Your MCP Relay account");
     private final TextField username = readOnlyField("account-username");
     private final TextField email = readOnlyField("account-email");
     private final TextField userId = readOnlyField("account-user-id");
@@ -27,12 +29,10 @@ public final class AccountContent extends ContentView {
 
     /** Builds a standalone page; its buttons do nothing until callbacks are bound. */
     public AccountContent() {
-        getStyleClass().add("gateway-content");
-        DashboardLayout.addStylesheet(this);
-        heading.setId("account-heading");
+        DashboardStyles.addTo(this);
+        header.setId("account-header");
 
-        signedInPane = DashboardLayout.scrollingPage("account-signed-in",
-                DashboardLayout.header(heading, "Your MCP Relay account", null),
+        signedInPane = DashboardLayout.signedInPage("account-signed-in", header,
                 profileCard(), sessionCard());
         VBox root = new VBox(signedOutPane, signedInPane);
         VBox.setVgrow(signedInPane, Priority.ALWAYS);
@@ -53,10 +53,10 @@ public final class AccountContent extends ContentView {
 
     private Node sessionCard() {
         signedInAs.setId("account-signed-in-as");
-        signedInAs.getStyleClass().add("gateway-muted");
+        signedInAs.getStyleClass().add("muted");
         signedInAs.setWrapText(true);
         logout.setId("account-logout");
-        logout.getStyleClass().addAll("gateway-button", "gateway-secondary");
+        logout.getStyleClass().addAll("btn", "btn-secondary");
         return DashboardLayout.card("Session", null, signedInAs, logout);
     }
 
@@ -65,17 +65,20 @@ public final class AccountContent extends ContentView {
     /** Shows the profile of the signed-in user; a null ID shows the log-in prompt instead. */
     public void renderProfile(String id, String name, String address) {
         boolean signedIn = id != null && !id.isBlank();
-        DashboardLayout.showSignedIn(signedInPane, signedOutPane, signedIn);
+        signedInPane.setVisible(signedIn);
+        signedInPane.setManaged(signedIn);
+        signedOutPane.setVisible(!signedIn);
+        signedOutPane.setManaged(!signedIn);
         userId.setText(signedIn ? id : "");
         username.setText(signedIn ? Objects.requireNonNullElse(name, "") : "");
         email.setText(signedIn ? Objects.requireNonNullElse(address, "") : "");
-        heading.setText(signedIn ? "Hi, " + name : "Account");
+        header.setTitle(signedIn ? "Hi, " + name : "Account");
         signedInAs.setText(signedIn ? "You are logged in as " + name + " on this device." : "");
     }
 
     /** Binds the log-in button shown to signed-out users. */
     public void setOnLogin(Runnable callback) {
-        bind(login, callback);
+        signedOutPane.setOnLogin(callback);
     }
 
     /** Binds the log-out button. */
@@ -99,13 +102,13 @@ public final class AccountContent extends ContentView {
         field.setEditable(false);
         field.setFocusTraversable(false);
         field.setId(id);
-        field.getStyleClass().add("gateway-code-field");
+        field.getStyleClass().add("code-field");
         return field;
     }
 
     private static VBox field(String title, TextField input) {
         Label label = new Label(title);
-        label.getStyleClass().add("gateway-snippet-title");
+        label.getStyleClass().add("snippet-title");
         label.setLabelFor(input);
         return new VBox(6, label, input);
     }

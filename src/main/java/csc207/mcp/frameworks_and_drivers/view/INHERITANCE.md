@@ -1,6 +1,6 @@
 # View class inheritance
 
-Each branch connects a superclass to a direct subclass. Types marked JavaFX come from the framework. All other classes live under `view` and its subpackages (`content`, `navigation`, `mcpcard`, `search`).
+Each branch connects a superclass to a direct subclass. Types marked JavaFX come from the framework. All other classes live under `view` and its subpackages (`component`, `content`, `navigation`, `mcpcard`, `search`).
 
 ```text
 Application (JavaFX)
@@ -12,8 +12,10 @@ Region (JavaFX)
 │       └── navigation.PlatformHeader
 └── Pane (JavaFX)
     ├── HBox (JavaFX)
+    │   ├── component.PageHeader
     │   └── search.SearchBar
     ├── StackPane (JavaFX)
+    │   ├── component.SignedOutPane
     │   └── content.ContentView (abstract)
     │       ├── content.AccountContent
     │       ├── content.HomeContent

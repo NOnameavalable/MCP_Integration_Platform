@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
+import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
 import csc207.mcp.interface_adapter.Session;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -15,7 +16,6 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
@@ -68,7 +68,7 @@ class AccountContentTest {
         fx(() -> {
             assertTrue(shown("signed-in"));
             assertFalse(shown("signed-out"));
-            assertEquals("Hi, alice", ((Label) node("heading")).getText());
+            assertEquals("Hi, alice", ((PageHeader) node("header")).getTitle());
             assertEquals("alice", field("username").getText());
             assertEquals("alice@example.test", field("email").getText());
             assertEquals("u1", field("user-id").getText());

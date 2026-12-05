@@ -1,5 +1,8 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
+import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
+import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import java.util.List;
 import java.util.Objects;
@@ -8,7 +11,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.ColumnConstraints;
@@ -26,11 +28,11 @@ public final class UsageContent extends ContentView {
     /** Column widths of the call table: time, MCP, tool, key, latency, status. */
     private static final double[] COLUMN_PERCENTS = {16, 18, 27, 16, 11, 12};
 
-    private final Button login = new Button("Log in");
-    private final VBox signedOutPane = DashboardLayout.signedOutPane("Usage",
-            "Log in to see how often your agents call tools through the MCP Gateway, "
-                    + "how fast the calls are, and which ones failed.", login, "usage-");
-    private final ScrollPane signedInPane;
+    private final SignedOutPane signedOutPane = new SignedOutPane("/icons/lucide/chart-column.png",
+            "Log in to see your usage",
+            "See how often your agents call tools through the MCP Gateway, how fast the calls "
+                    + "are, and which ones failed.", "usage-");
+    private final VBox signedInPane;
     private final Label successValue = new Label("—");
     private final Label latencyValue = new Label("—");
     private final Label successCaption = new Label();
@@ -54,10 +56,9 @@ public final class UsageContent extends ContentView {
 
     /** Builds a standalone page; actions do nothing until callbacks are bound. */
     public UsageContent() {
-        getStyleClass().add("gateway-content");
-        DashboardLayout.addStylesheet(this);
+        DashboardStyles.addTo(this);
 
-        signedInPane = DashboardLayout.scrollingPage("usage-signed-in", header(), statsRow(),
+        signedInPane = DashboardLayout.signedInPage("usage-signed-in", header(), statsRow(),
                 usageCard(), historyCard());
         VBox root = new VBox(signedOutPane, signedInPane);
         VBox.setVgrow(signedInPane, Priority.ALWAYS);
@@ -75,16 +76,16 @@ public final class UsageContent extends ContentView {
 
     // ====== Sections ======
 
-    private Node header() {
-        refresh.getStyleClass().addAll("gateway-button", "gateway-secondary");
+    private PageHeader header() {
+        refresh.getStyleClass().addAll("btn", "btn-secondary");
         refresh.setId("usage-refresh");
         refresh.setOnAction(event -> {
             if (onRefresh != null) {
                 onRefresh.run();
             }
         });
-        return DashboardLayout.header("Usage",
-                "Tool calls your agents made through the MCP Gateway.", refresh);
+        return new PageHeader("Usage", "Tool calls your agents made through the MCP Gateway.",
+                refresh);
     }
 
     private Node statsRow() {
@@ -102,7 +103,7 @@ public final class UsageContent extends ContentView {
         dailyToggle.setId("usage-range-daily");
         hourlyToggle.setSelected(true);
         for (ToggleButton toggle : List.of(hourlyToggle, dailyToggle)) {
-            toggle.getStyleClass().add("gateway-segment");
+            toggle.getStyleClass().add("segment");
             toggle.setFocusTraversable(false);
         }
         rangeGroup.selectedToggleProperty().addListener((observable, before, selected) -> {
@@ -116,43 +117,43 @@ public final class UsageContent extends ContentView {
             }
         });
         HBox segmented = new HBox(hourlyToggle, dailyToggle);
-        segmented.getStyleClass().add("gateway-segmented");
+        segmented.getStyleClass().add("segmented");
 
         usageCount.setId("usage-count");
-        usageCount.getStyleClass().add("gateway-stat-value");
+        usageCount.getStyleClass().add("stat-value");
         usageCaption.setId("usage-caption");
-        usageCaption.getStyleClass().add("gateway-muted");
+        usageCaption.getStyleClass().add("muted");
         HBox summary = new HBox(8, usageCount, usageCaption);
         summary.setAlignment(Pos.BASELINE_LEFT);
 
         usageChart.setId("usage-chart");
-        HBox legend = new HBox(16, legendItem("Succeeded", "gateway-chart-success"),
-                legendItem("Failed", "gateway-chart-failed"));
+        HBox legend = new HBox(16, legendItem("Succeeded", "usage-chart-success"),
+                legendItem("Failed", "usage-chart-failed"));
         legend.setAlignment(Pos.CENTER);
         return DashboardLayout.card("Calls", segmented, summary, usageChart, legend);
     }
 
     private Node historyCard() {
-        historyCaption.getStyleClass().add("gateway-muted");
+        historyCaption.getStyleClass().add("muted");
         historyMessage.setId("usage-history-message");
-        historyMessage.getStyleClass().add("gateway-error");
+        historyMessage.getStyleClass().add("error-text");
         historyMessage.setWrapText(true);
         callTable.setId("usage-call-table");
-        callTable.getStyleClass().add("gateway-table");
+        callTable.getStyleClass().add("data-table");
         for (double percent : COLUMN_PERCENTS) {
             ColumnConstraints column = new ColumnConstraints();
             column.setPercentWidth(percent);
             callTable.getColumnConstraints().add(column);
         }
         Label emptyTitle = new Label("No calls yet");
-        emptyTitle.getStyleClass().add("gateway-empty-title");
+        emptyTitle.getStyleClass().add("empty-title");
         Label emptyText = new Label("Connect a client on the MCP Gateway page and call a tool. "
                 + "Each call shows up here with its latency and result.");
-        emptyText.getStyleClass().add("gateway-muted");
+        emptyText.getStyleClass().add("muted");
         emptyText.setWrapText(true);
         emptyHistory.getChildren().addAll(emptyTitle, emptyText);
         emptyHistory.setId("usage-history-empty");
-        emptyHistory.getStyleClass().add("gateway-empty");
+        emptyHistory.getStyleClass().add("empty-note");
         return DashboardLayout.card("Recent calls", historyCaption, historyMessage, callTable,
                 emptyHistory);
     }
@@ -161,7 +162,10 @@ public final class UsageContent extends ContentView {
 
     /** Shows either the signed-in page or the log-in prompt. */
     public void setLoggedIn(boolean loggedIn) {
-        DashboardLayout.showSignedIn(signedInPane, signedOutPane, loggedIn);
+        signedInPane.setVisible(loggedIn);
+        signedInPane.setManaged(loggedIn);
+        signedOutPane.setVisible(!loggedIn);
+        signedOutPane.setManaged(!loggedIn);
     }
 
     /** Renders statistics, the usage chart, and recent calls from {@code state}. */
@@ -220,12 +224,7 @@ public final class UsageContent extends ContentView {
 
     /** Binds the log-in button shown to signed-out users. */
     public void setOnLogin(Runnable callback) {
-        login.setDisable(callback == null);
-        login.setOnAction(event -> {
-            if (callback != null) {
-                callback.run();
-            }
-        });
+        signedOutPane.setOnLogin(callback);
     }
 
     // ====== Rendering Helpers ======
@@ -253,21 +252,21 @@ public final class UsageContent extends ContentView {
         }
         String[] headings = {"TIME", "MCP", "TOOL", "KEY", "LATENCY", "STATUS"};
         for (int column = 0; column < headings.length; column++) {
-            callTable.add(cell(headings[column], "gateway-table-heading"), column, 0);
+            callTable.add(cell(headings[column], "table-heading"), column, 0);
         }
         for (int i = 0; i < rows.size(); i++) {
             CallHistoryState.Row row = rows.get(i);
             int line = i + 1;
-            callTable.add(cell(row.time(), "gateway-cell-muted"), 0, line);
-            callTable.add(cell(row.mcpName(), "gateway-cell"), 1, line);
-            callTable.add(cell(row.toolName(), "gateway-cell-code"), 2, line);
-            callTable.add(cell(row.keyPrefix(), "gateway-cell-code"), 3, line);
-            callTable.add(cell(row.latency(), "gateway-cell"), 4, line);
+            callTable.add(cell(row.time(), "cell-text-muted"), 0, line);
+            callTable.add(cell(row.mcpName(), "cell-text"), 1, line);
+            callTable.add(cell(row.toolName(), "cell-text-code"), 2, line);
+            callTable.add(cell(row.keyPrefix(), "cell-text-code"), 3, line);
+            callTable.add(cell(row.latency(), "cell-text"), 4, line);
             Label status = new Label(row.status());
-            status.getStyleClass().addAll("gateway-pill",
-                    row.success() ? "gateway-pill-ok" : "gateway-pill-bad");
+            status.getStyleClass().addAll("status-pill",
+                    row.success() ? "status-ok" : "status-bad");
             HBox statusCell = new HBox(status);
-            statusCell.getStyleClass().add("gateway-table-cell");
+            statusCell.getStyleClass().add("grid-cell");
             statusCell.setAlignment(Pos.CENTER_LEFT);
             statusCell.setMinWidth(0);
             callTable.add(statusCell, 5, line);
@@ -279,7 +278,7 @@ public final class UsageContent extends ContentView {
         label.getStyleClass().add(styleClass);
         label.setMinWidth(0);
         HBox box = new HBox(label);
-        box.getStyleClass().add("gateway-table-cell");
+        box.getStyleClass().add("grid-cell");
         box.setAlignment(Pos.CENTER_LEFT);
         box.setMinWidth(0);
         return box;
@@ -287,9 +286,9 @@ public final class UsageContent extends ContentView {
 
     private static HBox legendItem(String text, String swatchClass) {
         Region swatch = new Region();
-        swatch.getStyleClass().addAll("gateway-legend-swatch", swatchClass);
+        swatch.getStyleClass().addAll("legend-swatch", swatchClass);
         Label label = new Label(text);
-        label.getStyleClass().add("gateway-muted");
+        label.getStyleClass().add("muted");
         HBox item = new HBox(6, swatch, label);
         item.setAlignment(Pos.CENTER_LEFT);
         return item;
