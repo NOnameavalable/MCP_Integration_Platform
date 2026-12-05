@@ -24,6 +24,8 @@ import javafx.scene.shape.Rectangle;
  */
 public final class McpCardsPane extends VBox {
 
+    private static final double FADE_HEIGHT = 48;
+
     private final CardContainer cardContainer;
     private final ScrollPane scrollPane;
     private final DoubleBinding scrollOffset;
@@ -145,7 +147,11 @@ public final class McpCardsPane extends VBox {
         scrollOffset = scrollableHeight.multiply(scrollPane.vvalueProperty());
         ScrollBar scrollBar = createVerticalScrollBar(scrollPane, visibleHeight, scrollableHeight);
         StackPane.setAlignment(scrollBar, Pos.BOTTOM_RIGHT);
-        StackPane layers = new StackPane(scrollPane, scrollBar);
+        StackPane layers = new StackPane(scrollPane);
+        if (clipTop != null) {
+            addEdgeFades(layers, clipTop, scrollOffset, scrollableHeight);
+        }
+        layers.getChildren().add(scrollBar);
         layers.setMinSize(0, 0);
 
         setMinSize(0, 0);
@@ -211,6 +217,38 @@ public final class McpCardsPane extends VBox {
      */
     public ObservableDoubleValue scrollOffset() {
         return scrollOffset;
+    }
+
+    /**
+     * Overlays soft gradient bands at the top (just under the overlay's clip edge) and bottom of
+     * the viewport so cards fade out instead of being cut off. Each band only appears when there
+     * is content scrolled past that edge.
+     */
+    private static void addEdgeFades(StackPane layers, ObservableDoubleValue clipTop,
+                                     DoubleBinding scrollOffset,
+                                     DoubleBinding scrollableHeight) {
+        Region topFade = new Region();
+        topFade.getStyleClass().add("mcp-cards-fade-top");
+        topFade.setMouseTransparent(true);
+        topFade.translateYProperty().bind(clipTop);
+        topFade.opacityProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.clamp(scrollOffset.get() / FADE_HEIGHT, 0, 1), scrollOffset));
+        StackPane.setAlignment(topFade, Pos.TOP_CENTER);
+
+        Region bottomFade = new Region();
+        bottomFade.getStyleClass().add("mcp-cards-fade-bottom");
+        bottomFade.setMouseTransparent(true);
+        bottomFade.opacityProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.clamp((scrollableHeight.get() - scrollOffset.get()) / FADE_HEIGHT, 0, 1),
+                scrollOffset, scrollableHeight));
+        StackPane.setAlignment(bottomFade, Pos.BOTTOM_CENTER);
+
+        for (Region fade : List.of(topFade, bottomFade)) {
+            fade.setMinHeight(FADE_HEIGHT);
+            fade.setPrefHeight(FADE_HEIGHT);
+            fade.setMaxHeight(FADE_HEIGHT);
+        }
+        layers.getChildren().addAll(topFade, bottomFade);
     }
 
     private static ScrollBar createVerticalScrollBar(ScrollPane scrollPane,

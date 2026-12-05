@@ -76,3 +76,17 @@
 .home-search-input .content {
     -fx-padding: 9 16 11 16;
 }
+
+.home-slogan {
+    -fx-effect: dropshadow(gaussian, rgba(56, 189, 248, 0.25), 8, 0, 0, 0);
+}
+
+.home-slogan-text {
+    -fx-font-family: "Audiowide";
+    -fx-font-size: 32px;
+    -fx-fill: #333943;
+}
+
+.home-slogan-highlight {
+    -fx-fill: linear-gradient(to right, #2563EB, #7C3AED);
+}
