@@ -40,76 +40,6 @@ public final class HomePageBinder extends PageBinder {
   private String currentQuery = "";
   private Set<String> addedMcpIds = Set.of();
 
-  /** Creates a binder using a virtual background thread for the initial catalog load. */
-  public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
-      Runnable onRequestFailure, Session session, Runnable showLogin, Runnable showSignup) {
-    this(view, model, controller, onRequestFailure, session, showLogin, showSignup,
-        virtualExecutor("load-mcps-request"));
-  }
-
-  /** Creates a binder using the caller's background executor without search or MCP kit wiring. */
-  public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
-      Runnable onRequestFailure, Session session, Runnable showLogin, Runnable showSignup,
-      Executor executor) {
-    super(executor, onRequestFailure);
-    this.view = Objects.requireNonNull(view);
-    this.model = Objects.requireNonNull(model);
-    this.controller = Objects.requireNonNull(controller);
-    this.searchModel = null;
-    this.searchController = null;
-    this.mcpkitModel = null;
-    this.addToMcpkitController = null;
-    this.onAddToMcpkitFailure = null;
-    this.listMcpkitController = null;
-    this.session = Objects.requireNonNull(session);
-    this.showLogin = Objects.requireNonNull(showLogin);
-    this.showSignup = Objects.requireNonNull(showSignup);
-  }
-
-  /** Creates a binder with marketplace search using a virtual background thread for loading. */
-  public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
-      Runnable onRequestFailure, SearchMarketViewModel searchModel,
-      SearchMarketController searchController, Session session, Runnable showLogin,
-      Runnable showSignup) {
-    this(view, model, controller, onRequestFailure, searchModel, searchController, session,
-        showLogin, showSignup, virtualExecutor("load-mcps-request"));
-  }
-
-  /** Creates a binder with marketplace search using the caller's background executor. */
-  public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
-      Runnable onRequestFailure, SearchMarketViewModel searchModel,
-      SearchMarketController searchController, Session session, Runnable showLogin,
-      Runnable showSignup, Executor executor) {
-    super(executor, onRequestFailure);
-    this.view = Objects.requireNonNull(view);
-    this.model = Objects.requireNonNull(model);
-    this.controller = Objects.requireNonNull(controller);
-    this.searchModel = Objects.requireNonNull(searchModel);
-    this.searchController = Objects.requireNonNull(searchController);
-    this.mcpkitModel = null;
-    this.addToMcpkitController = null;
-    this.onAddToMcpkitFailure = null;
-    this.listMcpkitController = null;
-    this.session = Objects.requireNonNull(session);
-    this.showLogin = Objects.requireNonNull(showLogin);
-    this.showSignup = Objects.requireNonNull(showSignup);
-  }
-
-  /**
-   * Creates a binder with marketplace search and add-to-MCP kit wiring using a virtual background
-   * thread.
-   */
-  public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
-      Runnable onRequestFailure, SearchMarketViewModel searchModel,
-      SearchMarketController searchController, McpkitViewModel mcpkitModel,
-      AddToMcpkitController addToMcpkitController, Runnable onAddToMcpkitFailure,
-      ListMcpkitController listMcpkitController, Session session, Runnable showLogin,
-      Runnable showSignup) {
-    this(view, model, controller, onRequestFailure, searchModel, searchController, mcpkitModel,
-        addToMcpkitController, onAddToMcpkitFailure, listMcpkitController, session, showLogin,
-        showSignup, virtualExecutor("load-mcps-request"));
-  }
-
   /**
    * Creates a binder with marketplace search and add-to-MCP kit wiring using the caller's
    * background executor.
@@ -142,17 +72,13 @@ public final class HomePageBinder extends PageBinder {
     session.addAuthStateListener(view::setLoggedIn);
     view.setLoggedIn(session.isLoggedIn());
 
-    if (searchModel != null && searchController != null) {
-      view.setOnSearch(this::handleSearch);
-      searchModel.stateProperty().addListener((observable, before, result) -> renderSearch(result));
-    }
+    view.setOnSearch(this::handleSearch);
+    searchModel.stateProperty().addListener((observable, before, result) -> renderSearch(result));
 
-    if (mcpkitModel != null && addToMcpkitController != null && listMcpkitController != null) {
-      view.setOnAddToMcpkit(this::handleAddToMcpkit);
-      mcpkitModel.stateProperty().addListener(
-          (observable, before, state) -> syncAddedMcps(state));
-      syncAddedMcps(mcpkitModel.getState());
-    }
+    view.setOnAddToMcpkit(this::handleAddToMcpkit);
+    mcpkitModel.stateProperty().addListener(
+        (observable, before, state) -> syncAddedMcps(state));
+    syncAddedMcps(mcpkitModel.getState());
 
     model.stateProperty().addListener((observable, before, state) -> renderMarket(state));
     renderMarket(model.getState());
@@ -220,7 +146,7 @@ public final class HomePageBinder extends PageBinder {
       view.showError(state.getErrorMessage());
     } else if (state.getMcps().isEmpty()) {
       view.showEmpty();
-    } else if (!currentQuery.isEmpty() && searchController != null) {
+    } else if (!currentQuery.isEmpty()) {
       executeSearch(state.getMcps());
     } else {
       view.showMcps(state.getMcps());

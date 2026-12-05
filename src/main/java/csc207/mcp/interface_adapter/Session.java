@@ -1,28 +1,26 @@
 package csc207.mcp.interface_adapter;
 
 import csc207.mcp.interface_adapter.account.AuthStateListener;
-import csc207.mcp.use_case.login.LoginOutputData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Holds the current user's identity. Both getters return null when signed out.
+ * Holds the current user's identity. All getters return null when signed out.
  * Access the desktop session on the JavaFX application thread. Notifications are synchronous.
  */
 public final class Session {
     private final List<AuthStateListener> authStateListeners = new ArrayList<>();
-    private LoginOutputData currentUser;
+    private String userId;
+    private String username;
+    private String email;
 
     public void addAuthStateListener(AuthStateListener listener) {
         authStateListeners.add(Objects.requireNonNull(listener));
     }
 
     /** Records the identity returned by a successful login. */
-    public void login(LoginOutputData data) {
-        Objects.requireNonNull(data);
-        String userId = data.getUserId();
-        String username = data.getUsername();
+    public void login(String userId, String username, String email) {
         if (userId == null || userId.isBlank()) {
             throw new IllegalArgumentException("User ID must not be blank.");
         }
@@ -30,7 +28,9 @@ public final class Session {
             throw new IllegalArgumentException("Username must not be blank.");
         }
         boolean wasLoggedIn = isLoggedIn();
-        currentUser = data;
+        this.userId = userId;
+        this.username = username;
+        this.email = email;
         if (!wasLoggedIn) {
             notifyAuthStateChanged(true);
         }
@@ -40,25 +40,27 @@ public final class Session {
         if (!isLoggedIn()) {
             return;
         }
-        currentUser = null;
+        userId = null;
+        username = null;
+        email = null;
         notifyAuthStateChanged(false);
     }
 
     public boolean isLoggedIn() {
-        return currentUser != null;
+        return userId != null;
     }
 
     public String getUserId() {
-        return currentUser == null ? null : currentUser.getUserId();
+        return userId;
     }
 
     public String getUsername() {
-        return currentUser == null ? null : currentUser.getUsername();
+        return username;
     }
 
     /** Returns the authenticated email, or null when signed out. */
     public String getEmail() {
-        return currentUser == null ? null : currentUser.getEmail();
+        return email;
     }
 
     private void notifyAuthStateChanged(boolean loggedIn) {

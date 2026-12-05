@@ -30,11 +30,4 @@ public interface McpCardOverlay extends McpDetailView {
      * Closes the currently open overlay preview.
      */
     void hide();
-
-    /**
-     * Returns whether the overlay preview is currently open.
-     *
-     * @return {@code true} while open, {@code false} otherwise
-     */
-    boolean isShowing();
 }
