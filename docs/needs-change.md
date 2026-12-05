@@ -1,6 +1,6 @@
 # Needs Change
 
-Last reviewed: 2026-12-04, against `main` at `7a66891` (after #94 and #96 were merged).
+Last reviewed: 2026-12-04, against `main` at `9a2a951` (after #94, #96, #97 and #98 were merged).
 
 - **P0**: blocks the main flow or the demo
 - **P1**: should be done
@@ -86,9 +86,11 @@ Rule of thumb: a conversion is worth it if it adds information or separates laye
 
 ### 2.4 Dead code and naming
 
-- [ ] **P1 The `Mcpkit` entity is unused.** It is only created inside `User`, and none of its methods are called by the main code; the real MCP kit is read straight from the database. Remove it together with `User.getMcpkit()`.
-- [ ] **P1 `HomePageBinder` and `McpkitPageBinder` have constructors that `Main` never uses**, and the null checks that support them. Keep only the constructors in use.
-- [ ] **P2 Methods the main code never calls**: `McpServer.removeTool`, `McpSdkToolExecutor.getTimeout`, `SecureApiKeyCredentials.matches`, a few getters in `ExpandedMcpCardOverlay` and `McpkitMcpCard`, and the convenience getters on the Login, Signup and Search view models (such as `isSuccessful()`). Check the tests before removing them.
+- [x] **P1 The `Mcpkit` entity is unused.** Removed together with `User.getMcpkit()` (#98).
+- [x] **P1 Unused binder constructors and their null checks.** Removed (#98). `HomePageBinder` now has one constructor.
+- [ ] **P2 `McpkitPageBinder` still has two constructors.** `Main` uses one; the other is used only by the two preview tests. Decide whether the tests can use the main one.
+- [x] **P2 Unused methods**: `McpServer.removeTool`, `McpSdkToolExecutor.getTimeout`, and the extra getters in `ExpandedMcpCardOverlay` and `McpkitMcpCard` were removed (#98).
+- [ ] **P2 Methods only tests call**: `SecureApiKeyCredentials.matches`, and the convenience getters on the Login, Signup and Search view models (such as `isSuccessful()`). Update the tests before removing them.
 - [ ] **P2 `excute` is misspelled** (should be `execute`) in Login, Search and AddToMcpkit.
 - [ ] **P2 Indentation mixes 2 and 4 spaces.**
 
@@ -137,6 +139,7 @@ Problems with error display are in section 1.
 - [x] **Gateway page** (#96): endpoint URL, client config with a copy button, usage stats and recent calls.
 - [x] **Call history** (#96): `CallRecord` is now used to record every tool call.
 - [x] **README** (#94): documents `MCP_GATEWAY_URL` and the full startup steps.
+- [x] **Dead code** (#98): see section 2.4.
 - [x] **Naming** (#94): "MCP kit" in text and `Mcpkit` in code, instead of mixing it with "Toolkit".
 
 ## 6. Suggested order
