@@ -30,7 +30,6 @@ import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.load_mcps.LoadMcpsDataAccessInterface;
-import csc207.mcp.use_case.login.LoginOutputData;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 import java.io.IOException;
 import java.io.InputStream;
@@ -92,7 +91,7 @@ public final class McpCardPreviewTest {
             MarketViewModel marketViewModel = new MarketViewModel();
             McpkitViewModel mcpkitViewModel = new McpkitViewModel();
             Session session = new Session();
-            session.login(new LoginOutputData("preview-user", "preview", "preview@example.test"));
+            session.login("preview-user", "preview", "preview@example.test");
             ExpandedMcpCardOverlay expandedOverlay = new ExpandedMcpCardOverlay();
 
             List<Mcp> sampleCatalog = createSampleCatalog();

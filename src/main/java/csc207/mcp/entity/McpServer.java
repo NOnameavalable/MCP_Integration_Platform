@@ -23,17 +23,6 @@ public class McpServer extends Mcp {
         }
     }
 
-    public boolean removeTool(String toolName) {
-        List<Tool> tools = getTools();
-        for (Tool t : tools) {
-            if (t.getName().equals(toolName)) {
-                tools.remove(t);
-                return true;
-            }
-        }
-        return false;
-    }
-
     @Override
     public boolean equals(Object obj) {
         if (this == obj)

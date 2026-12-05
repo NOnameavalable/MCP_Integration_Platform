@@ -12,7 +12,6 @@ import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.list_call_history.HourlyUsage;
 import csc207.mcp.use_case.list_call_history.ListCallHistoryDataAccessInterface;
-import csc207.mcp.use_case.login.LoginOutputData;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -142,7 +141,7 @@ public final class McpGatewayContentTest {
       });
 
       // Log in with an empty history.
-      fx(() -> session.login(new LoginOutputData("u1", "alice", "alice@example.test")));
+      fx(() -> session.login("u1", "alice", "alice@example.test"));
       fx(() -> { });
       fx(() -> {
         check(shown("signed-in") && !shown("signed-out"), "signed-in page is shown");
@@ -308,9 +307,9 @@ public final class McpGatewayContentTest {
           switchWired.controller(), switchModel, switchWired.onRequestFailure(), mcpkitModel,
           ENDPOINT, queued::add).bind());
       fx(() -> {
-        switchSession.login(new LoginOutputData("alice", "alice", "alice@example.test"));
+        switchSession.login("alice", "alice", "alice@example.test");
         switchSession.logout();
-        switchSession.login(new LoginOutputData("bob", "bob", "bob@example.test"));
+        switchSession.login("bob", "bob", "bob@example.test");
       });
       check(queued.size() == 2, "each login starts its own request");
       queued.get(0).run();
@@ -326,9 +325,9 @@ public final class McpGatewayContentTest {
 
       fx(() -> {
         switchSession.logout();
-        switchSession.login(new LoginOutputData("broken", "b", "b@example.test"));
+        switchSession.login("broken", "b", "b@example.test");
         switchSession.logout();
-        switchSession.login(new LoginOutputData("bob", "bob", "bob@example.test"));
+        switchSession.login("bob", "bob", "bob@example.test");
       });
       check(queued.size() == 4, "the second round starts two more requests");
       queued.get(2).run();
