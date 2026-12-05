@@ -13,6 +13,7 @@ import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.notice.CommonNotices;
 import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeType;
 import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.common.DataAccessException;
 import java.util.ArrayList;
@@ -103,7 +104,27 @@ class LoginTest {
     }
 
     @Test
-    void presenterShowsCredentialErrorsInFormAndOthersAsToasts() {
+    void emptyFieldsAreRejectedBeforeLookingUpTheUser() {
+        java.util.concurrent.atomic.AtomicInteger lookups =
+                new java.util.concurrent.atomic.AtomicInteger();
+        LoginDataAccessInterface dao = identifier -> {
+            lookups.incrementAndGet();
+            return null;
+        };
+        Result blankIdentifier = new Result();
+        new LoginInteractor(dao, blankIdentifier, (password, hash) -> true)
+                .excute(new LoginInputData("  ", "secret"));
+        assertEquals(LoginFailure.MISSING_IDENTIFIER, blankIdentifier.error);
+
+        Result emptyPassword = new Result();
+        new LoginInteractor(dao, emptyPassword, (password, hash) -> true)
+                .excute(new LoginInputData("alice", ""));
+        assertEquals(LoginFailure.MISSING_PASSWORD, emptyPassword.error);
+        assertEquals(0, lookups.get(), "no lookup for an incomplete form");
+    }
+
+    @Test
+    void presenterShowsEveryFailureAsAToast() {
         LoginViewModel model = new LoginViewModel();
         NoticeViewModel notices = new NoticeViewModel(Runnable::run);
         List<Notice> shown = new ArrayList<>();
@@ -111,14 +132,24 @@ class LoginTest {
         var presenter = new csc207.mcp.interface_adapter.login.LoginPresenter(
                 model, notices, Runnable::run);
 
+        presenter.prepareFailView(LoginFailure.USER_NOT_FOUND);
         presenter.prepareFailView(LoginFailure.WRONG_PASSWORD);
-        assertFalse(model.getErrorMessage().isBlank(), "a credential error stays in the form");
-        assertTrue(shown.isEmpty());
+        assertEquals(2, shown.size());
+        assertEquals(shown.get(0), shown.get(1),
+                "an unknown account and a wrong password look the same");
+        assertEquals(NoticeType.ERROR, shown.get(0).type());
+        assertFalse(model.isSuccessful(), "the form leaves its busy state");
 
+        shown.clear();
+        presenter.prepareFailView(LoginFailure.MISSING_IDENTIFIER);
+        presenter.prepareFailView(LoginFailure.MISSING_PASSWORD);
+        assertEquals(List.of("Enter your username or email", "Enter your password"),
+                shown.stream().map(Notice::title).toList());
+
+        shown.clear();
         presenter.prepareFailView(LoginFailure.SERVER_UNREACHABLE);
         presenter.prepareFailView(LoginFailure.NOT_CONFIGURED);
         presenter.prepareFailView(LoginFailure.UNEXPECTED);
-        assertTrue(model.getErrorMessage().isEmpty(), "a toast failure clears the form error");
         assertEquals(List.of(CommonNotices.serverUnreachable(), CommonNotices.notConfigured(),
                 CommonNotices.unexpected()), shown);
     }
@@ -141,12 +172,13 @@ class LoginTest {
 
         wired.controller().execute("carol", "nope");
         assertFalse(model.isSuccessful());
-        assertFalse(model.getErrorMessage().isBlank());
         assertTrue(model.getUserId().isEmpty(), "a failure clears the previous success");
+        assertEquals(List.of("Can't log in"), shown.stream().map(Notice::title).toList(),
+                "a wrong password shows one toast");
 
+        shown.clear();
         wired.onRequestFailure().run();
         assertFalse(model.isSuccessful());
-        assertTrue(model.getErrorMessage().isEmpty(), "a request failure leaves no form error");
         assertEquals(List.of(CommonNotices.unexpected()), shown,
                 "a request failure shows one toast");
     }

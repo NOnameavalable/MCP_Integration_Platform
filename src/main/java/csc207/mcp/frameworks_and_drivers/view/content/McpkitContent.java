@@ -6,6 +6,7 @@ import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpkitDetailCard;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpkitMcpCard;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpkitRemovable;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.VerticalCardContainer;
+import csc207.mcp.frameworks_and_drivers.view.status.StatusPane;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 import java.util.Objects;
@@ -33,6 +34,7 @@ public final class McpkitContent extends ContentView {
     private static final double LIST_MIN_WIDTH = 240;
     private static final double LIST_MAX_WIDTH = 340;
     private static final double LIST_WIDTH_FRACTION = 0.28;
+    private static final String KIT_ICON = "wrench";
     private static final double EMPTY_ICON_SIZE = 26;
     private static final double EMPTY_SUBTITLE_MAX_WIDTH = 440;
 
@@ -42,7 +44,7 @@ public final class McpkitContent extends ContentView {
     private final StackPane loggedInBodyPane;
     private final Region splitPane;
     private final Region signInPromptPane;
-    private final Region emptyStatePane;
+    private final StatusPane bodyStatus;
     private McpCardsPane cardsPane;
     private McpDetailView detailView;
     private McpkitRemovable removableDetail;
@@ -73,7 +75,7 @@ public final class McpkitContent extends ContentView {
 
         // ====== 1. Build Body Panes ======
         this.splitPane = createSplitPane(onRemoveMcp);
-        this.emptyStatePane = createEmptyStatePane();
+        this.bodyStatus = new StatusPane();
         this.signInPromptPane = createSignInPromptPane();
 
         // ====== 2. Assemble Signed-In & Root Containers ======
@@ -151,17 +153,6 @@ public final class McpkitContent extends ContentView {
         serverColumn.prefWidthProperty().bind(
                 split.widthProperty().multiply(LIST_WIDTH_FRACTION));
         return split;
-    }
-
-    // ====== Empty MCP kit Pane ======
-
-    private Region createEmptyStatePane() {
-        return createCenteredStatePane(
-                "/icons/lucide/wrench.png",
-                "Your MCP kit is empty",
-                "Add MCP servers from the marketplace so your API key can expose their tools to"
-                        + " Claude Desktop or other MCP clients.",
-                null);
     }
 
     // ====== Signed-Out Prompt Pane ======
@@ -274,25 +265,41 @@ public final class McpkitContent extends ContentView {
         return loggedIn;
     }
 
+    /**
+     * Supplies the action behind the Retry button shown when the MCP kit fails to load.
+     *
+     * @param onRetry retry action, or {@code null} to hide the Retry button
+     */
+    public void setOnRetry(Runnable onRetry) {
+        bodyStatus.setOnRetry(onRetry);
+    }
+
+    /** Clears the displayed cards and shows that the MCP kit is loading. */
+    public void showLoading() {
+        clearCards();
+        bodyStatus.showLoading(KIT_ICON, "Loading your MCP kit");
+        updateVisibleBody();
+    }
+
     /** Clears all displayed MCP kit cards and renders the empty-MCP kit state. */
     public void showEmpty() {
-        currentCards = List.of();
-        selectedMcpId = null;
-        cardsPane.setCards(List.of());
-        removableDetail.resetConfirmState();
-        detailView.getView().setVisible(false);
+        clearCards();
+        bodyStatus.showEmpty(KIT_ICON, "Your MCP kit is empty",
+                "Add MCP servers from the marketplace so your API key can expose their tools to"
+                        + " Claude Desktop or other MCP clients.");
         updateVisibleBody();
     }
 
     /**
-     * Reserves the failure-state presentation entry point; error banner rendering remains deferred.
+     * Clears the displayed cards and shows the load failure with a Retry button.
      *
      * @param message human-readable failure description
      */
     public void showError(String message) {
         Objects.requireNonNull(message);
-        showEmpty();
-        // TODO: Render the supplied error message in the MCP kit view.
+        clearCards();
+        bodyStatus.showError("Couldn't load your MCP kit", message);
+        updateVisibleBody();
     }
 
     /**
@@ -326,7 +333,15 @@ public final class McpkitContent extends ContentView {
             return;
         }
         setSingleChild(rootPane, loggedInPane);
-        setSingleChild(loggedInBodyPane, currentCards.isEmpty() ? emptyStatePane : splitPane);
+        setSingleChild(loggedInBodyPane, currentCards.isEmpty() ? bodyStatus : splitPane);
+    }
+
+    private void clearCards() {
+        currentCards = List.of();
+        selectedMcpId = null;
+        cardsPane.setCards(List.of());
+        removableDetail.resetConfirmState();
+        detailView.getView().setVisible(false);
     }
 
     private static void setSingleChild(StackPane container, Region child) {

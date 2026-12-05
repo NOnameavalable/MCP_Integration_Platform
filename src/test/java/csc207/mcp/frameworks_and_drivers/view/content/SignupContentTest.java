@@ -12,6 +12,8 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
 import csc207.mcp.interface_adapter.signup.SignupController;
 import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
+import csc207.mcp.interface_adapter.notice.CommonNotices;
+import csc207.mcp.interface_adapter.notice.Notice;
 import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.signup.SignupFailure;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
@@ -76,9 +78,12 @@ class SignupContentTest {
     AtomicReference<Runnable> queued = new AtomicReference<>();
     AtomicInteger navigations = new AtomicInteger();
     AtomicBoolean workerOffFx = new AtomicBoolean();
+    List<Notice> toasts = new java.util.concurrent.CopyOnWriteArrayList<>();
     fx(() -> {
       SignupViewModel model = new SignupViewModel();
-      var wired = SignupFactory.create(dao, model, new NoticeViewModel(Runnable::run), Platform::runLater);
+      NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+      notices.setListener(toasts::add);
+      var wired = SignupFactory.create(dao, model, notices, Platform::runLater);
       view = new SignupContent();
       new SignupPageBinder(view, wired.controller(), model, wired.onRequestFailure(),
           navigations::incrementAndGet, task -> {
@@ -112,7 +117,7 @@ class SignupContentTest {
     workerOffFx.set(!Platform.isFxApplicationThread());
     task.run();
     fx(() -> {
-      assertTrue(message().contains("do not match"), "password mismatch appears in the actual view");
+      assertTrue(lastTitle(toasts).equals("Passwords don't match"), "password mismatch shows a toast");
       assertTrue(!button("signup-submit").isDisabled(), "validation re-enables submission");
       assertTrue(field("signup-password").getText().isEmpty(), "failure clears password fields");
       screenshot("signup-validation.png");
@@ -123,6 +128,7 @@ class SignupContentTest {
     queued.getAndSet(null).run();
     fx(() -> {
       assertTrue(navigations.get() == 1, "saved registration triggers success navigation once");
+      assertTrue(lastTitle(toasts).equals("Account created"), "success shows a toast");
       assertTrue(field("signup-password").getText().isEmpty()
           && field("signup-repeat-password").getText().isEmpty(), "success clears both passwords");
       assertTrue(field("signup-username").getText().equals("alice")
@@ -134,7 +140,7 @@ class SignupContentTest {
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      assertTrue(message().contains("already registered"), "duplicate username reaches view");
+      assertTrue(lastTitle(toasts).equals("Account already exists"), "duplicate username shows a toast");
       assertTrue(navigations.get() == 1, "failure does not navigate");
       fill("bob", "invalid-email", "secret", "secret");
       button("signup-submit").fire();
@@ -142,7 +148,7 @@ class SignupContentTest {
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      assertTrue(message().contains("valid email"), "invalid email reaches view");
+      assertTrue(lastTitle(toasts).equals("Enter a valid email address"), "invalid email shows a toast");
       fill("bob", "bob@example.test", "secret", "secret");
       failSave.set(true);
       button("signup-submit").fire();
@@ -150,8 +156,8 @@ class SignupContentTest {
     });
     queued.getAndSet(null).run();
     fx(() -> {
-      assertTrue(message().isEmpty(),
-          "database failure leaves no in-form text; it goes to a toast");
+      assertTrue(toasts.get(toasts.size() - 1).equals(CommonNotices.unexpected()),
+          "database failure shows the generic toast");
       stage.setWidth(540);
       stage.setHeight(460);
       return null;
@@ -186,9 +192,7 @@ class SignupContentTest {
       openStandalone();
       assertTrue(button("signup-submit").isDisabled(), "unbound submit is disabled");
       assertTrue(button("signup-login").isDisabled(), "unbound login is disabled");
-      view.showMessage("preview message");
       field("signup-repeat-password").fireEvent(new ActionEvent());
-      assertTrue(message().equals("preview message"), "unbound Enter does not submit");
       view.setBusy(true);
       view.setBusy(false);
       assertTrue(button("signup-submit").isDisabled(), "busy reset keeps unbound submit disabled");
@@ -200,7 +204,6 @@ class SignupContentTest {
       field("signup-repeat-password").fireEvent(new ActionEvent());
       assertTrue(submitted.get().equals(List.of(" alice ", " alice@example.test ",
           " secret ", " confirmation ")), "view forwards all inputs without normalization");
-      assertTrue(message().isEmpty(), "submitting clears the previous message");
       view.setBusy(true);
       submitted.set(null);
       field("signup-repeat-password").fireEvent(new ActionEvent());
@@ -213,12 +216,11 @@ class SignupContentTest {
 
       AtomicInteger navigations = new AtomicInteger();
       view.setOnLogin(navigations::incrementAndGet);
-      view.showMessage("previous error");
       button("signup-login").fire();
-      assertTrue(navigations.get() == 1 && message().isEmpty()
+      assertTrue(navigations.get() == 1
           && field("signup-password").getText().isEmpty()
           && field("signup-repeat-password").getText().isEmpty(),
-          "login navigation clears both passwords and the message");
+          "login navigation clears both passwords");
       assertTrue(field("signup-username").getText().equals(" alice "),
           "login navigation preserves the username");
       view.setOnLogin(null);
@@ -292,10 +294,13 @@ class SignupContentTest {
   void virtualWorker() throws Exception {
     CountDownLatch ran = new CountDownLatch(1);
     AtomicBoolean virtual = new AtomicBoolean();
+    List<Notice> toasts = new java.util.concurrent.CopyOnWriteArrayList<>();
     fx(() -> {
       openStandalone();
       SignupViewModel model = new SignupViewModel();
-      SignupPresenter presenter = new SignupPresenter(model, new NoticeViewModel(Runnable::run));
+      NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+      notices.setListener(toasts::add);
+      SignupPresenter presenter = new SignupPresenter(model, notices);
       SignupController controller = new SignupController(input -> {
         virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
         presenter.prepareFailView(SignupFailure.PASSWORDS_DO_NOT_MATCH);
@@ -310,7 +315,7 @@ class SignupContentTest {
     assertTrue(ran.await(10, TimeUnit.SECONDS), "default signup worker executes");
     fx(() -> {
       assertTrue(virtual.get(), "default binding uses a virtual background thread");
-      assertTrue(message().equals("The passwords do not match.")
+      assertTrue(lastTitle(toasts).equals("Passwords don't match")
           && !button("signup-submit").isDisabled(), "default worker presents the result");
       return null;
     });
@@ -333,10 +338,7 @@ class SignupContentTest {
     assertTrue(field("signup-password").getText().isEmpty()
         && field("signup-repeat-password").getText().isEmpty(),
         "unexpected failure clears both passwords");
-    assertTrue(model.getErrorMessage().isEmpty(),
-        "unexpected failure leaves no error in the signup model");
-    assertTrue(message().isEmpty(),
-        "unexpected failure shows no in-form text; it goes to a toast");
+    assertTrue(!model.isSuccessful(), "unexpected failure is not a success");
     assertTrue(field("signup-username").getText().equals("alice")
         && field("signup-email").getText().equals("alice@example.test"),
         "unexpected failure preserves non-secret inputs");
@@ -357,8 +359,8 @@ class SignupContentTest {
     return (Button) view.lookup("#" + id);
   }
 
-  private static String message() {
-    return ((Label) view.lookup("#signup-message")).getText();
+  private static String lastTitle(List<Notice> toasts) {
+    return toasts.isEmpty() ? "" : toasts.get(toasts.size() - 1).title();
   }
 
   private static <T> T fx(Callable<T> action) throws Exception {

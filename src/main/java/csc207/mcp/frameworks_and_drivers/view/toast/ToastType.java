@@ -4,7 +4,7 @@ package csc207.mcp.frameworks_and_drivers.view.toast;
 public enum ToastType {
     /** An operation finished as the user intended. Closes on its own. */
     SUCCESS,
-    /** An operation failed. Stays until the user closes it. */
+    /** An operation failed. */
     ERROR,
     /** Neutral information that is not a failure. Closes on its own. */
     INFO

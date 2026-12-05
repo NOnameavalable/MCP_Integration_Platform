@@ -39,7 +39,6 @@ public final class LoginPageBinder extends AsyncPageBinder {
     model.stateProperty().addListener((observable, before, result) -> {
       view.clearPassword();
       view.setBusy(false);
-      view.showError(result.getErrorMessage());
       if (result.isSuccessful()) {
         session.login(result.getUserId(), result.getUsername(), result.getEmail());
       }

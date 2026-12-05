@@ -13,9 +13,8 @@ import javafx.application.Platform;
 /**
  * Updates JavaFX-observable login state on the UI thread.
  *
- * <p>Credential errors stay in the login form. A request that cannot complete (for example the
- * server is unreachable) is shown as a toast through the shared {@link NoticeViewModel}, and the
- * form is reset with no in-form error.
+ * <p>Every failure, from an empty field to an unreachable server, is shown as a toast through the
+ * shared {@link NoticeViewModel}; the form only leaves its busy state.
  */
 public final class LoginPresenter implements LoginOutputBoundary {
     private final LoginViewModel viewModel;
@@ -45,13 +44,16 @@ public final class LoginPresenter implements LoginOutputBoundary {
     @Override
     public void prepareFailView(LoginFailure failure) {
         Objects.requireNonNull(failure);
-        switch (failure) {
-            case USER_NOT_FOUND -> showInForm("Incorrect username/email or password.");
-            case WRONG_PASSWORD -> showInForm("Incorrect username/email or password.");
-            case SERVER_UNREACHABLE -> showAsToast(CommonNotices.serverUnreachable());
-            case NOT_CONFIGURED -> showAsToast(CommonNotices.notConfigured());
-            case UNEXPECTED -> showAsToast(CommonNotices.unexpected());
-        }
+        showAsToast(switch (failure) {
+            case MISSING_IDENTIFIER -> Notice.error("Enter your username or email", "");
+            case MISSING_PASSWORD -> Notice.error("Enter your password", "");
+            // One message for both, so the form does not reveal which accounts exist.
+            case USER_NOT_FOUND, WRONG_PASSWORD ->
+                    Notice.error("Can't log in", "Incorrect username/email or password.");
+            case SERVER_UNREACHABLE -> CommonNotices.serverUnreachable();
+            case NOT_CONFIGURED -> CommonNotices.notConfigured();
+            case UNEXPECTED -> CommonNotices.unexpected();
+        });
     }
 
     /**
@@ -62,13 +64,9 @@ public final class LoginPresenter implements LoginOutputBoundary {
         showAsToast(CommonNotices.unexpected());
     }
 
-    private void showInForm(String message) {
-        uiDispatcher.accept(() -> viewModel.showFailure(message));
-    }
-
-    /** Resets the form with no in-form error, so it leaves its busy state, then shows a toast. */
+    /** Lets the form leave its busy state, then shows the toast. */
     private void showAsToast(Notice notice) {
-        uiDispatcher.accept(() -> viewModel.showFailure(""));
+        uiDispatcher.accept(viewModel::showFailure);
         notices.publish(notice);
     }
 

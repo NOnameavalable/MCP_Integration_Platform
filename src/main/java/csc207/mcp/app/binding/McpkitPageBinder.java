@@ -54,6 +54,7 @@ public final class McpkitPageBinder extends AsyncPageBinder {
     view.setOnLogin(showLogin);
     view.setOnBrowseMarket(showHome);
     view.setOnRemoveMcp(this::handleRemoveMcp);
+    view.setOnRetry(this::loadMcpkit);
 
     model.stateProperty().addListener((observable, before, state) -> renderMcpkit(state));
     renderMcpkit(model.getState());
@@ -83,13 +84,23 @@ public final class McpkitPageBinder extends AsyncPageBinder {
   private void handleAuthStateChanged(boolean loggedIn) {
     view.setLoggedIn(loggedIn);
     if (loggedIn) {
-      String userId = session.getUserId();
-      if (userId != null && !userId.isBlank()) {
-        runAsync(() -> listController.execute(userId));
-      }
+      loadMcpkit();
     } else {
       model.setState(new McpkitState());
     }
+  }
+
+  /**
+   * Shows the loading state and requests the signed-in user's MCP kit; the presenter's next state
+   * replaces the loading view with the cards, the empty state, or the failure.
+   */
+  private void loadMcpkit() {
+    String userId = session.getUserId();
+    if (userId == null || userId.isBlank()) {
+      return;
+    }
+    view.showLoading();
+    runAsync(() -> listController.execute(userId));
   }
 
   private void renderMcpkit(McpkitState state) {

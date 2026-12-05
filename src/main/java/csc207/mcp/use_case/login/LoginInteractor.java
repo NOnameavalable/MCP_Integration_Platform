@@ -19,6 +19,14 @@ public class LoginInteractor implements LoginInputBoundary {
     }
     @Override
     public void excute(LoginInputData data) {
+        if (data.getIdentifier() == null || data.getIdentifier().isBlank()) {
+            loginPresenter.prepareFailView(LoginFailure.MISSING_IDENTIFIER);
+            return;
+        }
+        if (data.getPassword() == null || data.getPassword().isEmpty()) {
+            loginPresenter.prepareFailView(LoginFailure.MISSING_PASSWORD);
+            return;
+        }
         User user;
         try {
             user = loginDataAccess.findByIdentifier(data.getIdentifier());

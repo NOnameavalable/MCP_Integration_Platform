@@ -13,9 +13,8 @@ import java.util.function.Consumer;
 /**
  * Updates JavaFX-observable signup state on the UI thread.
  *
- * <p>Problems the user can fix in the form are shown in the form. A request that cannot complete
- * (for example the server is unreachable) is shown as a toast through the shared
- * {@link NoticeViewModel}, and the form is reset with no in-form error.
+ * <p>The result is always shown as a toast through the shared {@link NoticeViewModel}: a welcome
+ * on success, and every failure, from an invalid field to an unreachable server.
  */
 public final class SignupPresenter implements SignupOutputBoundary {
     private final SignupViewModel viewModel;
@@ -40,21 +39,25 @@ public final class SignupPresenter implements SignupOutputBoundary {
         Objects.requireNonNull(outputData);
         uiDispatcher.accept(() -> viewModel.showSuccess(
                 outputData.getUserId(), outputData.getUsername(), outputData.getEmail()));
+        notices.publish(Notice.success("Account created", "Welcome, " + outputData.getUsername()
+                + "! Log in with your username or email."));
     }
 
     @Override
     public void prepareFailView(SignupFailure failure) {
         Objects.requireNonNull(failure);
-        switch (failure) {
-            case MISSING_USERNAME -> showInForm("Please enter a username.");
-            case INVALID_EMAIL -> showInForm("Please enter a valid email address.");
-            case MISSING_PASSWORD -> showInForm("Please enter a password.");
-            case PASSWORDS_DO_NOT_MATCH -> showInForm("The passwords do not match.");
-            case ALREADY_REGISTERED -> showInForm("This username or email is already registered.");
-            case SERVER_UNREACHABLE -> showAsToast(CommonNotices.serverUnreachable());
-            case NOT_CONFIGURED -> showAsToast(CommonNotices.notConfigured());
-            case UNEXPECTED -> showAsToast(CommonNotices.unexpected());
-        }
+        showAsToast(switch (failure) {
+            case MISSING_USERNAME -> Notice.error("Enter a username", "");
+            case INVALID_EMAIL -> Notice.error("Enter a valid email address", "");
+            case MISSING_PASSWORD -> Notice.error("Enter a password", "");
+            case PASSWORDS_DO_NOT_MATCH ->
+                    Notice.error("Passwords don't match", "Enter the same password in both fields.");
+            case ALREADY_REGISTERED -> Notice.error("Account already exists",
+                    "This username or email is already registered. Log in instead.");
+            case SERVER_UNREACHABLE -> CommonNotices.serverUnreachable();
+            case NOT_CONFIGURED -> CommonNotices.notConfigured();
+            case UNEXPECTED -> CommonNotices.unexpected();
+        });
     }
 
     /**
@@ -65,13 +68,9 @@ public final class SignupPresenter implements SignupOutputBoundary {
         showAsToast(CommonNotices.unexpected());
     }
 
-    private void showInForm(String message) {
-        uiDispatcher.accept(() -> viewModel.showFailure(message));
-    }
-
-    /** Resets the form with no in-form error, so it leaves its busy state, then shows a toast. */
+    /** Lets the form leave its busy state, then shows the toast. */
     private void showAsToast(Notice notice) {
-        uiDispatcher.accept(() -> viewModel.showFailure(""));
+        uiDispatcher.accept(viewModel::showFailure);
         notices.publish(notice);
     }
 

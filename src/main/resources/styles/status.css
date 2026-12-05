@@ -1,0 +1,72 @@
+/* ====== Page Status (loading / empty / load failure) ======
+ * Matches the look of the MCP kit empty state so every page state reads the same. */
+
+.status-pane {
+    -fx-padding: 0 24 48 24;
+}
+
+.status-content {
+    -fx-spacing: 10;
+}
+
+.status-icon-badge {
+    -fx-min-width: 58px;
+    -fx-min-height: 58px;
+    -fx-pref-width: 58px;
+    -fx-pref-height: 58px;
+    -fx-max-width: 58px;
+    -fx-max-height: 58px;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-border-color: rgba(24, 24, 27, 0.08);
+    -fx-border-width: 1px;
+    -fx-border-radius: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.06), 14, 0, 0, 4);
+}
+
+.status-title {
+    -fx-text-fill: #333943;
+    -fx-font-size: 24px;
+    -fx-font-weight: normal;
+    -fx-padding: 10 0 0 0;
+}
+
+.status-subtitle {
+    -fx-text-fill: #636C7B;
+    -fx-font-size: 13px;
+    -fx-line-spacing: 3px;
+}
+
+.status-dots {
+    -fx-spacing: 7;
+    -fx-padding: 4 0 0 0;
+}
+
+.status-dot {
+    -fx-min-width: 8px;
+    -fx-min-height: 8px;
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-max-width: 8px;
+    -fx-max-height: 8px;
+    -fx-background-color: #374151;
+    -fx-background-radius: 4px;
+}
+
+.status-action-button {
+    -fx-background-color: #374151;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-padding: 10 24 10 24;
+    -fx-background-radius: 999px;
+    -fx-cursor: hand;
+}
+
+.status-action-button:hover {
+    -fx-background-color: #4B5563;
+}
+
+.status-action-button:pressed {
+    -fx-background-color: #1F2937;
+}
