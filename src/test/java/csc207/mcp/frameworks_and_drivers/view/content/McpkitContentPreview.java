@@ -70,6 +70,7 @@ public final class McpkitContentPreview {
             ContentView login = new LoginContent();
             ContentView account = new AccountContent();
             ContentView gateway = new McpGatewayContent();
+            ContentView usage = new UsageContent();
             HomeContent home = new HomeContent();
             home.setOnLogin(() -> root.setCenter(login));
             home.setOnSignup(() -> root.setCenter(login));
@@ -94,7 +95,8 @@ public final class McpkitContentPreview {
                     root.widthProperty(),
                     () -> root.setCenter(account),
                     () -> root.setCenter(mcpkit),
-                    () -> root.setCenter(gateway));
+                    () -> root.setCenter(gateway),
+                    () -> root.setCenter(usage));
             Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
             root.getStyleClass().add("root-pane");
@@ -103,7 +105,7 @@ public final class McpkitContentPreview {
             root.setCenter(mcpkit);
 
             PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway);
+            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway, usage);
             for (ContentView page : pages) {
                 page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
             }

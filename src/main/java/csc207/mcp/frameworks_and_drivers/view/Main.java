@@ -15,6 +15,7 @@ import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.app.binding.McpGatewayPageBinder;
+import csc207.mcp.app.binding.UsagePageBinder;
 import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.app.binding.McpkitPageBinder;
@@ -23,6 +24,7 @@ import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpGatewayContent;
+import csc207.mcp.frameworks_and_drivers.view.content.UsageContent;
 import csc207.mcp.frameworks_and_drivers.view.content.SignupContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpkitContent;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.ExpandedMcpCardOverlay;
@@ -141,13 +143,18 @@ public class Main extends Application {
 
         // -- MCP Gateway --
         McpGatewayContent gateway = new McpGatewayContent();
+        PageBinder gatewayBinder = new McpGatewayPageBinder(gateway, session, showLogin,
+                mcpkitViewModel, RemoteDbClientSupplier.mcpEndpoint());
+        gatewayBinder.bind();
+
+        // -- Usage (Call History) --
+        UsageContent usage = new UsageContent();
         CallHistoryViewModel callHistoryModel = new CallHistoryViewModel();
         var callHistoryWired = ListCallHistoryFactory.create(callHistoryModel);
-        PageBinder gatewayBinder = new McpGatewayPageBinder(gateway, session, showLogin,
+        PageBinder usageBinder = new UsagePageBinder(usage, session, showLogin,
                 callHistoryWired.controller(), callHistoryModel,
-                callHistoryWired.onRequestFailure(), mcpkitViewModel,
-                RemoteDbClientSupplier.mcpEndpoint());
-        gatewayBinder.bind();
+                callHistoryWired.onRequestFailure());
+        usageBinder.bind();
 
         // ===== 3. Cross-Page State & Startup =====
         session.addAuthStateListener(loggedIn -> {
@@ -161,7 +168,7 @@ public class Main extends Application {
         Header header = new PlatformHeader();
         ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
                 () -> root.setCenter(account), () -> root.setCenter(mcpkit),
-                () -> root.setCenter(gateway));
+                () -> root.setCenter(gateway), () -> root.setCenter(usage));
         Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
         // -- Root Layout --
@@ -174,7 +181,7 @@ public class Main extends Application {
         // Broadcast sidebar visibility as a custom CSS pseudo-class so every page can adjust its
         // outer padding/corner styling consistently regardless of which page is currently mounted.
         PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-        List<ContentView> pages = List.of(home, login, signup, account, mcpkit, gateway);
+        List<ContentView> pages = List.of(home, login, signup, account, mcpkit, gateway, usage);
         for (ContentView page : pages) {
             page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
         }

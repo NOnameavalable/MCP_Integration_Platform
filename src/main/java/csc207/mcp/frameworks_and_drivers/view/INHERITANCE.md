@@ -20,6 +20,7 @@ Region (JavaFX)
     │       ├── content.LoginContent
     │       ├── content.McpGatewayContent
     │       ├── content.SignupContent
+    │       ├── content.UsageContent
     │       └── content.McpkitContent
     ├── VBox (JavaFX)
     │   ├── mcpcard.McpCard (abstract)

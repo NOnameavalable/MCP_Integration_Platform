@@ -15,6 +15,13 @@ public abstract class PageBinder {
     this.onRequestFailure = Objects.requireNonNull(onRequestFailure);
   }
 
+  /** For pages that start no background requests; {@link #runAsync} must not be called. */
+  protected PageBinder() {
+    this(task -> {
+      throw new IllegalStateException("This page does not start background requests");
+    }, () -> { });
+  }
+
   /** Registers page callbacks and listeners once on the JavaFX application thread. */
   public abstract void bind();
 

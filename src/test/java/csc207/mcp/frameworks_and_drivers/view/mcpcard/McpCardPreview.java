@@ -16,6 +16,7 @@ import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpGatewayContent;
+import csc207.mcp.frameworks_and_drivers.view.content.UsageContent;
 import csc207.mcp.frameworks_and_drivers.view.content.McpkitContent;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.FixedSidebar;
@@ -149,6 +150,7 @@ public final class McpCardPreview {
             ContentView account = new AccountContent();
             McpkitContent mcpkit = new McpkitContent();
             ContentView gateway = new McpGatewayContent();
+            ContentView usage = new UsageContent();
             HomeContent home = new HomeContent(expandedOverlay);
 
             var loadWired = LoadMcpsFactory.create(catalogDao, marketViewModel, Runnable::run);
@@ -176,7 +178,8 @@ public final class McpCardPreview {
                     root.widthProperty(),
                     () -> root.setCenter(account),
                     () -> root.setCenter(mcpkit),
-                    () -> root.setCenter(gateway));
+                    () -> root.setCenter(gateway),
+                    () -> root.setCenter(usage));
             Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
 
             root.getStyleClass().add("root-pane");
@@ -185,7 +188,7 @@ public final class McpCardPreview {
             root.setCenter(home);
 
             PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway);
+            List<ContentView> pages = List.of(home, login, account, mcpkit, gateway, usage);
             for (ContentView page : pages) {
                 page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
             }
