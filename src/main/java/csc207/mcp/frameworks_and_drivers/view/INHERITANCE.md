@@ -7,6 +7,11 @@ Application (JavaFX)
 └── Main
 
 Region (JavaFX)
+├── Control (JavaFX)
+│   └── Labeled (JavaFX)
+│       └── ButtonBase (JavaFX)
+│           └── Button (JavaFX)
+│               └── component.CopyButton
 ├── HeaderBar (JavaFX)
 │   └── navigation.Header (abstract)
 │       └── navigation.PlatformHeader
@@ -25,6 +30,7 @@ Region (JavaFX)
     │       ├── content.UsageContent
     │       └── content.McpkitContent
     ├── VBox (JavaFX)
+    │   ├── component.ScrollingPage
     │   ├── content.ApiKeyCard
     │   ├── mcpcard.McpCard (abstract)
     │   │   ├── mcpcard.MarketMcpCard

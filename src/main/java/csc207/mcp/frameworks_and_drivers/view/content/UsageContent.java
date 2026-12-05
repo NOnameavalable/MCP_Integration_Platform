@@ -2,6 +2,7 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
+import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
 import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import java.util.List;
@@ -32,7 +33,7 @@ public final class UsageContent extends ContentView {
             "Log in to see your usage",
             "See how often your agents call tools through the MCP Gateway, how fast the calls "
                     + "are, and which ones failed.", "usage-");
-    private final VBox signedInPane;
+    private final ScrollingPage signedInPane;
     private final Label successValue = new Label("—");
     private final Label latencyValue = new Label("—");
     private final Label successCaption = new Label();
@@ -58,8 +59,8 @@ public final class UsageContent extends ContentView {
     public UsageContent() {
         DashboardStyles.addTo(this);
 
-        signedInPane = DashboardLayout.signedInPage("usage-signed-in", header(), statsRow(),
-                usageCard(), historyCard());
+        signedInPane = new ScrollingPage(header(), statsRow(), usageCard(), historyCard());
+        signedInPane.setId("usage-signed-in");
         VBox root = new VBox(signedOutPane, signedInPane);
         VBox.setVgrow(signedInPane, Priority.ALWAYS);
         VBox.setVgrow(signedOutPane, Priority.ALWAYS);
@@ -92,8 +93,8 @@ public final class UsageContent extends ContentView {
         successValue.setId("usage-stat-success");
         latencyValue.setId("usage-stat-latency");
         return new HBox(14,
-                DashboardLayout.statTile("Success rate", successValue, successCaption),
-                DashboardLayout.statTile("Avg latency", latencyValue, latencyCaption));
+                statTile("SUCCESS RATE", successValue, successCaption),
+                statTile("AVG LATENCY", latencyValue, latencyCaption));
     }
 
     private Node usageCard() {
@@ -130,7 +131,15 @@ public final class UsageContent extends ContentView {
         HBox legend = new HBox(16, legendItem("Succeeded", "usage-chart-success"),
                 legendItem("Failed", "usage-chart-failed"));
         legend.setAlignment(Pos.CENTER);
-        return DashboardLayout.card("Calls", segmented, summary, usageChart, legend);
+        Label title = new Label("Calls");
+        title.getStyleClass().add("card-title");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox top = new HBox(8, title, spacer, segmented);
+        top.setAlignment(Pos.CENTER_LEFT);
+        VBox card = new VBox(top, summary, usageChart, legend);
+        card.getStyleClass().add("card");
+        return card;
     }
 
     private Node historyCard() {
@@ -154,8 +163,11 @@ public final class UsageContent extends ContentView {
         emptyHistory.getChildren().addAll(emptyTitle, emptyText);
         emptyHistory.setId("usage-history-empty");
         emptyHistory.getStyleClass().add("empty-note");
-        return DashboardLayout.card("Recent calls", historyCaption, historyMessage, callTable,
-                emptyHistory);
+        Label title = new Label("Recent calls");
+        title.getStyleClass().add("card-title");
+        VBox card = new VBox(title, historyCaption, historyMessage, callTable, emptyHistory);
+        card.getStyleClass().add("card");
+        return card;
     }
 
     // ====== Public API ======
@@ -282,6 +294,21 @@ public final class UsageContent extends ContentView {
         box.setAlignment(Pos.CENTER_LEFT);
         box.setMinWidth(0);
         return box;
+    }
+
+    /** Builds one of the two statistic tiles, which share the row equally. */
+    private static VBox statTile(String title, Label value, Label caption) {
+        Label heading = new Label(title);
+        heading.getStyleClass().add("stat-title");
+        value.getStyleClass().add("stat-value");
+        caption.getStyleClass().add("stat-caption");
+        caption.setWrapText(true);
+        VBox tile = new VBox(heading, value, caption);
+        tile.getStyleClass().addAll("card", "stat");
+        tile.setMinWidth(0);
+        tile.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(tile, Priority.ALWAYS);
+        return tile;
     }
 
     private static HBox legendItem(String text, String swatchClass) {

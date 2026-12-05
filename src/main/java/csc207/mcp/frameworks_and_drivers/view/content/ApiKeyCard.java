@@ -1,5 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.frameworks_and_drivers.view.component.CopyButton;
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import java.time.Instant;
 import java.util.function.Consumer;
@@ -64,8 +65,10 @@ public final class ApiKeyCard extends VBox {
         message.setId("api-key-message");
         message.setWrapText(true);
 
-        getChildren().add(DashboardLayout.card("API keys", null,
-                help, create, revokeRow, metadata, message));
+        Label title = new Label("API keys");
+        title.getStyleClass().add("card-title");
+        getChildren().addAll(title, help, create, revokeRow, metadata, message);
+        getStyleClass().add("card");
         setId("api-key-card");
         setEndpoint(null);
         updateActions();
@@ -142,9 +145,8 @@ public final class ApiKeyCard extends VBox {
         command.setWrapText(true);
         command.setPrefRowCount(3);
         command.getStyleClass().add("snippet");
-        Button copyCommand = new Button("Copy");
+        Button copyCommand = new CopyButton(command::getText);
         copyCommand.setId("api-key-dialog-copy-command");
-        DashboardLayout.wireCopy(copyCommand, command::getText);
 
         Label note = new Label("Save your API key now. You cannot view it again. "
                 + "Keep the Key ID if you may want to revoke the key later.");

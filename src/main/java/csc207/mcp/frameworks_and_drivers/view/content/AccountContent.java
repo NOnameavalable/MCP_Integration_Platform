@@ -2,6 +2,7 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
+import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
 import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import java.util.Objects;
 import javafx.scene.Node;
@@ -19,7 +20,7 @@ public final class AccountContent extends ContentView {
     private final SignedOutPane signedOutPane = new SignedOutPane("/icons/lucide/user-round.png",
             "Log in to see your account", "See your profile and log out of this device.",
             "account-");
-    private final VBox signedInPane;
+    private final ScrollingPage signedInPane;
     private final PageHeader header = new PageHeader("Account", "Your MCP Relay account");
     private final TextField username = readOnlyField("account-username");
     private final TextField email = readOnlyField("account-email");
@@ -32,8 +33,8 @@ public final class AccountContent extends ContentView {
         DashboardStyles.addTo(this);
         header.setId("account-header");
 
-        signedInPane = DashboardLayout.signedInPage("account-signed-in", header,
-                profileCard(), sessionCard());
+        signedInPane = new ScrollingPage(header, profileCard(), sessionCard());
+        signedInPane.setId("account-signed-in");
         VBox root = new VBox(signedOutPane, signedInPane);
         VBox.setVgrow(signedInPane, Priority.ALWAYS);
         VBox.setVgrow(signedOutPane, Priority.ALWAYS);
@@ -47,8 +48,12 @@ public final class AccountContent extends ContentView {
     // ====== Sections ======
 
     private Node profileCard() {
-        return DashboardLayout.card("Profile", null, field("Username", username),
-                field("Email", email), field("Account ID", userId));
+        Label title = new Label("Profile");
+        title.getStyleClass().add("card-title");
+        VBox card = new VBox(title, field("Username", username), field("Email", email),
+                field("Account ID", userId));
+        card.getStyleClass().add("card");
+        return card;
     }
 
     private Node sessionCard() {
@@ -57,7 +62,11 @@ public final class AccountContent extends ContentView {
         signedInAs.setWrapText(true);
         logout.setId("account-logout");
         logout.getStyleClass().addAll("btn", "btn-secondary");
-        return DashboardLayout.card("Session", null, signedInAs, logout);
+        Label title = new Label("Session");
+        title.getStyleClass().add("card-title");
+        VBox card = new VBox(title, signedInAs, logout);
+        card.getStyleClass().add("card");
+        return card;
     }
 
     // ====== Public API ======
