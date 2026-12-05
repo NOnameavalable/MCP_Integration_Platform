@@ -4,9 +4,9 @@ import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.load_mcps.LoadMcpsDataAccessInterface;
 
 /**
- * Opens the Home and MCP kit pages with fake DAOs that fail as an unreachable gateway would.
- * Each request waits a moment first, so clicking Retry shows the loading state before the
- * failure comes back again.
+ * Opens the whole app, signed in, with fake marketplace and MCP kit DAOs that fail as an
+ * unreachable gateway would. Home and the MCP kit page (open it from the sidebar) show the
+ * failure; each request waits a moment first, so Retry shows the loading state before failing.
  */
 public final class StatusErrorPreview {
     private static final long DELAY_MILLIS = 1200;

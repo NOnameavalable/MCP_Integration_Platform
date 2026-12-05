@@ -5,8 +5,9 @@ import csc207.mcp.use_case.load_mcps.LoadMcpsDataAccessInterface;
 import java.util.List;
 
 /**
- * Opens the Home and MCP kit pages with fake DAOs that return no servers, after a short delay so
- * the loading state shows first. Type into the Home search box to see the no-match state.
+ * Opens the whole app, signed in, with fake marketplace and MCP kit DAOs that return no servers
+ * after a short delay, so the loading state shows first. Home and the MCP kit page (open it from
+ * the sidebar) then show their empty state; typing into the Home search box shows no matches.
  */
 public final class StatusEmptyPreview {
     private static final long DELAY_MILLIS = 1200;

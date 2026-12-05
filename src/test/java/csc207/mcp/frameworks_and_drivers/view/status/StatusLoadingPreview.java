@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * Opens the Home and MCP kit pages while both requests are still running: the fake DAOs never
- * return, so each page stays on its loading state (static icon and bouncing dots).
+ * Opens the whole app, signed in, with fake marketplace and MCP kit DAOs that never return, so
+ * Home and the MCP kit page (open it from the sidebar) stay on their loading state.
  */
 public final class StatusLoadingPreview {
     private StatusLoadingPreview() {}
