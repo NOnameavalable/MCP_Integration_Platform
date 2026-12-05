@@ -1,9 +1,11 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
+import csc207.mcp.app.AddToToolkitFactory;
 import csc207.mcp.app.CreateApiKeyFactory;
 import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
+import csc207.mcp.app.RemoveFromMcpkitFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.SignupFactory;
@@ -99,17 +101,18 @@ public class Main extends Application {
         loginBinder.bind();
 
         // -- Home & Marketplace --
-        // TODO: Pass shared McpkitViewModel and AddToToolkit callback into HomeContent (HomeContent
-        // owns wiring ToolkitAddable on both MarketMcpCard and expandedCardOverlay).
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
+        var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
+        var addToToolkitWired = AddToToolkitFactory.create(mcpkitViewModel, session);
         SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
         var searchMarketController = SearchMarketFactory.create(searchMarketModel);
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
                 loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), searchMarketModel,
-                searchMarketController, session, showLogin, () -> root.setCenter(signup),
-                loadMcpsWorker);
+                searchMarketController, mcpkitViewModel, addToToolkitWired.controller(),
+                addToToolkitWired.onRequestFailure(), listMcpkitWired.controller(), session,
+                showLogin, () -> root.setCenter(signup), loadMcpsWorker);
         homeBinder.bind();
 
         // -- Account & API Keys --
@@ -124,12 +127,12 @@ public class Main extends Application {
         accountBinder.bind();
 
         // -- Toolkit (Mcpkit) --
-        // TODO: Wire RemoveFromMcpkitController via ToolkitPageBinder / setOnRemoveMcp.
         ToolkitContent toolkit = new ToolkitContent();
-        var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
+        var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(mcpkitViewModel);
         PageBinder toolkitBinder = new ToolkitPageBinder(toolkit, mcpkitViewModel,
-                listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(), session, showLogin,
-                () -> root.setCenter(home));
+                listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
+                removeFromMcpkitWired.controller(), removeFromMcpkitWired.onRequestFailure(),
+                session, showLogin, () -> root.setCenter(home));
         toolkitBinder.bind();
 
         // -- MCP Gateway --
