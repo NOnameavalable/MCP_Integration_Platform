@@ -3,12 +3,21 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import csc207.mcp.app.ListMcpkitFactory;
+import csc207.mcp.app.RemoveFromMcpkitFactory;
+import csc207.mcp.app.binding.McpkitPageBinder;
+import csc207.mcp.entity.McpServer;
 import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpkitMcpCard;
+import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.mcp_data.McpData;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import java.util.List;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
@@ -79,6 +88,33 @@ class McpkitContentTest {
     fx(() -> {
       layout();
       assertEquals(shortLayout[0], listWidth(), 0.5, "switching back keeps the width too");
+    });
+  }
+
+  @Test
+  void aListResponseArrivingAfterARemoveCannotRestoreTheOldServer() throws Exception {
+    McpkitViewModel model = new McpkitViewModel();
+    var pendingLoad = new AtomicReference<Runnable>();
+    McpServer oldServer = new McpServer("Old", "", "m-1", "https://example.test/old");
+    fx(() -> {
+      Session session = new Session();
+      session.login("u1", "member", "member@example.test");
+      NoticeViewModel notices = new NoticeViewModel();
+      var remove = RemoveFromMcpkitFactory.create(
+          (userId, mcpId) -> new RemoveResult(true, List.of()), notices, model, Runnable::run);
+      new McpkitPageBinder(view, model,
+          dispatch -> ListMcpkitFactory.create(userId -> List.of(oldServer), model, dispatch),
+          dispatch -> remove, session, () -> { }, () -> { }, pendingLoad::set, Runnable::run)
+          .bind();
+
+      // Simulate a removal completing while the earlier load is still waiting.
+      remove.controller().execute("u1", "m-1");
+    });
+    pendingLoad.getAndSet(null).run();
+    fx(() -> {
+      assertTrue(model.getState().getStatus());
+      assertTrue(model.getState().getMcpkitList().isEmpty(),
+          "the old load response cannot undo the removal on screen");
     });
   }
 

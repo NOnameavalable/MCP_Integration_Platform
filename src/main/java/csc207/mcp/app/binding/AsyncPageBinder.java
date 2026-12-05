@@ -2,6 +2,8 @@ package csc207.mcp.app.binding;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 
@@ -16,6 +18,11 @@ public abstract class AsyncPageBinder implements PageBinder {
     this.onRequestFailure = Objects.requireNonNull(onRequestFailure);
   }
 
+  /** Creates a binder whose requests each supply their own failure handler. */
+  protected AsyncPageBinder(Executor executor) {
+    this(executor, () -> { });
+  }
+
   /** Submits work from the JavaFX thread and reports failures on that thread. */
   protected final void runAsync(Runnable work) {
     runAsync(work, onRequestFailure);
@@ -23,7 +30,7 @@ public abstract class AsyncPageBinder implements PageBinder {
 
   /** Routes request failures to the presenter for the selected operation. */
   protected final void runAsync(Runnable work, Runnable failureHandler) {
-    submit(work, failureHandler, () -> { });
+    submit(executor, work, failureHandler, () -> { });
   }
 
   /**
@@ -34,10 +41,32 @@ public abstract class AsyncPageBinder implements PageBinder {
    */
   protected final void runAsync(Runnable work, Runnable failureHandler, Runnable onFinished) {
     Objects.requireNonNull(onFinished);
-    submit(work, failureHandler, () -> Platform.runLater(onFinished));
+    submit(executor, work, failureHandler, () -> Platform.runLater(onFinished));
   }
 
-  private void submit(Runnable work, Runnable failureHandler, Runnable finish) {
+  /** Runs an operation on a separate executor owned by the caller. */
+  protected final void runAsyncOn(Executor worker, Runnable work, Runnable failureHandler) {
+    submit(worker, work, failureHandler, () -> { });
+  }
+
+  /** Checks whether a result is still relevant when it reaches the UI thread. */
+  protected static Consumer<Runnable> guardedUiUpdates(BooleanSupplier isCurrent) {
+    return update -> {
+      Runnable guarded = () -> {
+        if (isCurrent.getAsBoolean()) {
+          update.run();
+        }
+      };
+      if (Platform.isFxApplicationThread()) {
+        guarded.run();
+      } else {
+        Platform.runLater(guarded);
+      }
+    };
+  }
+
+  private static void submit(Executor worker, Runnable work, Runnable failureHandler,
+      Runnable finish) {
     Objects.requireNonNull(failureHandler);
     Task<Void> request = new Task<>() {
       @Override
@@ -56,7 +85,7 @@ public abstract class AsyncPageBinder implements PageBinder {
       finish.run();
     });
     try {
-      executor.execute(request);
+      worker.execute(request);
     } catch (RuntimeException failure) {
       failureHandler.run();
       finish.run();

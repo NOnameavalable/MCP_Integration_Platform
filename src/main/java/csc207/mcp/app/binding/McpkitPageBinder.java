@@ -1,5 +1,6 @@
 package csc207.mcp.app.binding;
 
+import csc207.mcp.app.WiredController;
 import csc207.mcp.frameworks_and_drivers.view.content.McpkitContent;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
@@ -9,6 +10,8 @@ import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitControlle
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Connects the MCP kit page to the session, loading the user's saved MCP servers, and removing
@@ -17,33 +20,27 @@ import java.util.concurrent.Executor;
 public final class McpkitPageBinder extends AsyncPageBinder {
   private final McpkitContent view;
   private final McpkitViewModel model;
-  private final ListMcpkitController listController;
-  private final RemoveFromMcpkitController removeController;
-  private final Runnable onRemoveFailure;
+  private final Function<Consumer<Runnable>, WiredController<ListMcpkitController>> listRequests;
+  private final Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>>
+      removeRequests;
+  private final Executor kitLoads;
   private final Session session;
   private final Runnable showLogin;
   private final Runnable showHome;
+  private long loadSequence;
 
-  /** Creates a binder using a virtual background thread for each request. */
+  /** Creates a binder with separate executors for kit loads and mutations. */
   public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
-      ListMcpkitController listController, Runnable onRequestFailure,
-      RemoveFromMcpkitController removeController, Runnable onRemoveFailure, Session session,
-      Runnable showLogin, Runnable showHome) {
-    this(view, model, listController, onRequestFailure, removeController, onRemoveFailure,
-        session, showLogin, showHome, virtualExecutor("list-mcpkit-request"));
-  }
-
-  /** Creates a binder using the caller's background executor. */
-  public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
-      ListMcpkitController listController, Runnable onRequestFailure,
-      RemoveFromMcpkitController removeController, Runnable onRemoveFailure, Session session,
-      Runnable showLogin, Runnable showHome, Executor executor) {
-    super(executor, onRequestFailure);
+      Function<Consumer<Runnable>, WiredController<ListMcpkitController>> listRequests,
+      Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>> removeRequests,
+      Session session, Runnable showLogin, Runnable showHome, Executor kitLoads,
+      Executor mcpkitMutations) {
+    super(mcpkitMutations);
     this.view = Objects.requireNonNull(view);
     this.model = Objects.requireNonNull(model);
-    this.listController = Objects.requireNonNull(listController);
-    this.removeController = Objects.requireNonNull(removeController);
-    this.onRemoveFailure = Objects.requireNonNull(onRemoveFailure);
+    this.listRequests = Objects.requireNonNull(listRequests);
+    this.removeRequests = Objects.requireNonNull(removeRequests);
+    this.kitLoads = Objects.requireNonNull(kitLoads);
     this.session = Objects.requireNonNull(session);
     this.showLogin = Objects.requireNonNull(showLogin);
     this.showHome = Objects.requireNonNull(showHome);
@@ -72,13 +69,8 @@ public final class McpkitPageBinder extends AsyncPageBinder {
     if (userId == null || userId.isBlank() || mcpId == null || mcpId.isBlank()) {
       return;
     }
-    runAsync(() -> {
-      try {
-        removeController.execute(userId, mcpId);
-      } catch (RuntimeException failure) {
-        onRemoveFailure.run();
-      }
-    });
+    var request = removeRequests.apply(guardedUiUpdates(() -> userId.equals(session.getUserId())));
+    runAsync(() -> request.controller().execute(userId, mcpId), request.onRequestFailure());
   }
 
   private void handleAuthStateChanged(boolean loggedIn) {
@@ -86,6 +78,7 @@ public final class McpkitPageBinder extends AsyncPageBinder {
     if (loggedIn) {
       loadMcpkit();
     } else {
+      loadSequence++;
       model.setState(new McpkitState());
     }
   }
@@ -99,8 +92,13 @@ public final class McpkitPageBinder extends AsyncPageBinder {
     if (userId == null || userId.isBlank()) {
       return;
     }
+    long sequence = ++loadSequence;
+    McpkitState stateAtStart = model.getState();
+    // A mutation already published a newer list if the view model has changed.
+    var request = listRequests.apply(guardedUiUpdates(() -> sequence == loadSequence
+        && userId.equals(session.getUserId()) && model.getState() == stateAtStart));
     view.showLoading();
-    runAsync(() -> listController.execute(userId));
+    runAsyncOn(kitLoads, () -> request.controller().execute(userId), request.onRequestFailure());
   }
 
   private void renderMcpkit(McpkitState state) {

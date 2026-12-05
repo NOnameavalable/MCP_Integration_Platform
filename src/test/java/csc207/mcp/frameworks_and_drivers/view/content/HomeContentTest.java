@@ -16,6 +16,7 @@ import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.load_mcps.LoadMcpsOutputData;
 import csc207.mcp.use_case.mcp_data.McpData;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
@@ -190,21 +191,40 @@ class HomeContentTest {
   }
 
   @Test
-  void presentedFailure() throws Exception {
-    AtomicReference<Runnable> queued = new AtomicReference<>();
+  void retryQueuesOneNewLoadAndReplacesTheFailure() throws Exception {
+    List<Runnable> queued = new ArrayList<>();
+    AtomicInteger attempts = new AtomicInteger();
     MarketViewModel model = new MarketViewModel();
-    fx(() -> {
+    HomeContent view = fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(model);
-      binder(open(stage).view(), model,
-          new LoadMcpsController(() -> presenter.prepareFailView("Catalog unavailable")),
-          presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, queued::set)
+      HomeContent home = open(stage).view();
+      binder(home, model, new LoadMcpsController(() -> {
+        if (attempts.incrementAndGet() == 1) {
+          presenter.prepareFailView("Catalog unavailable");
+        } else {
+          presenter.prepareSuccessView(new LoadMcpsOutputData(List.of()));
+        }
+      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, queued::add)
           .bind();
-      return null;
+      return home;
     });
-    queued.getAndSet(null).run();
+    queued.removeFirst().run();
     fx(() -> {
       assertTrue(model.getErrorMessage().equals("Catalog unavailable"),
           "normal load failure keeps the presenter's message");
+      view.applyCss();
+      Button retry = (Button) view.lookup(".status-action-button");
+      assertTrue(retry.isVisible());
+      retry.fire();
+      retry.fire();
+      assertTrue(!retry.isVisible() && queued.size() == 1,
+          "retry schedules exactly one request on the catalog executor");
+      return null;
+    });
+    queued.removeFirst().run();
+    fx(() -> {
+      assertTrue(model.isLoaded() && model.getErrorMessage().isEmpty(),
+          "a successful retry replaces the failure");
       return null;
     });
   }
@@ -215,7 +235,7 @@ class HomeContentTest {
       Runnable showLogin, Runnable showSignup, Executor executor) {
     McpkitViewModel mcpkitModel = new McpkitViewModel();
     SearchMarketViewModel searchModel = new SearchMarketViewModel();
-    var add = AddToMcpkitFactory.create(new AddToMcpkitDataAccessInterface() {
+    var dao = new AddToMcpkitDataAccessInterface() {
       @Override
       public boolean exists(String userId, String serverId) {
         throw new AssertionError("MCP kit must not be queried");
@@ -225,11 +245,12 @@ class HomeContentTest {
       public List<McpServer> save(String userId, String serverId) {
         throw new AssertionError("MCP kit must not be modified");
       }
-    }, new csc207.mcp.interface_adapter.notice.NoticeViewModel(Runnable::run), mcpkitModel, session,
-        Runnable::run);
+    };
+    var notices = new csc207.mcp.interface_adapter.notice.NoticeViewModel(Runnable::run);
     return new HomePageBinder(view, model, controller, onRequestFailure, searchModel,
-        SearchMarketFactory.create(searchModel, Runnable::run), mcpkitModel, add.controller(),
-        add.onRequestFailure(), session, showLogin, showSignup, executor);
+        SearchMarketFactory.create(searchModel, Runnable::run), mcpkitModel,
+        dispatch -> AddToMcpkitFactory.create(dao, notices, mcpkitModel, dispatch),
+        session, showLogin, showSignup, executor, executor);
   }
 
   private static Form open(Stage stage) {

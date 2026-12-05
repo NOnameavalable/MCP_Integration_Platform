@@ -138,25 +138,21 @@ public final class McpCardPreview {
             HomeContent home = new HomeContent(expandedOverlay);
 
             var loadWired = LoadMcpsFactory.create(catalogDao, marketViewModel, Runnable::run);
-            var listWired = ListMcpkitFactory.create(listDao, mcpkitViewModel, Runnable::run);
-            var addWired = AddToMcpkitFactory.create(
-                    addDao, new csc207.mcp.interface_adapter.notice.NoticeViewModel(), mcpkitViewModel,
-                    session, Runnable::run);
-            var removeWired = RemoveFromMcpkitFactory.create(
-                    removeDao, new csc207.mcp.interface_adapter.notice.NoticeViewModel(), mcpkitViewModel,
-                    Runnable::run);
+            var notices = new csc207.mcp.interface_adapter.notice.NoticeViewModel();
             SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
             var searchController = SearchMarketFactory.create(searchMarketModel, Runnable::run);
             PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
                     loadWired.controller(), loadWired.onRequestFailure(), searchMarketModel,
-                    searchController, mcpkitViewModel, addWired.controller(),
-                    addWired.onRequestFailure(), session,
-                    () -> root.setCenter(login), () -> root.setCenter(login), Runnable::run);
+                    searchController, mcpkitViewModel,
+                    dispatch -> AddToMcpkitFactory.create(addDao, notices, mcpkitViewModel, dispatch),
+                    session, () -> root.setCenter(login), () -> root.setCenter(login),
+                    Runnable::run, Runnable::run);
             homeBinder.bind();
             PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                    listWired.controller(), listWired.onRequestFailure(),
-                    removeWired.controller(), removeWired.onRequestFailure(), session,
-                    () -> root.setCenter(login), () -> root.setCenter(home), Runnable::run);
+                    dispatch -> ListMcpkitFactory.create(listDao, mcpkitViewModel, dispatch),
+                    dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
+                    session, () -> root.setCenter(login), () -> root.setCenter(home),
+                    Runnable::run, Runnable::run);
             mcpkitBinder.bind();
 
             Header header = new PlatformHeader();

@@ -8,6 +8,7 @@ import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitPresenter
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitInteractor;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -17,20 +18,12 @@ import java.util.function.Supplier;
 public final class RemoveFromMcpkitFactory {
     private RemoveFromMcpkitFactory() {}
 
-    /**
-     * Assembles a production {@link RemoveFromMcpkitController} backed by remote HTTP MCP kit
-     * access.
-     *
-     * <p>Gateway URL and internal secret configuration are resolved lazily when removal executes so
-     * controller construction on startup never blocks or throws.
-     *
-     * @param notices the shared notice channel the presenter publishes toasts to
-     * @param viewModel the shared MCP kit view model updated by the presenter
-     * @return the wired controller and request-failure callback
-     */
-    public static WiredController<RemoveFromMcpkitController> create(
+    /** Creates per-request controllers that share a lazily initialized remote DAO. */
+    public static Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>> remoteRequests(
             NoticeViewModel notices, McpkitViewModel viewModel) {
-        return assemble(remoteDataAccess(), new RemoveFromMcpkitPresenter(notices, viewModel));
+        RemoveFromMcpkitDataAccessInterface dataAccess = remoteDataAccess();
+        return uiDispatcher -> assemble(dataAccess,
+                new RemoveFromMcpkitPresenter(notices, viewModel, uiDispatcher));
     }
 
     /**

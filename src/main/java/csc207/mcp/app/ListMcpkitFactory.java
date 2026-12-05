@@ -7,6 +7,7 @@ import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitInteractor;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -16,17 +17,12 @@ import java.util.function.Supplier;
 public final class ListMcpkitFactory {
     private ListMcpkitFactory() {}
 
-    /**
-     * Assembles a production {@link ListMcpkitController} backed by remote HTTP MCP kit access.
-     *
-     * <p>Gateway URL and internal secret configuration are resolved lazily when MCP kit loading
-     * executes so controller construction on startup never blocks or throws.
-     *
-     * @param viewModel the shared MCP kit view model updated by the presenter
-     * @return the wired controller and request-failure callback
-     */
-    public static WiredController<ListMcpkitController> create(McpkitViewModel viewModel) {
-        return assemble(remoteDataAccess(), new ListMcpkitPresenter(viewModel));
+    /** Creates per-request controllers that share a lazily initialized remote DAO. */
+    public static Function<Consumer<Runnable>, WiredController<ListMcpkitController>> remoteRequests(
+            McpkitViewModel viewModel) {
+        ListMcpkitDataAccessInterface dataAccess = remoteDataAccess();
+        return uiDispatcher -> assemble(dataAccess,
+                new ListMcpkitPresenter(viewModel, uiDispatcher));
     }
 
     /**
