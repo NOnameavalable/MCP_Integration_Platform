@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /** Connects the login form to the login use case, session state, and presentation state. */
-public final class LoginPageBinder extends PageBinder {
+public final class LoginPageBinder extends AsyncPageBinder {
   private final LoginContent view;
   private final LoginController controller;
   private final LoginViewModel model;

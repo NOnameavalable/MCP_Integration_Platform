@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  * Connects the home page to the session, marketplace catalog, marketplace search, and
  * add-to-MCP kit actions.
  */
-public final class HomePageBinder extends PageBinder {
+public final class HomePageBinder extends AsyncPageBinder {
   private final HomeContent view;
   private final MarketViewModel model;
   private final LoadMcpsController controller;

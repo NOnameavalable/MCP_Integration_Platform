@@ -45,8 +45,7 @@ public class ListCallHistoryInteractor implements ListCallHistoryInputBoundary {
     public void listCallHistory(ListCallHistoryInputData inputData) {
         if (inputData == null || inputData.getUserId() == null
                 || inputData.getUserId().isBlank()) {
-            presenter.prepareFailView(inputData == null ? null : inputData.getUserId(),
-                    "Log in to see your call history.");
+            presenter.prepareFailView("Log in to see your call history.");
             return;
         }
         String userId = inputData.getUserId();
@@ -56,7 +55,7 @@ public class ListCallHistoryInteractor implements ListCallHistoryInputBoundary {
         List<CallRecord> records = dataAccess.getRecentCallRecords(userId, HISTORY_LIMIT);
         List<HourlyUsage> usage = dataAccess.getHourlyUsage(userId, starts.get(0));
         if (records == null || usage == null) {
-            presenter.prepareFailView(userId, "Unable to load your call history.");
+            presenter.prepareFailView("Unable to load your call history.");
             return;
         }
 
@@ -87,7 +86,7 @@ public class ListCallHistoryInteractor implements ListCallHistoryInputBoundary {
         }
         long average = callCount == 0 ? 0 : Math.round((double) totalMillis / callCount);
         presenter.prepareSuccessView(new ListCallHistoryOutputData(
-                userId, calls, range, slots, callCount, successCount, average));
+                calls, range, slots, callCount, successCount, average));
     }
 
     /** Returns the start of every slot in {@code range}, oldest first. */

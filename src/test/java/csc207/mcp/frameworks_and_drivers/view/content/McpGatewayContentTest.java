@@ -1,56 +1,136 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import csc207.mcp.app.ListCallHistoryFactory;
-import csc207.mcp.app.WiredController;
 import csc207.mcp.app.binding.McpGatewayPageBinder;
-import csc207.mcp.entity.CallRecord;
+import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
 import csc207.mcp.interface_adapter.Session;
-import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
-import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
-import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryController;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
-import csc207.mcp.use_case.list_call_history.HourlyUsage;
-import csc207.mcp.use_case.list_call_history.ListCallHistoryDataAccessInterface;
 import csc207.mcp.use_case.mcp_data.McpData;
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import javafx.application.Platform;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
-import javax.imageio.ImageIO;
-import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Drives the real MCP Gateway page through its binder and factory-assembled use case with an
- * in-memory call history. Pass {@code -Dgateway.snapshot=/path.png} to also save a screenshot.
+ * Drives the real MCP Gateway page through its binder: endpoint, client snippets, the MCP kit tool
+ * count, and the signed-out prompt. Call statistics are covered by {@link UsageContentTest}.
  */
 class McpGatewayContentTest {
   private static final String ENDPOINT = "https://gateway.example.test/mcp";
-  private static McpGatewayContent view;
 
+  private final Session session = new Session();
+  private final McpkitViewModel mcpkitModel = new McpkitViewModel();
+  private final AtomicBoolean loginShown = new AtomicBoolean();
+  private McpGatewayContent view;
+  private Stage stage;
+
+  @BeforeAll
+  static void startToolkit() {
+    FxToolkit.start();
+  }
+
+  @BeforeEach
+  void showPage() throws Exception {
+    fx(() -> {
+      view = new McpGatewayContent();
+      new McpGatewayPageBinder(view, session, () -> loginShown.set(true), mcpkitModel,
+          ENDPOINT).bind();
+      stage = new Stage();
+      stage.setScene(new Scene(new BorderPane(view), 1000, 860));
+      stage.show();
+    });
+  }
+
+  @AfterEach
+  void closePage() {
+    Platform.runLater(() -> stage.close());
+  }
+
+  @Test
+  void signedOutUsersSeeOnlyTheLogInPrompt() throws Exception {
+    fx(() -> {
+      assertTrue(shown("signed-out"));
+      assertFalse(shown("signed-in"));
+      ((Button) node("login")).fire();
+      assertTrue(loginShown.get(), "the log in button navigates to the login page");
+    });
+  }
+
+  @Test
+  void signedInPageShowsTheEndpointAndClientSnippets() throws Exception {
+    fx(() -> session.login("u1", "alice", "alice@example.test"));
+    fx(() -> {
+      assertTrue(shown("signed-in"));
+      assertFalse(shown("signed-out"));
+      assertEquals(ENDPOINT, ((TextField) node("endpoint")).getText());
+      assertFalse(((Button) node("copy-endpoint")).isDisabled());
+      String claude = ((TextArea) node("snippet-claude-code")).getText();
+      assertTrue(claude.contains(ENDPOINT), "Claude Code snippet includes the endpoint");
+      assertTrue(claude.contains("Authorization: Bearer <your-api-key>"),
+          "Claude Code snippet includes the key placeholder");
+      String json = ((TextArea) node("snippet-json")).getText();
+      assertTrue(json.contains("\"url\": \"" + ENDPOINT + "\""), "JSON snippet has the endpoint");
+    });
+    fx(() -> session.logout());
+    fx(() -> assertTrue(shown("signed-out"), "logging out shows the prompt again"));
+  }
+
+  @Test
+  void callStatisticsAreNotOnThisPage() throws Exception {
+    fx(() -> session.login("u1", "alice", "alice@example.test"));
+    fx(() -> {
+      assertNull(node("refresh"), "no refresh button; the page loads nothing itself");
+      assertNull(view.lookup("#usage-chart"), "the calls chart is on the Usage page");
+      assertNull(view.lookup("#usage-call-table"), "recent calls are on the Usage page");
+    });
+  }
+
+  @Test
+  void toolCountFollowsTheSharedMcpkit() throws Exception {
+    fx(() -> session.login("u1", "alice", "alice@example.test"));
+    fx(() -> mcpkitModel.setState(new McpkitState("ok", true,
+        List.of(mcp("m-1", 3), mcp("m-2", 10)))));
+    fx(() -> {
+      assertEquals("13", ((Label) node("stat-tools")).getText(), "tool count sums the MCP kit");
+    });
+  }
+
+  @Test
+  void missingEndpointShowsAHintAndDisablesCopy() throws Exception {
+    fx(() -> {
+      McpGatewayContent unconfigured = new McpGatewayContent();
+      new McpGatewayPageBinder(unconfigured, session, () -> { }, mcpkitModel, null).bind();
+      // The scroll pane only creates its content once it is in a scene and shown.
+      stage.getScene().setRoot(new BorderPane(unconfigured));
+      session.login("u1", "alice", "alice@example.test");
+      unconfigured.applyCss();
+      TextField endpoint = (TextField) unconfigured.lookup("#gateway-endpoint");
+      assertEquals("Gateway URL is not configured", endpoint.getText());
+      assertTrue(unconfigured.lookup("#gateway-copy-endpoint").isDisabled());
+      String claude = ((TextArea) unconfigured.lookup("#gateway-snippet-claude-code")).getText();
+      assertTrue(claude.contains("https://<gateway-host>/mcp"),
+          "snippets fall back to a placeholder host");
+    });
+  }
 
   private static void fx(Runnable action) throws Exception {
     FutureTask<Void> task = new FutureTask<>(action, null);
@@ -59,299 +139,13 @@ class McpGatewayContentTest {
   }
 
   /** Looks up a page node; applying CSS first creates the scroll pane skin that holds it. */
-  private static javafx.scene.Node node(String id) {
+  private Node node(String id) {
     view.applyCss();
     return view.lookup("#gateway-" + id);
   }
 
-  private static String text(String id) {
-    return ((Label) node(id)).getText();
-  }
-
-  private static boolean shown(String id) {
+  private boolean shown(String id) {
     return node(id).isVisible();
-  }
-
-  @BeforeAll
-  static void startToolkit() {
-    FxToolkit.start();
-  }
-
-  @Test
-  void showsCallHistoryAndMcpkitSummaryForTheSignedInUser() throws Exception {
-    List<CallRecord> stored = new ArrayList<>();
-    List<HourlyUsage> usage = new ArrayList<>();
-    AtomicInteger loads = new AtomicInteger();
-    List<Instant> sinces = new ArrayList<>();
-    AtomicBoolean failNext = new AtomicBoolean();
-    CallHistoryViewModel historyModel = new CallHistoryViewModel();
-    McpkitViewModel mcpkitModel = new McpkitViewModel();
-    Session session = new Session();
-    AtomicBoolean loginShown = new AtomicBoolean();
-    ListCallHistoryDataAccessInterface dao = new ListCallHistoryDataAccessInterface() {
-      @Override
-      public List<CallRecord> getRecentCallRecords(String userId, int limit) {
-        loads.incrementAndGet();
-        if (failNext.getAndSet(false)) {
-          throw new IllegalStateException("gateway down");
-        }
-        return List.copyOf(stored);
-      }
-
-      @Override
-      public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
-        sinces.add(since);
-        return usage.stream().filter(hour -> !hour.hourStart().isBefore(since)).toList();
-      }
-    };
-    Instant now = Instant.parse("2026-12-04T14:30:00Z");
-    WiredController<ListCallHistoryController> wired = ListCallHistoryFactory.create(
-        dao, historyModel, Platform::runLater, Clock.fixed(now, ZoneOffset.UTC),
-        ZoneOffset.UTC);
-    BorderPane root = new BorderPane();
-
-    fx(() -> {
-      view = new McpGatewayContent();
-      new McpGatewayPageBinder(view, session, () -> loginShown.set(true), wired.controller(),
-          historyModel, wired.onRequestFailure(), mcpkitModel, ENDPOINT, Runnable::run).bind();
-      Stage stage = new Stage();
-      stage.setScene(new Scene(root, 1000, 860));
-      stage.show();
-    });
-
-    // Signed out: prompt only, and no history request.
-    fx(() -> {
-      assertTrue(shown("signed-out") && !shown("signed-in"), "signed-out prompt is shown");
-      ((Button) node("login")).fire();
-      assertTrue(loginShown.get(), "log in button navigates to login");
-      root.setCenter(view);
-    });
-    assertTrue(loads.get() == 0, "opening the page signed out does not load history");
-
-    // Endpoint and snippets.
-    fx(() -> {
-      assertTrue(ENDPOINT.equals(((TextField) node("endpoint")).getText()),
-          "endpoint field shows the configured endpoint");
-      String claude = ((TextArea) node("snippet-claude-code")).getText();
-      assertTrue(claude.contains(ENDPOINT) && claude.contains("Authorization: Bearer <your-api-key>"),
-          "Claude Code snippet includes the endpoint and key placeholder");
-      String json = ((TextArea) node("snippet-json")).getText();
-      assertTrue(json.contains("\"url\": \"" + ENDPOINT + "\""), "JSON snippet includes the endpoint");
-    });
-
-    // Log in with an empty history.
-    fx(() -> session.login("u1", "alice", "alice@example.test"));
-    fx(() -> { });
-    fx(() -> {
-      assertTrue(shown("signed-in") && !shown("signed-out"), "signed-in page is shown");
-      assertTrue(loads.get() == 1, "logging in loads the history once");
-      assertTrue(shown("history-empty"), "empty history message is shown");
-      assertTrue("0".equals(text("usage-count")), "zero calls");
-      assertTrue(((UsageChart) node("usage-chart")).barCount() == 24, "hourly chart has 24 bars");
-      assertTrue(((ToggleButton) node("range-hourly")).isSelected(), "hourly range is the default");
-      assertTrue(!shown("history-message"), "no error after a successful load");
-    });
-
-    // MCP kit summary follows the shared MCP kit state.
-    fx(() -> mcpkitModel.setState(new McpkitState("ok", true, List.of(
-        mcp("m-1", 3), mcp("m-2", 10)))));
-    fx(() -> assertTrue("13".equals(text("stat-tools")), "tool count sums the MCP kit"));
-
-    // Refresh picks up new calls.
-    Instant at = Instant.parse("2026-12-04T14:03:27Z");
-    String[] hours = {"2026-12-04T14:00:00Z", "2026-12-04T13:00:00Z", "2026-12-04T09:00:00Z",
-        "2026-12-04T02:00:00Z", "2026-12-03T22:00:00Z", "2026-12-03T17:00:00Z",
-        "2026-12-02T12:00:00Z", "2026-11-30T08:00:00Z", "2026-11-29T15:00:00Z"};
-    int[][] counts = {{4, 3}, {2, 2}, {6, 5}, {1, 1}, {3, 3}, {5, 4}, {12, 10}, {7, 7},
-        {9, 8}};
-    for (int i = 0; i < hours.length; i++) {
-      usage.add(new HourlyUsage(Instant.parse(hours[i]), counts[i][0], counts[i][1],
-          counts[i][0] * 900L));
-    }
-    stored.add(new CallRecord("u1", "mcp_X8nr", "m-1", "DeepWiki", "read_wiki_structure",
-        at, 640, CallRecord.Outcome.SUCCESS));
-    stored.add(new CallRecord("u1", "mcp_X8nr", "m-2", "Context7", "resolve-library-id",
-        at.minusSeconds(30), 1_850, CallRecord.Outcome.SUCCESS));
-    stored.add(new CallRecord("u1", "mcp_X8nr", "m-3", "Microsoft Learn",
-        "microsoft_docs_search", at.minusSeconds(95), 2_210, CallRecord.Outcome.SUCCESS));
-    stored.add(new CallRecord("u1", "mcp_X8nr", "m-4", "GitMCP",
-        "match_common_libs_owner_repo_mapping", at.minusSeconds(160), 30_000,
-        CallRecord.Outcome.TIMEOUT));
-    fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
-    fx(() -> {
-      assertTrue(loads.get() == 2, "refresh loads the history again");
-      assertTrue("21".equals(text("usage-count")), "calls in the last 24 hours are counted");
-      assertTrue("86%".equals(text("stat-success")), "success rate is 18 of 21");
-      assertTrue("900 ms".equals(text("stat-latency")), "average latency covers the range");
-      assertTrue(text("usage-caption").contains("last 24 hours"), "caption names the range");
-      assertTrue(!shown("history-empty"), "empty message is hidden when there are calls");
-      GridPane table = (GridPane) node("call-table");
-      assertTrue(table.isVisible() && table.getChildren().size() == 6 * 5,
-          "table shows a header row and one row per call");
-      assertTrue(((Button) node("refresh")).getText().equals("Refresh"),
-          "refresh button resets after loading");
-    });
-
-    // Refreshing with unchanged data still ends loading (the state is equal, so no change event).
-    fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
-    fx(() -> { });
-    fx(() -> {
-      assertTrue(loads.get() == 3, "refresh with unchanged data loads again");
-      Button button = (Button) node("refresh");
-      assertTrue("Refresh".equals(button.getText()) && !button.isDisabled(),
-          "refresh button resets even when the data did not change");
-    });
-
-    // Re-opening the page reloads; a failure keeps rows and shows an error.
-    failNext.set(true);
-    fx(() -> {
-      root.setCenter(null);
-      root.setCenter(view);
-    });
-    fx(() -> { });
-    fx(() -> {
-      assertTrue(loads.get() == 4, "re-opening the page reloads history");
-      assertTrue(shown("history-message"), "a failed load shows an error");
-      assertTrue("21".equals(text("usage-count")), "a failed load keeps the last statistics");
-    });
-    fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
-    fx(() -> { });
-    fx(() -> {
-      assertTrue(!shown("history-message"), "a successful retry clears the error");
-      assertTrue("Refresh".equals(((Button) node("refresh")).getText()),
-          "refresh button resets after a retry");
-    });
-
-    // Switching to daily reloads with the 7-day range.
-    fx(() -> ((ToggleButton) node("range-daily")).fire());
-    fx(() -> { });
-    fx(() -> {
-      assertTrue(sinces.get(sinces.size() - 1).equals(Instant.parse("2026-11-28T00:00:00Z")),
-          "daily range asks for usage since six days ago");
-      assertTrue(((UsageChart) node("usage-chart")).barCount() == 7, "daily chart has 7 bars");
-      assertTrue("49".equals(text("usage-count")), "daily count covers the 7 days");
-      assertTrue(text("usage-caption").contains("last 7 days"), "caption follows the range");
-      int before = loads.get();
-      ((ToggleButton) node("range-daily")).fire();
-      assertTrue(((ToggleButton) node("range-daily")).isSelected() && loads.get() == before,
-          "clicking the selected range keeps it selected without reloading");
-    });
-    fx(() -> { });
-
-    // Refresh keeps the daily range.
-    fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
-    fx(() -> assertTrue(((UsageChart) node("usage-chart")).barCount() == 7
-        && sinces.get(sinces.size() - 1).equals(Instant.parse("2026-11-28T00:00:00Z")),
-        "refresh reloads the range currently shown"));
-
-    // A failed switch moves the toggle back to the range the data still shows.
-    failNext.set(true);
-    fx(() -> ((ToggleButton) node("range-hourly")).fire());
-    fx(() -> { });
-    fx(() -> {
-      assertTrue(shown("history-message"), "a failed range switch shows an error");
-      assertTrue(((ToggleButton) node("range-daily")).isSelected()
-          && ((UsageChart) node("usage-chart")).barCount() == 7,
-          "a failed range switch keeps the daily toggle and chart");
-      Button button = (Button) node("refresh");
-      assertTrue("Refresh".equals(button.getText()) && !button.isDisabled(),
-          "a failed range switch ends loading");
-    });
-
-    // A request the executor rejects still ends loading.
-    CallHistoryViewModel rejectedModel = new CallHistoryViewModel();
-    WiredController<ListCallHistoryController> rejectedWired = ListCallHistoryFactory.create(
-        dao, rejectedModel, Platform::runLater, Clock.fixed(now, ZoneOffset.UTC),
-        ZoneOffset.UTC);
-    fx(() -> {
-      McpGatewayContent rejectedView = new McpGatewayContent();
-      new McpGatewayPageBinder(rejectedView, session, () -> { }, rejectedWired.controller(),
-          rejectedModel, rejectedWired.onRequestFailure(), mcpkitModel, ENDPOINT,
-          task -> {
-            throw new java.util.concurrent.RejectedExecutionException("busy");
-          }).bind();
-    });
-    fx(() -> {
-      CallHistoryState state = rejectedModel.getState();
-      assertTrue(!state.loading() && state.hasError(),
-          "a rejected request ends loading and shows an error");
-    });
-
-    // Answers and failures that arrive after logging out or switching accounts are dropped.
-    ListCallHistoryDataAccessInterface perUserDao = new ListCallHistoryDataAccessInterface() {
-      @Override
-      public List<CallRecord> getRecentCallRecords(String userId, int limit) {
-        if ("broken".equals(userId)) {
-          throw new IllegalStateException("gateway down");
-        }
-        return "alice".equals(userId) ? List.copyOf(stored) : List.of();
-      }
-
-      @Override
-      public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
-        return List.of();
-      }
-    };
-    CallHistoryViewModel switchModel = new CallHistoryViewModel();
-    WiredController<ListCallHistoryController> switchWired = ListCallHistoryFactory.create(
-        perUserDao, switchModel, Platform::runLater, Clock.fixed(now, ZoneOffset.UTC),
-        ZoneOffset.UTC);
-    Session switchSession = new Session();
-    List<Runnable> queued = new ArrayList<>();
-    fx(() -> new McpGatewayPageBinder(new McpGatewayContent(), switchSession, () -> { },
-        switchWired.controller(), switchModel, switchWired.onRequestFailure(), mcpkitModel,
-        ENDPOINT, queued::add).bind());
-    fx(() -> {
-      switchSession.login("alice", "alice", "alice@example.test");
-      switchSession.logout();
-      switchSession.login("bob", "bob", "bob@example.test");
-    });
-    assertTrue(queued.size() == 2, "each login starts its own request");
-    queued.get(0).run();
-    fx(() -> { });
-    fx(() -> assertTrue(switchModel.getState().isLoadingFor("bob")
-        && switchModel.getState().rows().isEmpty(),
-        "alice's late answer is not shown to bob"));
-    queued.get(1).run();
-    fx(() -> { });
-    fx(() -> assertTrue("bob".equals(switchModel.getState().owner())
-        && switchModel.getState().loaded() && switchModel.getState().rows().isEmpty(),
-        "bob's own answer is shown"));
-
-    fx(() -> {
-      switchSession.logout();
-      switchSession.login("broken", "b", "b@example.test");
-      switchSession.logout();
-      switchSession.login("bob", "bob", "bob@example.test");
-    });
-    assertTrue(queued.size() == 4, "the second round starts two more requests");
-    queued.get(2).run();
-    fx(() -> { });
-    fx(() -> assertTrue(switchModel.getState().isLoadingFor("bob")
-        && !switchModel.getState().hasError(),
-        "a late failure from the previous user does not end bob's loading"));
-    queued.get(3).run();
-    fx(() -> { });
-    fx(() -> assertTrue(!switchModel.getState().loading() && !switchModel.getState().hasError(),
-        "bob's request still finishes normally"));
-
-    String snapshot = System.getProperty("gateway.snapshot");
-    if (snapshot != null) {
-      fx(() -> saveSnapshot(
-          ((javafx.scene.control.ScrollPane) node("signed-in")).getContent(),
-          new File(snapshot)));
-    }
-
-    // Logging out hides the page and clears history.
-    fx(() -> session.logout());
-    fx(() -> {
-      assertTrue(shown("signed-out"), "logging out shows the prompt again");
-      assertTrue(historyModel.getState().rows().isEmpty(), "logging out clears the history");
-    });
   }
 
   private static McpData mcp(String id, int toolCount) {
@@ -360,23 +154,5 @@ class McpGatewayContentTest {
       tools.add(new McpData.ToolData("t" + i, "tool", "{}", List.of()));
     }
     return new McpData(id, id, "desc", "https://example.test/mcp", tools);
-  }
-
-  private static void saveSnapshot(javafx.scene.Node root, File file) {
-    try {
-      WritableImage image = root.snapshot(null, null);
-      PixelReader reader = image.getPixelReader();
-      int width = (int) image.getWidth();
-      int height = (int) image.getHeight();
-      BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-      for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++) {
-          out.setRGB(x, y, reader.getArgb(x, y));
-        }
-      }
-      ImageIO.write(out, "png", file);
-    } catch (java.io.IOException e) {
-      throw new IllegalStateException(e);
-    }
   }
 }

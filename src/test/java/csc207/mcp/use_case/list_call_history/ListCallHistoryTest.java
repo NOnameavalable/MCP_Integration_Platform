@@ -2,7 +2,6 @@ package csc207.mcp.use_case.list_call_history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.ListCallHistoryFactory;
@@ -95,7 +94,7 @@ class ListCallHistoryTest {
         load(model, controller, "u1", UsageRange.HOURLY);
         CallHistoryState state = model.getState();
         assertTrue(state.loaded() && state.rows().isEmpty(), "empty history is loaded");
-        assertTrue("0".equals(state.callCount()) && !state.loading() && !state.daily(),
+        assertTrue("0".equals(state.callCount()) && !state.daily(),
                 "empty hourly history has zero calls and is not loading");
         assertTrue(CallHistoryState.NO_VALUE.equals(state.successRate())
                         && CallHistoryState.NO_VALUE.equals(state.averageLatency()),
@@ -194,38 +193,13 @@ class ListCallHistoryTest {
     void requestFailureKeepsTheLastDataAndRange() {
         seedHistory();
         load(model, controller, "u1", UsageRange.DAILY);
-        model.setState(model.getState().withLoading("u1"));
-        assertTrue(model.getState().loading(), "withLoading marks the state as loading");
         wired.onRequestFailure().run();
         CallHistoryState state = model.getState();
         assertTrue(state.hasError() && state.rows().size() == 3 && state.bars().size() == 7,
                 "request failure keeps the last loaded rows and bars");
-        assertTrue(!state.loading() && state.daily(),
-                "request failure ends loading, keeps the range");
+        assertTrue(state.daily(), "request failure keeps the range");
         load(model, controller, "u1", UsageRange.DAILY);
         assertFalse(model.getState().hasError(), "a successful reload clears the error");
-    }
-
-    @Test
-    void answersAreKeptOnlyWhileWaitingForThatUser() {
-        seedHistory();
-        load(model, controller, "u1", UsageRange.DAILY);
-        CallHistoryState loadedU1 = model.getState();
-        controller.execute("u1", UsageRange.HOURLY);
-        assertSame(loadedU1, model.getState(), "an answer nobody is waiting for is dropped");
-        model.setState(CallHistoryState.initial());
-        controller.execute("u1", UsageRange.DAILY);
-        assertTrue(!model.getState().loaded() && model.getState().rows().isEmpty(),
-                "an answer arriving after logout is dropped");
-        model.setState(loadedU1.withLoading("u2"));
-        assertTrue(model.getState().rows().isEmpty() && !model.getState().loaded(),
-                "loading for another user clears the previous user's data");
-        controller.execute("u1", UsageRange.DAILY);
-        assertTrue(model.getState().isLoadingFor("u2") && model.getState().rows().isEmpty(),
-                "the previous user's answer does not reach the new user");
-        CallHistoryState u2Loading = model.getState();
-        model.setState(u2Loading.withLoading("u2"));
-        assertTrue(model.getState().isLoadingFor("u2"), "reloading the same user keeps its state");
     }
 
     @ParameterizedTest
@@ -251,11 +225,10 @@ class ListCallHistoryTest {
                 "null history is reported as a failure");
     }
 
-    /** Loads like the page does: mark the state as waiting for {@code userId}, then request. */
+    /** Requests {@code userId}'s history over {@code range} through the controller. */
     private static void load(CallHistoryViewModel model, ListCallHistoryController controller,
             String userId, UsageRange range) {
-        model.setState(model.getState().withLoading(userId));
-        controller.execute(userId, range);
+        controller.execute(userId, range == UsageRange.DAILY);
     }
 
     private static CallRecord record(String tool, long millis, CallRecord.Outcome outcome,

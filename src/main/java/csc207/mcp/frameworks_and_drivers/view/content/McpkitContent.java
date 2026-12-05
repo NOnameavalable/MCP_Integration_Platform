@@ -137,6 +137,11 @@ public final class McpkitContent extends ContentView {
         detailView = detailCard;
         removableDetail = detailCard;
         Region detailRegion = detailView.getView();
+        // The detail panel takes whatever the list leaves. Without a fixed preferred width, its
+        // preferred width follows the selected server's longest unwrapped line, so a long
+        // description made the HBox shrink the list and push the panel past the window edge.
+        detailRegion.setMinWidth(0);
+        detailRegion.setPrefWidth(0);
         HBox.setHgrow(detailRegion, Priority.ALWAYS);
         HBox.setMargin(detailRegion, new Insets(0, 0, DETAIL_BOTTOM_GAP, 0));
 

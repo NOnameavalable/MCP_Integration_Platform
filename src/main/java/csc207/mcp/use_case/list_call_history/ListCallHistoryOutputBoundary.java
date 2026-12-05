@@ -8,8 +8,7 @@ public interface ListCallHistoryOutputBoundary {
     /**
      * Publishes why the history could not be loaded.
      *
-     * @param userId the user whose history was requested, or {@code null} if none was given
      * @param message why loading failed
      */
-    void prepareFailView(String userId, String message);
+    void prepareFailView(String message);
 }
