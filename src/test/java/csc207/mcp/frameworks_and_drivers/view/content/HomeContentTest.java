@@ -1,16 +1,21 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.app.AddToMcpkitFactory;
+import csc207.mcp.app.ListMcpkitFactory;
+import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsPresenter;
+import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
+import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.load_mcps.LoadMcpsOutputData;
-import csc207.mcp.use_case.login.LoginOutputData;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -43,7 +48,7 @@ public final class HomeContentTest {
       passiveView(stage);
       catalogAndSession(stage);
       requestFailures(stage);
-      virtualWorker(stage);
+      presentedFailure(stage);
       System.out.println("Home JavaFX checks passed: " + checks);
     } finally {
       fx(() -> {
@@ -95,7 +100,7 @@ public final class HomeContentTest {
         new McpData("m1", "Example", "Example server", "https://example.test/mcp", List.of()));
     Form form = fx(() -> {
       Form current = open(stage);
-      session.login(new LoginOutputData("u1", "alice", "alice@example.test"));
+      session.login("u1", "alice", "alice@example.test");
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(model);
       model.stateProperty().addListener((observable, before, state) ->
           presentedOnFx.set(Platform.isFxApplicationThread()));
@@ -104,7 +109,7 @@ public final class HomeContentTest {
         loads.incrementAndGet();
         presenter.prepareSuccessView(new LoadMcpsOutputData(entries));
       });
-      new HomePageBinder(current.view(), model, controller,
+      binder(current.view(), model, controller,
           presenter::prepareRequestFailureView, session, logins::incrementAndGet,
           signups::incrementAndGet, task -> {
             check(queued.compareAndSet(null, task), "exactly one startup load is queued");
@@ -132,7 +137,7 @@ public final class HomeContentTest {
       model.showSuccess(entries);
       model.showSuccess(List.of());
       check(form.view().lookupAll(".mcp-card").isEmpty(), "an empty catalog clears the cards");
-      session.login(new LoginOutputData("u1", "alice", "alice@example.test"));
+      session.login("u1", "alice", "alice@example.test");
       check(!form.login().getParent().isVisible(), "later login updates the home controls");
       session.logout();
       check(form.login().getParent().isVisible() && !form.login().isDisabled(),
@@ -147,7 +152,7 @@ public final class HomeContentTest {
     MarketViewModel failed = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(failed);
-      new HomePageBinder(open(stage).view(), failed, new LoadMcpsController(() -> {
+      binder(open(stage).view(), failed, new LoadMcpsController(() -> {
         throw new IllegalStateException("private controller details");
       }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, queued::set)
           .bind();
@@ -158,7 +163,7 @@ public final class HomeContentTest {
       assertFailure(failed);
       MarketViewModel rejected = new MarketViewModel();
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(rejected);
-      new HomePageBinder(open(stage).view(), rejected, new LoadMcpsController(() -> {
+      binder(open(stage).view(), rejected, new LoadMcpsController(() -> {
         throw new AssertionError("rejected work must not execute");
       }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, task -> {
         throw new RejectedExecutionException("private executor details");
@@ -170,7 +175,7 @@ public final class HomeContentTest {
     MarketViewModel cancelled = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(cancelled);
-      new HomePageBinder(open(stage).view(), cancelled, new LoadMcpsController(() -> {
+      binder(open(stage).view(), cancelled, new LoadMcpsController(() -> {
         throw new AssertionError("cancelled work must not execute");
       }), presenter::prepareRequestFailureView, new Session(),
           () -> {}, () -> {}, queued::set).bind();
@@ -183,26 +188,48 @@ public final class HomeContentTest {
     });
   }
 
-  private static void virtualWorker(Stage stage) throws Exception {
-    CountDownLatch ran = new CountDownLatch(1);
-    AtomicBoolean virtual = new AtomicBoolean();
+  private static void presentedFailure(Stage stage) throws Exception {
+    AtomicReference<Runnable> queued = new AtomicReference<>();
     MarketViewModel model = new MarketViewModel();
     fx(() -> {
       LoadMcpsPresenter presenter = new LoadMcpsPresenter(model);
-      new HomePageBinder(open(stage).view(), model, new LoadMcpsController(() -> {
-        virtual.set(Thread.currentThread().isVirtual() && !Platform.isFxApplicationThread());
-        presenter.prepareFailView("Catalog unavailable");
-        ran.countDown();
-      }), presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}).bind();
+      binder(open(stage).view(), model,
+          new LoadMcpsController(() -> presenter.prepareFailView("Catalog unavailable")),
+          presenter::prepareRequestFailureView, new Session(), () -> {}, () -> {}, queued::set)
+          .bind();
       return null;
     });
-    check(ran.await(10, TimeUnit.SECONDS), "default home worker executes");
+    queued.getAndSet(null).run();
     fx(() -> {
-      check(virtual.get(), "default binding uses a virtual background thread");
       check(model.getErrorMessage().equals("Catalog unavailable"),
           "normal load failure keeps the presenter's message");
       return null;
     });
+  }
+
+  /** Supplies real search and MCP kit wiring whose data access these checks must never reach. */
+  private static HomePageBinder binder(HomeContent view, MarketViewModel model,
+      LoadMcpsController controller, Runnable onRequestFailure, Session session,
+      Runnable showLogin, Runnable showSignup, Executor executor) {
+    McpkitViewModel mcpkitModel = new McpkitViewModel();
+    SearchMarketViewModel searchModel = new SearchMarketViewModel();
+    var add = AddToMcpkitFactory.create(new AddToMcpkitDataAccessInterface() {
+      @Override
+      public boolean exists(String userId, String serverId) {
+        throw new AssertionError("MCP kit must not be queried");
+      }
+
+      @Override
+      public void save(String userId, String serverId) {
+        throw new AssertionError("MCP kit must not be modified");
+      }
+    }, mcpkitModel, session, Runnable::run);
+    var list = ListMcpkitFactory.create(userId -> {
+      throw new AssertionError("MCP kit must not be listed");
+    }, mcpkitModel, Runnable::run);
+    return new HomePageBinder(view, model, controller, onRequestFailure, searchModel,
+        SearchMarketFactory.create(searchModel, Runnable::run), mcpkitModel, add.controller(),
+        add.onRequestFailure(), list.controller(), session, showLogin, showSignup, executor);
   }
 
   private static Form open(Stage stage) {

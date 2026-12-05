@@ -1,6 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.app.ListMcpkitFactory;
+import csc207.mcp.app.RemoveFromMcpkitFactory;
 import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.McpkitPageBinder;
 import csc207.mcp.entity.McpServer;
@@ -14,7 +15,7 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
-import csc207.mcp.use_case.login.LoginOutputData;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -75,11 +76,16 @@ public final class McpkitContentPreviewTest {
 
             McpkitContent mcpkit = new McpkitContent();
             Session session = new Session();
-            session.login(new LoginOutputData("preview-user", "preview", "preview@example.test"));
+            session.login("preview-user", "preview", "preview@example.test");
+            List<McpServer> savedMcpkit = new ArrayList<>(
+                    dummyMcpkitDao().getMcpkitByUserId("preview-user"));
             var listMcpkitWired = ListMcpkitFactory.create(
-                    dummyMcpkitDao(), mcpkitViewModel, Runnable::run);
+                    userId -> List.copyOf(savedMcpkit), mcpkitViewModel, Runnable::run);
+            var removeWired = RemoveFromMcpkitFactory.create(
+                    inMemoryRemoveDao(savedMcpkit), mcpkitViewModel, Runnable::run);
             PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                    listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(), session,
+                    listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
+                    removeWired.controller(), removeWired.onRequestFailure(), session,
                     () -> root.setCenter(login), () -> root.setCenter(home), Runnable::run);
             mcpkitBinder.bind();
 
@@ -140,6 +146,34 @@ public final class McpkitContentPreviewTest {
                 servers.add(server);
             }
             return servers;
+        };
+    }
+
+    private static RemoveFromMcpkitDataAccessInterface inMemoryRemoveDao(
+            List<McpServer> savedMcpkit) {
+        return new RemoveFromMcpkitDataAccessInterface() {
+            @Override
+            public boolean userExists(String userId) {
+                return true;
+            }
+
+            @Override
+            public McpServer getMcpById(String mcpId) {
+                return savedMcpkit.stream()
+                        .filter(server -> server.getMcpId().equals(mcpId))
+                        .findFirst()
+                        .orElse(null);
+            }
+
+            @Override
+            public List<McpServer> getMcpkitByUserId(String userId) {
+                return List.copyOf(savedMcpkit);
+            }
+
+            @Override
+            public void removeFromUserMcpkit(String userId, String mcpId) {
+                savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
+            }
         };
     }
 }

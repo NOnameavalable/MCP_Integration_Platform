@@ -301,30 +301,4 @@ public final class ExpandedMcpCardOverlay extends McpDetailCard
             clampedCenterY - hostCenterY
         };
     }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public boolean isShowing() {
-        return showing;
-    }
-
-    /**
-     * Returns the {@link McpCard} currently hovered by the pointer, or {@code null} if none.
-     *
-     * @return the hovered card, or {@code null}
-     */
-    public McpCard getHoveredCard() {
-        return hoveredCard;
-    }
-
-    /**
-     * Returns the {@link McpCard} that opened the active preview, or {@code null} when closed.
-     *
-     * @return the active source card, or {@code null}
-     */
-    public McpCard getActiveSourceCard() {
-        return activeSourceCard;
-    }
 }
