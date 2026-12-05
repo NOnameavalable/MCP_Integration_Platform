@@ -2,9 +2,11 @@ package csc207.mcp.frameworks_and_drivers.view;
 
 import csc207.mcp.app.AddToToolkitFactory;
 import csc207.mcp.app.CreateApiKeyFactory;
+import csc207.mcp.app.ListCallHistoryFactory;
 import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
+import csc207.mcp.app.RemoteDbClientSupplier;
 import csc207.mcp.app.RemoveFromMcpkitFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.SearchMarketFactory;
@@ -12,6 +14,7 @@ import csc207.mcp.app.SignupFactory;
 import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.app.binding.LoginPageBinder;
+import csc207.mcp.app.binding.McpGatewayPageBinder;
 import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.app.binding.ToolkitPageBinder;
@@ -32,6 +35,7 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
+import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
@@ -136,7 +140,14 @@ public class Main extends Application {
         toolkitBinder.bind();
 
         // -- MCP Gateway --
-        ContentView gateway = new McpGatewayContent();
+        McpGatewayContent gateway = new McpGatewayContent();
+        CallHistoryViewModel callHistoryModel = new CallHistoryViewModel();
+        var callHistoryWired = ListCallHistoryFactory.create(callHistoryModel);
+        PageBinder gatewayBinder = new McpGatewayPageBinder(gateway, session, showLogin,
+                callHistoryWired.controller(), callHistoryModel,
+                callHistoryWired.onRequestFailure(), mcpkitViewModel,
+                RemoteDbClientSupplier.mcpEndpoint());
+        gatewayBinder.bind();
 
         // ===== 3. Cross-Page State & Startup =====
         session.addAuthStateListener(loggedIn -> {

@@ -1,5 +1,9 @@
 package csc207.mcp.frameworks_and_drivers.gateway;
 
+import csc207.mcp.entity.CallRecord;
+import csc207.mcp.frameworks_and_drivers.data_access_object.HttpCallRecordDataAccessObject;
+import csc207.mcp.frameworks_and_drivers.data_access_object.HttpDbClient;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import csc207.mcp.app.InvokeFactory;
@@ -187,6 +191,40 @@ public final class McpGatewayEndToEndTest {
                                     .build(),
                             HttpResponse.BodyHandlers.ofString());
             check(badKeyHttp.statusCode() == 401, "wrong API key returns HTTP 401");
+
+            // 5. The routed call was recorded, and the desktop client can read it back through
+            //    the internal /db/call-history endpoint. Unknown tools are not recorded.
+            HttpCallRecordDataAccessObject historyDao = new HttpCallRecordDataAccessObject(
+                    new HttpDbClient(gatewayBaseUrl, "e2e-internal-secret"));
+            List<CallRecord> history = historyDao.getRecentCallRecords("u-e2e", 50);
+            check(history.size() == 1, "exactly one routed tools/call is recorded");
+            CallRecord recorded = history.get(0);
+            check("get_weather".equals(recorded.getToolName())
+                            && "m-weather".equals(recorded.getMcpId())
+                            && "Weather Server".equals(recorded.getMcpName())
+                            && "mcp_e2e_".equals(recorded.getKeyPrefix()),
+                    "call record names the tool, MCP server, and key prefix");
+            check(recorded.getOutcome() == CallRecord.Outcome.SUCCESS,
+                    "call record outcome is SUCCESS");
+            check(historyDao.getRecentCallRecords("someone-else", 50).isEmpty(),
+                    "call history is scoped to the requesting user");
+            List<csc207.mcp.use_case.list_call_history.HourlyUsage> usage =
+                    historyDao.getHourlyUsage("u-e2e", recorded.getStartedAt().minusSeconds(7200));
+            check(usage.size() == 1 && usage.get(0).callCount() == 1
+                            && usage.get(0).successCount() == 1,
+                    "hourly usage endpoint returns the recorded call");
+
+            HttpResponse<String> historyWithoutSecret =
+                    rawHttp.send(
+                            HttpRequest.newBuilder(
+                                            URI.create(gatewayBaseUrl + "/db/call-history/recent"))
+                                    .header("Content-Type", "application/json")
+                                    .POST(HttpRequest.BodyPublishers.ofString(
+                                            "{\"userId\":\"u-e2e\",\"limit\":5}"))
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+            check(historyWithoutSecret.statusCode() == 401,
+                    "call history endpoint requires the internal secret");
 
             System.out.println("McpGateway end-to-end checks passed: " + checks);
         } finally {

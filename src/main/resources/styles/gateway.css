@@ -1,0 +1,259 @@
+/* ====== Page Frame ====== */
+.gateway-scroll,
+.gateway-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.gateway-page {
+    -fx-padding: 8 12 24 12;
+}
+
+.gateway-title {
+    -fx-text-fill: #333943;
+    -fx-font-size: 27px;
+}
+
+.gateway-muted {
+    -fx-text-fill: #636C7B;
+    -fx-font-size: 12.5px;
+}
+
+.gateway-error {
+    -fx-text-fill: #B42318;
+    -fx-font-size: 12.5px;
+}
+
+/* ====== Cards ====== */
+.gateway-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(24, 24, 27, 0.07);
+    -fx-border-radius: 16;
+    -fx-padding: 18 20 18 20;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.04), 12, 0, 0, 3);
+}
+
+.gateway-card-title {
+    -fx-text-fill: #333943;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+/* ====== Stat Tiles ====== */
+.gateway-stat {
+    -fx-padding: 14 16 14 16;
+}
+
+.gateway-stat-title {
+    -fx-text-fill: #636C7B;
+    -fx-font-size: 10.5px;
+}
+
+.gateway-stat-value {
+    -fx-text-fill: #18181B;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.gateway-stat-caption {
+    -fx-text-fill: #8A93A3;
+    -fx-font-size: 11.5px;
+}
+
+/* ====== Code Fields & Snippets ====== */
+.gateway-code-field,
+.gateway-snippet,
+.gateway-snippet .content {
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12.5px;
+}
+
+.gateway-code-field {
+    -fx-background-color: #F3F5F8;
+    -fx-background-radius: 10;
+    -fx-text-fill: #18181B;
+    -fx-padding: 9 12 9 12;
+}
+
+.gateway-snippet {
+    -fx-text-fill: #18181B;
+    -fx-highlight-fill: #D5DAE1;
+    -fx-highlight-text-fill: #18181B;
+    -fx-background-color: #F3F5F8;
+    -fx-background-radius: 10;
+    -fx-background-insets: 0;
+    -fx-padding: 4;
+}
+
+.gateway-snippet .content {
+    -fx-background-color: #F3F5F8;
+    -fx-background-radius: 10;
+}
+
+.gateway-snippet .scroll-pane,
+.gateway-snippet .viewport {
+    -fx-background-color: transparent;
+}
+
+.gateway-snippet-title {
+    -fx-text-fill: #4B5563;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* ====== Buttons ====== */
+.gateway-button {
+    -fx-background-radius: 999px;
+    -fx-cursor: hand;
+    -fx-font-size: 12.5px;
+    -fx-padding: 7 16 7 16;
+}
+
+.gateway-primary {
+    -fx-background-color: #374151;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 14px;
+    -fx-padding: 10 24 10 24;
+}
+
+.gateway-primary:hover {
+    -fx-background-color: #4B5563;
+}
+
+.gateway-secondary,
+.gateway-copy {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #374151;
+    -fx-border-color: #D5DAE1;
+    -fx-border-radius: 999px;
+}
+
+.gateway-secondary:hover,
+.gateway-copy:hover {
+    -fx-background-color: #F3F5F8;
+}
+
+/* ====== Status Pills ====== */
+.gateway-pill {
+    -fx-background-radius: 999px;
+    -fx-padding: 3 10 3 10;
+    -fx-font-size: 11.5px;
+}
+
+.gateway-pill-ok {
+    -fx-background-color: #ECFDF3;
+    -fx-text-fill: #067647;
+}
+
+.gateway-pill-bad {
+    -fx-background-color: #FEF3F2;
+    -fx-text-fill: #B42318;
+}
+
+/* ====== Call Table ====== */
+.gateway-table-cell {
+    -fx-padding: 9 8 9 0;
+    -fx-border-color: transparent transparent #EEF1F4 transparent;
+}
+
+.gateway-table-heading {
+    -fx-text-fill: #8A93A3;
+    -fx-font-size: 10.5px;
+}
+
+.gateway-cell {
+    -fx-text-fill: #333943;
+    -fx-font-size: 12.5px;
+}
+
+.gateway-cell-muted {
+    -fx-text-fill: #636C7B;
+    -fx-font-size: 12px;
+}
+
+.gateway-cell-code {
+    -fx-text-fill: #333943;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 11.5px;
+}
+
+.gateway-empty {
+    -fx-padding: 18 0 10 0;
+    -fx-alignment: center;
+}
+
+.gateway-empty-title {
+    -fx-text-fill: #333943;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+/* ====== Range Toggle ====== */
+.gateway-segmented {
+    -fx-background-color: #F3F5F8;
+    -fx-background-radius: 999px;
+    -fx-padding: 3;
+}
+
+.gateway-segment {
+    -fx-background-color: transparent;
+    -fx-background-radius: 999px;
+    -fx-text-fill: #636C7B;
+    -fx-font-size: 12px;
+    -fx-padding: 5 14 5 14;
+    -fx-cursor: hand;
+}
+
+.gateway-segment:hover {
+    -fx-text-fill: #333943;
+}
+
+.gateway-segment:selected {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #18181B;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.10), 4, 0, 0, 1);
+}
+
+/* ====== Usage Chart ====== */
+.gateway-chart-grid {
+    -fx-background-color: #EEF1F4;
+}
+
+.gateway-chart-axis {
+    -fx-text-fill: #8A93A3;
+    -fx-font-size: 10.5px;
+    -fx-alignment: center-right;
+}
+
+.gateway-chart-success {
+    -fx-background-color: #374151;
+}
+
+.gateway-chart-failed {
+    -fx-background-color: #C4C9D1;
+}
+
+.gateway-chart-top {
+    -fx-background-radius: 4 4 0 0;
+}
+
+.gateway-chart-bottom {
+    -fx-background-radius: 0;
+}
+
+.gateway-chart-hover {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+}
+
+.gateway-chart-hover:hover {
+    -fx-background-color: rgba(24, 24, 27, 0.04);
+}
+
+.gateway-legend-swatch {
+    -fx-min-width: 10;
+    -fx-min-height: 10;
+    -fx-max-width: 10;
+    -fx-max-height: 10;
+    -fx-background-radius: 3;
+}

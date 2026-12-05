@@ -1,6 +1,7 @@
 package csc207.mcp.use_case.invoke;
 
 import csc207.mcp.entity.ApiKey;
+import csc207.mcp.entity.CallRecord;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.use_case.mcp_data.McpData;
@@ -8,9 +9,12 @@ import csc207.mcp.use_case.mcp_data.McpDataMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 
 /** Validates API keys, resolves tools in a user's mcpkit, and delegates execution. */
 public class InvokeInteractor implements InvokeInputBoundary {
@@ -19,11 +23,19 @@ public class InvokeInteractor implements InvokeInputBoundary {
 
     private final InvokeDataAccessInterface dataAccess;
     private final McpToolExecutor toolExecutor;
+    private final CallRecordDataAccessInterface callRecordDataAccess;
 
-    /** Creates an interactor with the given data access and downstream tool executor. */
+    /** Creates an interactor that does not record call history. */
     public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor) {
+        this(dataAccess, toolExecutor, record -> { });
+    }
+
+    /** Creates an interactor that records every routed tool call through {@code callRecords}. */
+    public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor,
+            CallRecordDataAccessInterface callRecords) {
         this.dataAccess = dataAccess;
         this.toolExecutor = toolExecutor;
+        this.callRecordDataAccess = Objects.requireNonNull(callRecords, "callRecords must not be null");
     }
 
     @Override
@@ -66,9 +78,13 @@ public class InvokeInteractor implements InvokeInputBoundary {
             return;
         }
 
+        Instant startedAt = Instant.now();
+        long startNanos = System.nanoTime();
+        CallRecord.Outcome outcome;
         try {
             ToolCallResult result =
                     toolExecutor.execute(server, toolName, inputData.getArguments());
+            outcome = result.isError() ? CallRecord.Outcome.TOOL_ERROR : CallRecord.Outcome.SUCCESS;
             presenter.prepareToolCallResult(result);
         } catch (ToolExecutionException e) {
             LOGGER.log(
@@ -80,8 +96,10 @@ public class InvokeInteractor implements InvokeInputBoundary {
                             + ")",
                     e);
             if ("504".equals(e.getStatusCode())) {
+                outcome = CallRecord.Outcome.TIMEOUT;
                 presenter.prepareDownstreamTimeout();
             } else {
+                outcome = CallRecord.Outcome.UNAVAILABLE;
                 presenter.prepareDownstreamUnavailable();
             }
         } catch (Exception e) {
@@ -89,7 +107,23 @@ public class InvokeInteractor implements InvokeInputBoundary {
                     System.Logger.Level.ERROR,
                     "Unexpected error during tool execution for tool=" + toolName,
                     e);
+            outcome = CallRecord.Outcome.INTERNAL_ERROR;
             presenter.prepareInternalError();
+        }
+        long durationMillis = Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
+        saveCallRecord(activeKey, server, toolName, startedAt, durationMillis, outcome);
+    }
+
+    /** Records a routed call; a recording failure is logged and never fails the tool call. */
+    private void saveCallRecord(ApiKey key, McpServer server, String toolName, Instant startedAt,
+            long durationMillis, CallRecord.Outcome outcome) {
+        try {
+            callRecordDataAccess.saveCallRecord(new CallRecord(key.getOwnerUserId(),
+                    key.getDisplayPrefix(), server.getMcpId(), server.getMcpName(), toolName,
+                    startedAt, durationMillis, outcome));
+        } catch (RuntimeException e) {
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "Failed to save call record for tool=" + toolName, e);
         }
     }
 

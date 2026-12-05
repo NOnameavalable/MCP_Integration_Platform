@@ -81,6 +81,35 @@ public class SqliteDatabaseManager {
                     );
                 """;
 
+        // MCP fields are copied, not foreign keys, so history survives catalog changes.
+        String createCallRecordsTable = """
+                    CREATE TABLE IF NOT EXISTS call_records (
+                        record_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id TEXT NOT NULL,
+                        key_prefix TEXT NOT NULL,
+                        mcp_id TEXT NOT NULL,
+                        mcp_name TEXT NOT NULL,
+                        tool_name TEXT NOT NULL,
+                        started_at TEXT NOT NULL,
+                        duration_ms INTEGER NOT NULL,
+                        outcome TEXT NOT NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                    );
+                """;
+
+        // Hourly totals outlive the per-user call_records cap, so the usage chart stays exact.
+        String createCallUsageTable = """
+                    CREATE TABLE IF NOT EXISTS call_usage_hourly (
+                        user_id TEXT NOT NULL,
+                        hour_start TEXT NOT NULL,
+                        call_count INTEGER NOT NULL,
+                        success_count INTEGER NOT NULL,
+                        total_duration_ms INTEGER NOT NULL,
+                        PRIMARY KEY (user_id, hour_start),
+                        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                    );
+                """;
+
         try (Connection conn = DriverManager.getConnection(dbUrl);
                 Statement stmt = conn.createStatement()) {
             stmt.execute("PRAGMA journal_mode = WAL;");
@@ -93,6 +122,10 @@ public class SqliteDatabaseManager {
             stmt.execute(createMcpServersTable);
             stmt.execute(createToolsTable);
             stmt.execute(createUserMcpkitTable);
+            stmt.execute(createCallRecordsTable);
+            stmt.execute("CREATE INDEX IF NOT EXISTS call_records_user_recent "
+                    + "ON call_records(user_id, record_id DESC)");
+            stmt.execute(createCallUsageTable);
         } catch (SQLException e) {
             throw new RuntimeException("Failed to initialize tables", e);
         }
