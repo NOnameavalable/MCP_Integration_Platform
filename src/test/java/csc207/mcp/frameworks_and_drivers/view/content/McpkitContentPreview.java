@@ -34,10 +34,10 @@ import javafx.stage.Stage;
  * {@link ListMcpkitFactory} and an in-memory dummy {@link ListMcpkitDataAccessInterface}
  * without a running backend server.
  */
-public final class McpkitContentPreviewTest {
+public final class McpkitContentPreview {
     private static final int DUMMY_SERVER_COUNT = 10;
 
-    private McpkitContentPreviewTest() {}
+    private McpkitContentPreview() {}
 
     /**
      * Launches the interactive MCP kit preview window directly from an IDE or Maven classpath.

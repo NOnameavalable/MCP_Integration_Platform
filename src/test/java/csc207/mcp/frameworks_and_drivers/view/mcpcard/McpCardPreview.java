@@ -57,10 +57,10 @@ import javafx.stage.Stage;
  * {@link ExpandedMcpCardOverlay} hover + hold-{@code Space} transitions using dummy {@code "1"}
  * catalog data without a running backend server.
  */
-public final class McpCardPreviewTest {
+public final class McpCardPreview {
     private static final int DUMMY_CARD_COUNT = 50;
 
-    private McpCardPreviewTest() {}
+    private McpCardPreview() {}
 
     /**
      * Launches the interactive desktop preview window directly from an IDE or Maven classpath.

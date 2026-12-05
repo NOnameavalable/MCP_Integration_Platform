@@ -1,14 +1,16 @@
 package csc207.mcp.frameworks_and_drivers.gateway;
 
-import csc207.mcp.entity.CallRecord;
-import csc207.mcp.frameworks_and_drivers.data_access_object.HttpCallRecordDataAccessObject;
-import csc207.mcp.frameworks_and_drivers.data_access_object.HttpDbClient;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import csc207.mcp.app.InvokeFactory;
 import csc207.mcp.entity.ApiKey;
+import csc207.mcp.entity.CallRecord;
 import csc207.mcp.entity.User;
+import csc207.mcp.frameworks_and_drivers.data_access_object.HttpCallRecordDataAccessObject;
+import csc207.mcp.frameworks_and_drivers.data_access_object.HttpDbClient;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteApiKeyDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteDatabaseManager;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteMcpkitDataAccessObject;
@@ -28,22 +30,22 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.security.MessageDigest;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * End-to-end integration test verifying that a real MCP Java SDK {@link McpSyncClient} can connect
@@ -51,13 +53,12 @@ import org.json.JSONObject;
  * {@code McpSdkToolExecutor}), complete the handshake, list tools with {@code inputSchema}, invoke
  * a downstream MCP server, and receive proper authentication and JSON-RPC errors.
  */
-public final class McpGatewayEndToEndTest {
-    private static int checks;
+class McpGatewayEndToEndTest {
+    @TempDir
+    Path tempDir;
 
-    private McpGatewayEndToEndTest() {}
-
-    public static void main(String[] args) throws Exception {
-        Path tempDir = Files.createTempDirectory("mcp-gateway-e2e-test");
+    @Test
+    void sdkClientReachesDownstreamServerThroughGateway() throws Exception {
         ExecutorService downstreamPool = Executors.newCachedThreadPool();
         HttpServer downstreamServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         downstreamServer.setExecutor(downstreamPool);
@@ -90,26 +91,26 @@ public final class McpGatewayEndToEndTest {
             // 1. Happy path with real McpSyncClient: initialize, ping, listTools, callTool
             try (McpSyncClient client = newSdkClient(gatewayBaseUrl, rawApiKey)) {
                 McpSchema.InitializeResult initResult = client.initialize();
-                check(initResult != null, "McpSyncClient handshake succeeds (notifications 202 works)");
-                check(
+                assertTrue(initResult != null, "McpSyncClient handshake succeeds (notifications 202 works)");
+                assertTrue(
                         "mcp-integration-platform".equals(initResult.serverInfo().name()),
                         "gateway serverInfo.name matches");
 
                 Object pingResult = client.ping();
-                check(pingResult != null, "McpSyncClient ping succeeds");
+                assertTrue(pingResult != null, "McpSyncClient ping succeeds");
 
                 McpSchema.ListToolsResult listResult = client.listTools();
-                check(listResult.tools().size() == 1, "listTools returns 1 tool from user mcpkit");
+                assertTrue(listResult.tools().size() == 1, "listTools returns 1 tool from user mcpkit");
                 McpSchema.Tool weatherTool = listResult.tools().get(0);
-                check("get_weather".equals(weatherTool.name()), "listed tool name matches");
+                assertTrue("get_weather".equals(weatherTool.name()), "listed tool name matches");
                 Map<String, Object> schemaMap = weatherTool.inputSchema();
-                check(
+                assertTrue(
                         schemaMap != null
                                 && "object".equals(schemaMap.get("type"))
                                 && schemaMap.get("properties") instanceof Map<?, ?> props
                                 && props.containsKey("city"),
                         "listed tool preserves JSON inputSchema properties");
-                check(
+                assertTrue(
                         downstreamObservedMethods.isEmpty(),
                         "initialize, ping, and listTools are served by gateway without hitting downstream");
 
@@ -118,37 +119,35 @@ public final class McpGatewayEndToEndTest {
                                 McpSchema.CallToolRequest.builder("get_weather")
                                         .arguments(Map.of("city", "Toronto"))
                                         .build());
-                check(
+                assertTrue(
                         Boolean.FALSE.equals(callResult.isError()),
                         "callTool returns non-error result from downstream");
-                check(callResult.content().size() == 1, "callTool returns 1 content item");
+                assertTrue(callResult.content().size() == 1, "callTool returns 1 content item");
                 McpSchema.TextContent textItem =
                         (McpSchema.TextContent) callResult.content().get(0);
-                check(
+                assertTrue(
                         "Forecast for Toronto: 22C and sunny".equals(textItem.text()),
                         "callTool forwards arguments and returns downstream text verbatim");
-                check(
+                assertTrue(
                         downstreamObservedMethods.contains("initialize")
                                 && downstreamObservedMethods.contains("notifications/initialized")
                                 && downstreamObservedMethods.contains("tools/call"),
                         "gateway executor performed full MCP handshake + tools/call on downstream");
 
                 // 2. Calling an unknown tool returns a JSON-RPC error (-32602), NOT an HTTP failure
-                try {
-                    client.callTool(
-                            McpSchema.CallToolRequest.builder("nonexistent_tool")
-                                    .arguments(Map.of())
-                                    .build());
-                    throw new AssertionError("Expected McpError when calling unknown tool");
-                } catch (McpError rpcError) {
-                    check(
-                            rpcError.getJsonRpcError() != null
-                                    && rpcError.getJsonRpcError().code() == -32602,
-                            "unknown tool surfaces as JSON-RPC error code -32602 to McpSyncClient");
-                    check(
-                            rpcError.getJsonRpcError().message().contains("nonexistent_tool"),
-                            "JSON-RPC error message names unknown tool");
-                }
+                McpError rpcError = assertThrows(McpError.class,
+                        () -> client.callTool(
+                                McpSchema.CallToolRequest.builder("nonexistent_tool")
+                                        .arguments(Map.of())
+                                        .build()),
+                        "Expected McpError when calling unknown tool");
+                assertTrue(
+                        rpcError.getJsonRpcError() != null
+                                && rpcError.getJsonRpcError().code() == -32602,
+                        "unknown tool surfaces as JSON-RPC error code -32602 to McpSyncClient");
+                assertTrue(
+                        rpcError.getJsonRpcError().message().contains("nonexistent_tool"),
+                        "JSON-RPC error message names unknown tool");
             }
 
             // 3. Also verify over raw HTTP that unknown tool is HTTP 200 with JSON-RPC error object
@@ -165,19 +164,17 @@ public final class McpGatewayEndToEndTest {
                                                             + "\"params\":{\"name\":\"missing\"}}"))
                                     .build(),
                             HttpResponse.BodyHandlers.ofString());
-            check(unknownToolHttp.statusCode() == 200, "unknown tool HTTP status is 200");
+            assertTrue(unknownToolHttp.statusCode() == 200, "unknown tool HTTP status is 200");
             JSONObject unknownToolJson = new JSONObject(unknownToolHttp.body());
-            check(
+            assertTrue(
                     unknownToolJson.getInt("id") == 99
                             && unknownToolJson.getJSONObject("error").getInt("code") == -32602,
                     "unknown tool raw payload is JSON-RPC error with echoed id");
 
             // 4. Bad API key is rejected by both McpSyncClient and raw HTTP (401)
             try (McpSyncClient badClient = newSdkClient(gatewayBaseUrl, "wrong-api-key")) {
-                badClient.initialize();
-                throw new AssertionError("Expected McpSyncClient with wrong key to fail initialize");
-            } catch (Exception expected) {
-                check(true, "McpSyncClient with invalid API key is rejected");
+                assertThrows(Exception.class, badClient::initialize,
+                        "McpSyncClient with invalid API key is rejected");
             }
 
             HttpResponse<String> badKeyHttp =
@@ -190,27 +187,27 @@ public final class McpGatewayEndToEndTest {
                                                     "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
                                     .build(),
                             HttpResponse.BodyHandlers.ofString());
-            check(badKeyHttp.statusCode() == 401, "wrong API key returns HTTP 401");
+            assertTrue(badKeyHttp.statusCode() == 401, "wrong API key returns HTTP 401");
 
             // 5. The routed call was recorded, and the desktop client can read it back through
             //    the internal /db/call-history endpoint. Unknown tools are not recorded.
             HttpCallRecordDataAccessObject historyDao = new HttpCallRecordDataAccessObject(
                     new HttpDbClient(gatewayBaseUrl, "e2e-internal-secret"));
             List<CallRecord> history = historyDao.getRecentCallRecords("u-e2e", 50);
-            check(history.size() == 1, "exactly one routed tools/call is recorded");
+            assertTrue(history.size() == 1, "exactly one routed tools/call is recorded");
             CallRecord recorded = history.get(0);
-            check("get_weather".equals(recorded.getToolName())
+            assertTrue("get_weather".equals(recorded.getToolName())
                             && "m-weather".equals(recorded.getMcpId())
                             && "Weather Server".equals(recorded.getMcpName())
                             && "mcp_e2e_".equals(recorded.getKeyPrefix()),
                     "call record names the tool, MCP server, and key prefix");
-            check(recorded.getOutcome() == CallRecord.Outcome.SUCCESS,
+            assertTrue(recorded.getOutcome() == CallRecord.Outcome.SUCCESS,
                     "call record outcome is SUCCESS");
-            check(historyDao.getRecentCallRecords("someone-else", 50).isEmpty(),
+            assertTrue(historyDao.getRecentCallRecords("someone-else", 50).isEmpty(),
                     "call history is scoped to the requesting user");
             List<csc207.mcp.use_case.list_call_history.HourlyUsage> usage =
                     historyDao.getHourlyUsage("u-e2e", recorded.getStartedAt().minusSeconds(7200));
-            check(usage.size() == 1 && usage.get(0).callCount() == 1
+            assertTrue(usage.size() == 1 && usage.get(0).callCount() == 1
                             && usage.get(0).successCount() == 1,
                     "hourly usage endpoint returns the recorded call");
 
@@ -223,21 +220,15 @@ public final class McpGatewayEndToEndTest {
                                             "{\"userId\":\"u-e2e\",\"limit\":5}"))
                                     .build(),
                             HttpResponse.BodyHandlers.ofString());
-            check(historyWithoutSecret.statusCode() == 401,
+            assertTrue(historyWithoutSecret.statusCode() == 401,
                     "call history endpoint requires the internal secret");
 
-            System.out.println("McpGateway end-to-end checks passed: " + checks);
         } finally {
             if (gatewayServer != null) {
                 gatewayServer.stop();
             }
             downstreamServer.stop(0);
             downstreamPool.shutdownNow();
-            try (var files = Files.walk(tempDir)) {
-                for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
-                    Files.deleteIfExists(file);
-                }
-            }
         }
     }
 
@@ -398,12 +389,5 @@ public final class McpGatewayEndToEndTest {
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
         }
-    }
-
-    private static void check(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-        checks++;
     }
 }
