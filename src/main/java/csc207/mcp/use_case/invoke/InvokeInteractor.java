@@ -16,7 +16,10 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 
-/** Validates API keys, resolves tools in a user's mcpkit, and delegates execution. */
+/**
+ * Validates API keys, resolves tools in a user's mcpkit, and delegates execution. Each instance
+ * reports to one presenter, so the gateway creates one per request.
+ */
 public class InvokeInteractor implements InvokeInputBoundary {
     private static final System.Logger LOGGER =
             System.getLogger(InvokeInteractor.class.getName());
@@ -24,23 +27,26 @@ public class InvokeInteractor implements InvokeInputBoundary {
     private final InvokeDataAccessInterface dataAccess;
     private final McpToolExecutor toolExecutor;
     private final CallRecordDataAccessInterface callRecordDataAccess;
+    private final InvokeOutputBoundary presenter;
 
     /** Creates an interactor that does not record call history. */
-    public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor) {
-        this(dataAccess, toolExecutor, record -> { });
+    public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor,
+            InvokeOutputBoundary presenter) {
+        this(dataAccess, toolExecutor, record -> { }, presenter);
     }
 
     /** Creates an interactor that records every routed tool call through {@code callRecords}. */
     public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor,
-            CallRecordDataAccessInterface callRecords) {
+            CallRecordDataAccessInterface callRecords, InvokeOutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.toolExecutor = toolExecutor;
         this.callRecordDataAccess = Objects.requireNonNull(callRecords, "callRecords must not be null");
+        this.presenter = Objects.requireNonNull(presenter, "presenter must not be null");
     }
 
     @Override
-    public void authenticate(String apiKey, InvokeOutputBoundary presenter) {
-        ApiKey activeKey = resolveActiveApiKey(apiKey, presenter);
+    public void authenticate(String apiKey) {
+        ApiKey activeKey = resolveActiveApiKey(apiKey);
         if (activeKey != null) {
             presenter.prepareAuthorized(
                     new AuthenticatedCaller(activeKey.getOwnerUserId(), activeKey.getDisplayPrefix()));
@@ -48,7 +54,7 @@ public class InvokeInteractor implements InvokeInputBoundary {
     }
 
     @Override
-    public void listTools(AuthenticatedCaller caller, InvokeOutputBoundary presenter) {
+    public void listTools(AuthenticatedCaller caller) {
         List<McpServer> mcpServers = dataAccess.getMcpkitByUserId(caller.userId());
         List<McpData.ToolData> tools = new ArrayList<>();
         if (mcpServers != null) {
@@ -62,7 +68,7 @@ public class InvokeInteractor implements InvokeInputBoundary {
     }
 
     @Override
-    public void callTool(InvokeInputData inputData, InvokeOutputBoundary presenter) {
+    public void callTool(InvokeInputData inputData) {
         AuthenticatedCaller caller = inputData.getCaller();
         String toolName = inputData.getToolName();
         McpServer server = findServerForTool(caller.userId(), toolName);
@@ -120,7 +126,7 @@ public class InvokeInteractor implements InvokeInputBoundary {
         }
     }
 
-    private ApiKey resolveActiveApiKey(String key, InvokeOutputBoundary presenter) {
+    private ApiKey resolveActiveApiKey(String key) {
         if (key == null || key.isBlank()) {
             presenter.prepareUnauthorized("Invalid API Key");
             return null;

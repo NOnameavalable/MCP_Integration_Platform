@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,7 +31,7 @@ class InvokeToolListSchemaTest {
                     + "{\"city\":{\"type\":\"string\"},\"days\":{\"type\":\"integer\"}},"
                     + "\"required\":[\"city\"]}";
 
-    private InvokeInteractor interactor;
+    private Function<InvokeOutputBoundary, InvokeInputBoundary> interactors;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -62,14 +63,13 @@ class InvokeToolListSchemaTest {
                     throw new AssertionError("tools/list must not invoke toolExecutor");
                 };
 
-        interactor = new InvokeInteractor(fakeDao, unusedExecutor);
+        interactors = presenter -> new InvokeInteractor(fakeDao, unusedExecutor, presenter);
     }
 
     @Test
     void interactorPublishesToolDataWithRawSchema() {
         AtomicReference<List<McpData.ToolData>> capturedTools = new AtomicReference<>();
-        interactor.listTools(
-                new AuthenticatedCaller("u1", "mcp_test"),
+        InvokeOutputBoundary presenter =
                 new InvokeOutputBoundary() {
                     @Override
                     public void prepareAuthorized(AuthenticatedCaller caller) {
@@ -110,7 +110,8 @@ class InvokeToolListSchemaTest {
                     public void prepareInternalError() {
                         throw new AssertionError("Unexpected internal error");
                     }
-                });
+                };
+        interactors.apply(presenter).listTools(new AuthenticatedCaller("u1", "mcp_test"));
 
         assertTrue(
                 capturedTools.get() != null && capturedTools.get().size() == 1,
@@ -122,7 +123,7 @@ class InvokeToolListSchemaTest {
 
     @Test
     void gatewaySerializesInputSchemaAsJsonObject() {
-        GatewayHandler gatewayHandler = new GatewayHandler(interactor);
+        GatewayHandler gatewayHandler = new GatewayHandler(interactors);
         InvokeResponse gatewayResp =
                 gatewayHandler.handleRequest(
                         RAW_KEY, "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/list\"}");

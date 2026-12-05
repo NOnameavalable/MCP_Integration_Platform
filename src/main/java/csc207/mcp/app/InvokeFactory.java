@@ -38,7 +38,8 @@ public final class InvokeFactory {
         Objects.requireNonNull(dataAccess, "dataAccess must not be null");
         Objects.requireNonNull(toolExecutor, "toolExecutor must not be null");
         Objects.requireNonNull(callRecords, "callRecords must not be null");
-        InvokeInteractor interactor = new InvokeInteractor(dataAccess, toolExecutor, callRecords);
-        return new GatewayHandler(interactor);
+        // One interactor per request, each reporting to that request's presenter.
+        return new GatewayHandler(presenter ->
+                new InvokeInteractor(dataAccess, toolExecutor, callRecords, presenter));
     }
 }
