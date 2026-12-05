@@ -54,3 +54,12 @@
     -fx-padding: 0;
     -fx-opacity: 0;
 }
+
+/* Soft edges where cards scroll under the Home search overlay and off the bottom. */
+.mcp-cards-fade-top {
+    -fx-background-color: linear-gradient(to bottom, #F7F9FB, rgba(247, 249, 251, 0));
+}
+
+.mcp-cards-fade-bottom {
+    -fx-background-color: linear-gradient(to bottom, rgba(247, 249, 251, 0), #F7F9FB);
+}
