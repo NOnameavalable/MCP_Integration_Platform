@@ -23,7 +23,6 @@ Region (JavaFX)
     │       ├── content.UsageContent
     │       └── content.McpkitContent
     ├── VBox (JavaFX)
-    │   ├── content.ApiKeyCard
     │   ├── mcpcard.McpCard (abstract)
     │   │   ├── mcpcard.MarketMcpCard
     │   │   └── mcpcard.McpkitMcpCard

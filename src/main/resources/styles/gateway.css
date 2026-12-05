@@ -133,17 +133,6 @@
     -fx-background-color: #F3F5F8;
 }
 
-.gateway-danger {
-    -fx-background-color: #FFF1F0;
-    -fx-text-fill: #B42318;
-    -fx-border-color: #FDA29B;
-    -fx-border-radius: 999px;
-}
-
-.gateway-danger:hover {
-    -fx-background-color: #FEE4E2;
-}
-
 /* ====== Status Pills ====== */
 .gateway-pill {
     -fx-background-radius: 999px;
