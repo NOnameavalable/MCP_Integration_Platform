@@ -1,185 +1,112 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import java.time.Instant;
 import java.util.Objects;
-import java.util.function.Consumer;
-import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-/** Passive account details and API key management page. */
+/**
+ * Passive account page: the signed-in user's profile and a log-out button. API keys are managed on
+ * the MCP Gateway page.
+ */
 public final class AccountContent extends ContentView {
-  private final VBox profile = new VBox(16);
-  private final VBox signedOut = new VBox(16);
-  private final Label heading = new Label();
-  private final TextField username = value("account-username");
-  private final TextField email = value("account-email");
-  private final TextField userId = value("account-user-id");
-  private final TextField keyId = new TextField();
-  private final Label message = new Label();
-  private final Label metadata = new Label();
-  private final Button create = new Button("Create API key");
-  private final Button revoke = new Button("Revoke key");
-  private final Button login = new Button("Log in");
-  private Runnable onCreate;
-  private Consumer<String> onRevoke;
-  private boolean busy;
+    private final Button login = new Button("Log in");
+    private final VBox signedOutPane = DashboardLayout.signedOutPane("Account",
+            "Log in to see your profile.", login, "account-");
+    private final ScrollPane signedInPane;
+    private final Label heading = new Label("Account");
+    private final TextField username = readOnlyField("account-username");
+    private final TextField email = readOnlyField("account-email");
+    private final TextField userId = readOnlyField("account-user-id");
+    private final Label signedInAs = new Label();
+    private final Button logout = new Button("Log out");
 
-  /** Builds a standalone page; application actions are disabled until bound. */
-  public AccountContent() {
-    getStylesheets().add(Objects.requireNonNull(getClass().getResource("/styles/account.css")).toExternalForm());
-    heading.getStyleClass().add("account-title");
-    Label title = new Label("Account");
-    title.getStyleClass().add("account-title");
-    Label intro = new Label("Log in to see your profile and manage your API keys.");
-    intro.setWrapText(true);
-    signedOut.getChildren().addAll(title, intro, login);
-    signedOut.setAlignment(Pos.CENTER);
-    signedOut.setId("account-signed-out");
-    Label keys = new Label("API keys");
-    keys.getStyleClass().add("account-section-title");
-    Label help = new Label("Create a key to connect an agent to MCP Gateway. Save it when shown; the full key cannot be displayed again.");
-    help.setWrapText(true);
-    keyId.setId("account-key-id");
-    keyId.setPromptText("Paste the Key ID to revoke");
-    keyId.textProperty().addListener((o, before, after) -> updateActions());
-    revoke.setOnAction(event -> {
-      if (onRevoke == null || busy || keyId.getText().isBlank()) { return; }
-      Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
-          "Agents using this key will lose access. Revoke it?", ButtonType.CANCEL, ButtonType.OK);
-      confirmation.setHeaderText("Revoke API key");
-      if (getScene() != null) { confirmation.initOwner(getScene().getWindow()); }
-      if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
-        onRevoke.accept(keyId.getText().strip());
-      }
-    });
-    create.setOnAction(event -> { if (onCreate != null && !busy) { onCreate.run(); } });
-    create.setId("account-create-key");
-    revoke.setId("account-revoke-key");
-    login.setId("account-login");
-    message.setId("account-message");
-    message.setWrapText(true);
-    Label scope = new Label("To revoke an existing key, use its Key ID saved at creation. Keep this identifier with your saved key.");
-    scope.setWrapText(true);
-    scope.getStyleClass().add("account-muted");
-    profile.getChildren().addAll(heading, field("Username", username), field("Email", email),
-        field("Account ID", userId), new Separator(), keys, help, create,
-        field("Key ID", keyId), revoke, scope, metadata, message);
-    profile.setId("account-profile");
-    VBox body = new VBox(signedOut, profile);
-    body.setMaxWidth(520);
-    body.getStyleClass().add("account-form");
-    VBox wrapper = new VBox(body);
-    wrapper.setAlignment(Pos.TOP_CENTER);
-    ScrollPane scroll = new ScrollPane(wrapper);
-    scroll.setFitToWidth(true);
-    scroll.getStyleClass().add("account-scroll");
-    scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    setFillingBodyContent(scroll);
-    for (Button button : new Button[] {create, revoke, login}) {
-      button.getStyleClass().add("account-button");
-      button.setMinHeight(40);
+    /** Builds a standalone page; its buttons do nothing until callbacks are bound. */
+    public AccountContent() {
+        getStyleClass().add("gateway-content");
+        DashboardLayout.addStylesheet(this);
+        heading.setId("account-heading");
+
+        signedInPane = DashboardLayout.scrollingPage("account-signed-in",
+                DashboardLayout.header(heading, "Your MCP Relay account", null),
+                profileCard(), sessionCard());
+        VBox root = new VBox(signedOutPane, signedInPane);
+        VBox.setVgrow(signedInPane, Priority.ALWAYS);
+        VBox.setVgrow(signedOutPane, Priority.ALWAYS);
+        setFillingBodyContent(root);
+
+        setOnLogin(null);
+        setOnLogout(null);
+        renderProfile(null, null, null);
     }
-    create.getStyleClass().add("account-primary");
-    login.getStyleClass().add("account-primary");
-    revoke.getStyleClass().add("account-danger");
-    metadata.setId("account-key-metadata");
-    metadata.setWrapText(true);
-    setOnLogin(null);
-    renderProfile(null, null, null);
-    updateActions();
-  }
 
-  private static TextField value(String id) {
-    TextField input = new TextField();
-    input.setEditable(false);
-    input.setId(id);
-    return input;
-  }
+    // ====== Sections ======
 
-  private static VBox field(String title, TextField input) {
-    Label label = new Label(title);
-    label.setLabelFor(input);
-    return new VBox(6, label, input);
-  }
+    private Node profileCard() {
+        return DashboardLayout.card("Profile", null, field("Username", username),
+                field("Email", email), field("Account ID", userId));
+    }
 
-  /** Renders session identity; null ID displays the signed-out state. */
-  public void renderProfile(String id, String name, String address) {
-    boolean authenticated = id != null && !id.isBlank();
-    profile.setVisible(authenticated);
-    profile.setManaged(authenticated);
-    signedOut.setVisible(!authenticated);
-    signedOut.setManaged(!authenticated);
-    userId.setText(authenticated ? id : "");
-    username.setText(authenticated ? name : "");
-    email.setText(authenticated ? Objects.requireNonNullElse(address, "") : "");
-    heading.setText(authenticated ? "Hi, " + name : "Account");
-    keyId.clear();
-    message.setText("");
-    metadata.setText("");
-  }
+    private Node sessionCard() {
+        signedInAs.setId("account-signed-in-as");
+        signedInAs.getStyleClass().add("gateway-muted");
+        signedInAs.setWrapText(true);
+        logout.setId("account-logout");
+        logout.getStyleClass().addAll("gateway-button", "gateway-secondary");
+        return DashboardLayout.card("Session", null, signedInAs, logout);
+    }
 
-  /** Updates the key controls while an operation is in progress. */
-  public void showKeyProgress(boolean creating, boolean revoking) {
-    setBusy(creating || revoking);
-    create.setText(creating ? "Creating key…" : "Create API key");
-    revoke.setText(revoking ? "Revoking key…" : "Revoke key");
-  }
+    // ====== Public API ======
 
-  /** Displays the latest key's public metadata. */
-  public void showKeyMetadata(String id, String prefix, Instant createdAt) {
-    metadata.setText(createdAt == null ? ""
-        : "Latest created key: " + prefix + "…\nKey ID: " + id + "\nCreated: " + createdAt);
-  }
+    /** Shows the profile of the signed-in user; a null ID shows the log-in prompt instead. */
+    public void renderProfile(String id, String name, String address) {
+        boolean signedIn = id != null && !id.isBlank();
+        DashboardLayout.showSignedIn(signedInPane, signedOutPane, signedIn);
+        userId.setText(signedIn ? id : "");
+        username.setText(signedIn ? Objects.requireNonNullElse(name, "") : "");
+        email.setText(signedIn ? Objects.requireNonNullElse(address, "") : "");
+        heading.setText(signedIn ? "Hi, " + name : "Account");
+        signedInAs.setText(signedIn ? "You are logged in as " + name + " on this device." : "");
+    }
 
-  /** Clears the key ID after a successful revocation. */
-  public void clearRevokeKeyId() {
-    keyId.clear();
-  }
+    /** Binds the log-in button shown to signed-out users. */
+    public void setOnLogin(Runnable callback) {
+        bind(login, callback);
+    }
 
-  /** Binds creation without exposing business dependencies to the view. */
-  public void setOnCreateKey(Runnable callback) { onCreate = callback; updateActions(); }
-  /** Binds revocation of a user-selected ID. */
-  public void setOnRevokeKey(Consumer<String> callback) { onRevoke = callback; updateActions(); }
-  /** Binds login navigation. */
-  public void setOnLogin(Runnable callback) {
-    login.setDisable(callback == null);
-    login.setOnAction(event -> { if (callback != null) { callback.run(); } });
-  }
-  /** Displays request progress and prevents duplicate operations. */
-  public void setBusy(boolean value) {
-    busy = value;
-    keyId.setDisable(value);
+    /** Binds the log-out button. */
+    public void setOnLogout(Runnable callback) {
+        bind(logout, callback);
+    }
 
-    updateActions();
-  }
-  private void updateActions() {
-    create.setDisable(busy || onCreate == null);
-    revoke.setDisable(busy || onRevoke == null || keyId.getText().isBlank());
-  }
-  /** Displays safe result metadata or a failure message. */
-  public void showMessage(String text) { message.setText(text); }
-  /** Displays a freshly created secret once; closes without retaining it in page state. */
-  public void showCreatedKey(String id, String rawKey) {
-    Dialog<Void> dialog = new Dialog<>();
-    dialog.setTitle("API key created");
-    if (getScene() != null) { dialog.initOwner(getScene().getWindow()); }
-    TextField secret = new TextField(rawKey);
-    secret.setEditable(false);
-    TextField identifier = new TextField(id);
-    identifier.setEditable(false);
-    Label note = new Label("Save your API key now. You cannot view it again. Keep the Key ID for revocation.");
-    note.setWrapText(true);
-    dialog.getDialogPane().setContent(new VBox(12, note, field("API key", secret), field("Key ID", identifier)));
-    dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-    dialog.setOnHidden(event -> { secret.clear(); identifier.clear(); });
-    dialog.showAndWait();
-  }
+    // ====== Helpers ======
+
+    private static void bind(Button button, Runnable callback) {
+        button.setDisable(callback == null);
+        button.setOnAction(event -> {
+            if (callback != null) {
+                callback.run();
+            }
+        });
+    }
+
+    private static TextField readOnlyField(String id) {
+        TextField field = new TextField();
+        field.setEditable(false);
+        field.setFocusTraversable(false);
+        field.setId(id);
+        field.getStyleClass().add("gateway-code-field");
+        return field;
+    }
+
+    private static VBox field(String title, TextField input) {
+        Label label = new Label(title);
+        label.getStyleClass().add("gateway-snippet-title");
+        label.setLabelFor(input);
+        return new VBox(6, label, input);
+    }
 }

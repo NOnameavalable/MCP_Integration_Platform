@@ -1,28 +1,34 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
 import java.util.Objects;
+import java.util.function.Supplier;
+import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 /**
- * Layout pieces shared by the MCP Gateway and Usage pages, which use the same stylesheet: the
- * signed-out prompt, the scrolling page body, cards, and statistic tiles.
+ * Layout pieces shared by the MCP Gateway, Usage, and Account pages, which use the same
+ * stylesheet: the signed-out prompt, the scrolling page body, cards, and statistic tiles.
  */
 final class DashboardLayout {
     static final double PAGE_MAX_WIDTH = 860;
 
     private DashboardLayout() { }
 
-    /** Adds the shared gateway stylesheet to {@code page}. */
-    static void addStylesheet(ContentView page) {
-        page.getStylesheets().add(Objects.requireNonNull(
+    /** Adds the shared gateway stylesheet to {@code node}, such as a page or a dialog pane. */
+    static void addStylesheet(Parent node) {
+        node.getStylesheets().add(Objects.requireNonNull(
                 DashboardLayout.class.getResource("/styles/gateway.css"),
                 "Missing /styles/gateway.css").toExternalForm());
     }
@@ -63,7 +69,11 @@ final class DashboardLayout {
 
     /** Builds the page title with its subtitle, and an optional control on the right. */
     static HBox header(String title, String subtitle, Node accessory) {
-        Label heading = new Label(title);
+        return header(new Label(title), subtitle, accessory);
+    }
+
+    /** Like {@link #header(String, String, Node)}, for a title the page changes later. */
+    static HBox header(Label heading, String subtitle, Node accessory) {
         heading.getStyleClass().add("gateway-title");
         Label text = new Label(subtitle);
         text.getStyleClass().add("gateway-muted");
@@ -102,6 +112,20 @@ final class DashboardLayout {
         tile.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(tile, Priority.ALWAYS);
         return tile;
+    }
+
+    /** Makes {@code button} copy the text from {@code text}, showing "Copied" for a moment. */
+    static void wireCopy(Button button, Supplier<String> text) {
+        button.getStyleClass().addAll("gateway-button", "gateway-copy");
+        PauseTransition reset = new PauseTransition(Duration.seconds(1.5));
+        reset.setOnFinished(event -> button.setText("Copy"));
+        button.setOnAction(event -> {
+            ClipboardContent content = new ClipboardContent();
+            content.putString(text.get());
+            Clipboard.getSystemClipboard().setContent(content);
+            button.setText("Copied");
+            reset.playFromStart();
+        });
     }
 
     /** Shows one of the two panes and removes the other from layout. */
