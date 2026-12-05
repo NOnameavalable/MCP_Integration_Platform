@@ -5,6 +5,7 @@ import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
+import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.SignupFactory;
 import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.app.binding.HomePageBinder;
@@ -32,6 +33,7 @@ import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
+import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
 import java.io.InputStream;
@@ -102,9 +104,12 @@ public class Main extends Application {
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
+        SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
+        var searchMarketController = SearchMarketFactory.create(searchMarketModel);
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
-                loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), session, showLogin,
-                () -> root.setCenter(signup), loadMcpsWorker);
+                loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), searchMarketModel,
+                searchMarketController, session, showLogin, () -> root.setCenter(signup),
+                loadMcpsWorker);
         homeBinder.bind();
 
         // -- Account & API Keys --

@@ -1,8 +1,10 @@
 package csc207.mcp.frameworks_and_drivers.view.search;
 
+import java.util.function.Consumer;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
@@ -10,6 +12,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.TextArea;
 import javafx.scene.effect.BlurType;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -21,13 +25,17 @@ import javafx.util.Duration;
  * dismissal.
  */
 public final class SearchBar extends HBox {
+    private static final Duration SEARCH_DEBOUNCE = Duration.millis(150);
+
+    private final TextArea input = new TextArea();
+    private final PauseTransition debounce = new PauseTransition(SEARCH_DEBOUNCE);
+    private Consumer<String> onSearch;
 
     /**
      * Constructs the search bar, attaches the focus-elevation shadow animation, and registers a
      * scene-level click filter to dismiss focus when clicking elsewhere.
      */
     public SearchBar() {
-        TextArea input = new TextArea();
         input.setPromptText("Search MCP servers");
         input.setAccessibleText("Search MCP servers");
         input.setPrefRowCount(1);
@@ -36,11 +44,42 @@ public final class SearchBar extends HBox {
         input.getStyleClass().add("home-search-input");
         setHgrow(input, Priority.ALWAYS);
 
+        debounce.setOnFinished(event -> fireSearch());
+        input.textProperty().addListener(
+                (observable, oldText, newText) -> debounce.playFromStart());
+        input.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                event.consume();
+                debounce.stop();
+                fireSearch();
+            }
+        });
+
         getStyleClass().add("home-search-bar");
         getChildren().add(input);
 
         animateSearchShadow();
         dismissSearchFocusOnOutsideClick(input);
+    }
+
+    /**
+     * Registers or replaces the callback invoked with the search query after typing pauses or when
+     * Enter is pressed.
+     *
+     * @param onSearch search callback receiving the current query text, or {@code null} to clear
+     */
+    public void setOnSearch(Consumer<String> onSearch) {
+        this.onSearch = onSearch;
+        if (onSearch == null) {
+            debounce.stop();
+        }
+    }
+
+    private void fireSearch() {
+        if (onSearch != null) {
+            String text = input.getText();
+            onSearch.accept(text == null ? "" : text);
+        }
     }
 
     private void animateSearchShadow() {

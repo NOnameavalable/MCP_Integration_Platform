@@ -7,6 +7,7 @@ import csc207.mcp.frameworks_and_drivers.view.search.OverlayLayer;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.layout.StackPane;
 
@@ -61,6 +62,15 @@ public final class HomeContent extends ContentView {
    */
   public void setOnSignup(Runnable callback) {
     overlay.setOnSignup(callback);
+  }
+
+  /**
+   * Supplies the marketplace search callback independently of the view layout.
+   *
+   * @param callback search callback receiving the current query text, or {@code null} to clear
+   */
+  public void setOnSearch(Consumer<String> callback) {
+    overlay.setOnSearch(callback);
   }
 
   /**

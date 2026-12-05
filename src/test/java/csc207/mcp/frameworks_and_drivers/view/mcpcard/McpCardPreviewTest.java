@@ -1,6 +1,9 @@
 package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 
 import csc207.mcp.app.LoadMcpsFactory;
+import csc207.mcp.app.SearchMarketFactory;
+import csc207.mcp.app.binding.HomePageBinder;
+import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.entity.Mcp;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
@@ -16,6 +19,8 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
 import csc207.mcp.interface_adapter.MarketViewModel;
+import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.use_case.load_mcps.LoadMcpsDataAccessInterface;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,6 +31,9 @@ import java.util.Random;
 import javafx.application.Application;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
+import javafx.scene.control.TextArea;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -76,16 +84,15 @@ public final class McpCardPreviewTest {
             ContentView toolkit = new ToolkitContent();
             ContentView gateway = new McpGatewayContent();
             HomeContent home = new HomeContent(expandedOverlay);
-            home.setOnLogin(() -> root.setCenter(login));
-            home.setOnSignup(() -> root.setCenter(login));
-            home.setLoggedIn(false);
-            marketViewModel.stateProperty().addListener(
-                    (observable, before, state) -> home.showMcps(state.getMcps()));
-
-            var loadController = LoadMcpsFactory.create(
-                    dummyCatalogDao(), marketViewModel, javafx.application.Platform::runLater)
-                    .controller();
-            loadController.execute();
+            var loadWired = LoadMcpsFactory.create(
+                    dummyCatalogDao(), marketViewModel, Runnable::run);
+            SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
+            var searchController = SearchMarketFactory.create(searchMarketModel, Runnable::run);
+            PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
+                    loadWired.controller(), loadWired.onRequestFailure(), searchMarketModel,
+                    searchController, new Session(), () -> root.setCenter(login),
+                    () -> root.setCenter(login), Runnable::run);
+            homeBinder.bind();
 
             Header header = new PlatformHeader();
             ToggleableSidebar expandable = new ExpandableSidebar(
@@ -128,6 +135,24 @@ public final class McpCardPreviewTest {
                     if (home.lookupAll(".mcp-card").size() != DUMMY_CARD_COUNT) {
                         throw new AssertionError("The marketplace did not display all sample cards");
                     }
+                    TextArea searchInput = (TextArea) home.lookup(".home-search-input");
+                    searchInput.setText("GitHub");
+                    searchInput.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
+                            KeyCode.ENTER, false, false, false, false));
+                    if (!searchInput.getText().equals("GitHub")) {
+                        throw new AssertionError("Enter inserted a newline into the search input");
+                    }
+                    int filteredCount = home.lookupAll(".mcp-card").size();
+                    if (filteredCount == 0 || filteredCount >= DUMMY_CARD_COUNT) {
+                        throw new AssertionError("Search did not filter sample cards: "
+                                + filteredCount);
+                    }
+                    searchInput.setText("   ");
+                    searchInput.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
+                            KeyCode.ENTER, false, false, false, false));
+                    if (home.lookupAll(".mcp-card").size() != DUMMY_CARD_COUNT) {
+                        throw new AssertionError("Clearing search did not restore all sample cards");
+                    }
                     System.out.println("MCP card preview checks passed");
                 } finally {
                     stage.close();
@@ -135,6 +160,10 @@ public final class McpCardPreviewTest {
             }
         }
     }
+
+    private static final List<String> SAMPLE_NAMES = List.of(
+            "GitHub MCP", "Notion MCP", "Slack MCP", "Weather API", "Postgres MCP",
+            "Filesystem MCP", "Brave Search", "Google Drive", "Linear MCP", "Stripe MCP");
 
     private static LoadMcpsDataAccessInterface dummyCatalogDao() {
         return () -> {
@@ -147,7 +176,12 @@ public final class McpCardPreviewTest {
                     String toolName = "a".repeat(random.nextInt(4, 28));
                     tools.add(new Tool(toolName, "1", "{\"type\":\"object\",\"properties\":{\"a\":{},\"b\":{}}}"));
                 }
-                dummyMcps.add(new Mcp("1", "1", "1-" + cardIndex, "https://example.com/mcp/" + cardIndex, tools));
+                String baseName = SAMPLE_NAMES.get((cardIndex - 1) % SAMPLE_NAMES.size());
+                String name = cardIndex <= SAMPLE_NAMES.size()
+                        ? baseName
+                        : baseName + " " + cardIndex;
+                dummyMcps.add(new Mcp(name, "Sample description for " + name, "1-" + cardIndex,
+                        "https://example.com/mcp/" + cardIndex, tools));
             }
             return dummyMcps;
         };
