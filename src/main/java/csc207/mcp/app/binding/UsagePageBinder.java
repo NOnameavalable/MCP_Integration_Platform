@@ -2,10 +2,8 @@ package csc207.mcp.app.binding;
 
 import csc207.mcp.frameworks_and_drivers.view.content.UsageContent;
 import csc207.mcp.interface_adapter.Session;
-import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryController;
-import csc207.mcp.use_case.list_call_history.UsageRange;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -13,13 +11,15 @@ import java.util.concurrent.Executor;
  * Connects the Usage page to the session and call history loading. History reloads on log-in,
  * whenever the page is opened, on Refresh, and when the usage range changes.
  */
-public final class UsagePageBinder extends PageBinder {
+public final class UsagePageBinder extends AsyncPageBinder {
   private final UsageContent view;
   private final Session session;
   private final Runnable showLogin;
   private final ListCallHistoryController historyController;
   private final CallHistoryViewModel historyModel;
   private final Runnable onRequestFailure;
+  /** Whether a history request is running; read and written on the JavaFX thread only. */
+  private boolean requestRunning;
 
   /** Creates the production binder using a virtual thread for each request. */
   public UsagePageBinder(UsageContent view, Session session, Runnable showLogin,
@@ -61,8 +61,6 @@ public final class UsagePageBinder extends PageBinder {
     view.setLoggedIn(loggedIn);
     if (loggedIn) {
       reloadHistory();
-    } else {
-      historyModel.setState(CallHistoryState.initial());
     }
   }
 
@@ -73,22 +71,21 @@ public final class UsagePageBinder extends PageBinder {
 
   /**
    * Starts loading the given range unless a request is already running, so answers cannot
-   * arrive out of order. The presenter ends loading on success and on failure, and drops answers
-   * for a user who is no longer the one being loaded.
+   * arrive out of order. The page's controls stay disabled until the answer is on screen.
    */
   private void loadHistory(boolean daily) {
     String userId = session.getUserId();
-    CallHistoryState current = historyModel.getState();
-    if (userId == null || userId.isBlank() || current.isLoadingFor(userId)) {
+    if (userId == null || userId.isBlank() || requestRunning) {
       return;
     }
-    historyModel.setState(current.withLoading(userId));
-    UsageRange range = daily ? UsageRange.DAILY : UsageRange.HOURLY;
-    runAsync(() -> historyController.execute(userId, range), () -> {
-      if (historyModel.getState().isLoadingFor(userId)) {
-        onRequestFailure.run();
-      }
+    requestRunning = true;
+    view.setRefreshing(true);
+    runAsync(() -> historyController.execute(userId, daily), onRequestFailure, () -> {
+      requestRunning = false;
+      view.setRefreshing(false);
+      // Re-render so the range toggle matches the data even when a failed switch left the
+      // state unchanged and no change event fired.
+      view.showHistory(historyModel.getState());
     });
   }
-
 }

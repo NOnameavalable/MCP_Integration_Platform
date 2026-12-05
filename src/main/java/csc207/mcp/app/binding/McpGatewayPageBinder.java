@@ -10,7 +10,7 @@ import java.util.Objects;
  * Connects the MCP Gateway page to the session, the configured endpoint, and the shared MCP kit
  * state. The page starts no requests of its own; the MCP kit is loaded by the other pages.
  */
-public final class McpGatewayPageBinder extends PageBinder {
+public final class McpGatewayPageBinder implements PageBinder {
   private final McpGatewayContent view;
   private final Session session;
   private final Runnable showLogin;

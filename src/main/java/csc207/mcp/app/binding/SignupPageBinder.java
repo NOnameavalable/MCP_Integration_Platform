@@ -8,7 +8,7 @@ import java.util.concurrent.Executor;
 import javafx.stage.Window;
 
 /** Connects the signup form to the signup use case and its presentation state. */
-public final class SignupPageBinder extends PageBinder {
+public final class SignupPageBinder extends AsyncPageBinder {
   private final SignupContent view;
   private final SignupController controller;
   private final SignupViewModel model;

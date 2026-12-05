@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /** Connects the passive account page to identity and key presentation state. */
-public final class AccountPageBinder extends PageBinder {
+public final class AccountPageBinder extends AsyncPageBinder {
   private final AccountContent view;
   private final Session session;
   private final Runnable showLogin;

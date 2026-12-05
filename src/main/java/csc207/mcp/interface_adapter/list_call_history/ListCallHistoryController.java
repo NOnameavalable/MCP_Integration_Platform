@@ -13,8 +13,12 @@ public class ListCallHistoryController {
         this.interactor = Objects.requireNonNull(interactor, "interactor must not be null");
     }
 
-    /** Loads the recent gateway calls of {@code userId} and their usage over {@code range}. */
-    public void execute(String userId, UsageRange range) {
+    /**
+     * Loads the recent gateway calls of {@code userId} and their usage over the last 7 days when
+     * {@code daily} is true, or the last 24 hours otherwise.
+     */
+    public void execute(String userId, boolean daily) {
+        UsageRange range = daily ? UsageRange.DAILY : UsageRange.HOURLY;
         interactor.listCallHistory(new ListCallHistoryInputData(userId, range));
     }
 }

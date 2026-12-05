@@ -16,7 +16,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/** Formats call history for the gateway page and publishes it on the UI thread. */
+/** Formats call history for the Usage page and publishes it on the UI thread. */
 public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoundary {
     private static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("MMM d, HH:mm:ss", Locale.ENGLISH);
@@ -77,9 +77,7 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
             bars.add(bar(range, slot, i == slots.size() - 1));
             peak = Math.max(peak, slot.callCount());
         }
-        String userId = outputData.getUserId();
-        publish(userId, new CallHistoryState(userId, true, false, range == UsageRange.DAILY,
-                "", rows,
+        publish(new CallHistoryState(true, range == UsageRange.DAILY, "", rows,
                 Integer.toString(count), (count == 1 ? "call" : "calls") + " in the " + period,
                 successRate, latency, "over the " + period, bars, chartMax(peak)));
     }
@@ -123,36 +121,20 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
     }
 
     @Override
-    public void prepareFailView(String userId, String message) {
+    public void prepareFailView(String message) {
         String shown = message == null || message.isBlank()
                 ? "Unable to load your call history." : message;
-        uiDispatcher.accept(() -> {
-            CallHistoryState current = viewModel.getState();
-            if (current.isLoadingFor(userId)) {
-                viewModel.setState(current.withError(shown));
-            }
-        });
+        uiDispatcher.accept(() -> viewModel.setState(viewModel.getState().withError(shown)));
     }
 
-    /**
-     * Presents a generic failure when a background request cannot complete. The caller checks
-     * that the failed request is still the one the page is waiting for.
-     */
+    /** Presents a generic failure when a background request cannot complete. */
     public void prepareRequestFailureView() {
         uiDispatcher.accept(() -> viewModel.setState(viewModel.getState().withError(
                 "Couldn't reach the gateway. Check your connection and try again.")));
     }
 
-    /**
-     * Publishes {@code state} only if the page is still waiting for {@code userId}'s history, so
-     * an answer that arrives after logging out or switching accounts is dropped.
-     */
-    private void publish(String userId, CallHistoryState state) {
-        uiDispatcher.accept(() -> {
-            if (viewModel.getState().isLoadingFor(userId)) {
-                viewModel.setState(state);
-            }
-        });
+    private void publish(CallHistoryState state) {
+        uiDispatcher.accept(() -> viewModel.setState(state));
     }
 
     static String formatLatency(long millis) {

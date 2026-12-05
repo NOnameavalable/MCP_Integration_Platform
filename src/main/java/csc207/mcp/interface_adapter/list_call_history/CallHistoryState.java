@@ -1,15 +1,12 @@
 package csc207.mcp.interface_adapter.list_call_history;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
- * Immutable, display-ready snapshot of the gateway page's call history.
+ * Immutable, display-ready snapshot of the Usage page's call history. Whether a request is
+ * running is page state kept by the page binder, not part of this snapshot.
  *
- * @param owner the user this state belongs to: whose data is shown, or whose request is running;
- *     {@code null} when signed out
  * @param loaded whether the history has been loaded successfully at least once
- * @param loading whether a history request is running
  * @param daily whether the shown usage covers the last 7 days rather than the last 24 hours
  * @param errorMessage why the last load failed, or an empty string
  * @param rows recent calls, newest first, already formatted for display
@@ -21,7 +18,7 @@ import java.util.Objects;
  * @param bars usage chart bars, oldest first
  * @param chartMax value at the top of the chart's axis; always even and at least 4
  */
-public record CallHistoryState(String owner, boolean loaded, boolean loading, boolean daily,
+public record CallHistoryState(boolean loaded, boolean daily,
         String errorMessage, List<Row> rows, String callCount, String usageCaption,
         String successRate, String averageLatency, String statCaption, List<Bar> bars,
         int chartMax) {
@@ -45,33 +42,14 @@ public record CallHistoryState(String owner, boolean loaded, boolean loading, bo
 
     /** Returns the state before anything has been loaded. */
     public static CallHistoryState initial() {
-        return new CallHistoryState(null, false, false, false, "", List.of(), NO_VALUE,
+        return new CallHistoryState(false, false, "", List.of(), NO_VALUE,
                 "calls in the last 24 hours", NO_VALUE, NO_VALUE, "over the last 24 hours",
                 List.of(), MIN_CHART_MAX);
     }
 
-    /**
-     * Returns a copy marked as loading for {@code userId}. The data shown is kept only if it
-     * already belongs to that user, so one user's calls never stay on screen for another.
-     */
-    public CallHistoryState withLoading(String userId) {
-        CallHistoryState shown = Objects.equals(userId, owner) ? this : initial();
-        return new CallHistoryState(userId, shown.loaded, true, daily, shown.errorMessage,
-                shown.rows, shown.callCount, shown.usageCaption, shown.successRate,
-                shown.averageLatency, shown.statCaption, shown.bars, shown.chartMax);
-    }
-
-    /** Returns whether this state is waiting for {@code userId}'s history. */
-    public boolean isLoadingFor(String userId) {
-        return loading && userId != null && userId.equals(owner);
-    }
-
-    /**
-     * Returns a copy that has finished loading with {@code message} as the error, keeping the
-     * data and range shown before the request.
-     */
+    /** Returns a copy with {@code message} as the error, keeping the data and range shown. */
     public CallHistoryState withError(String message) {
-        return new CallHistoryState(owner, loaded, false, daily, message, rows, callCount,
+        return new CallHistoryState(loaded, daily, message, rows, callCount,
                 usageCaption, successRate, averageLatency, statCaption, bars, chartMax);
     }
 

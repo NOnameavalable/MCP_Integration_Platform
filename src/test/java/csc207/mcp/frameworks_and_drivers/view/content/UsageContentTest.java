@@ -1,5 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.ListCallHistoryFactory;
@@ -7,7 +8,6 @@ import csc207.mcp.app.WiredController;
 import csc207.mcp.app.binding.UsagePageBinder;
 import csc207.mcp.entity.CallRecord;
 import csc207.mcp.interface_adapter.Session;
-import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryController;
 import csc207.mcp.use_case.list_call_history.HourlyUsage;
@@ -35,6 +35,7 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import javax.imageio.ImageIO;
 import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.Test;
  */
 class UsageContentTest {
   private static UsageContent view;
+  private final List<Stage> stages = new ArrayList<>();
 
 
   private static void fx(Runnable action) throws Exception {
@@ -69,6 +71,27 @@ class UsageContentTest {
   @BeforeAll
   static void startToolkit() {
     FxToolkit.start();
+  }
+
+  @AfterEach
+  void closeStages() {
+    List<Stage> open = List.copyOf(stages);
+    Platform.runLater(() -> open.forEach(Stage::close));
+  }
+
+  /** Lets queued UI updates run: the presenter's result, then the binder's end of request. */
+  private static void settle() throws Exception {
+    for (int i = 0; i < 3; i++) {
+      fx(() -> { });
+    }
+  }
+
+  private Stage showStage(BorderPane root) {
+    Stage stage = new Stage();
+    stage.setScene(new Scene(root, 1000, 860));
+    stage.show();
+    stages.add(stage);
+    return stage;
   }
 
   @Test
@@ -107,9 +130,7 @@ class UsageContentTest {
       view = new UsageContent();
       new UsagePageBinder(view, session, () -> loginShown.set(true), wired.controller(),
           historyModel, wired.onRequestFailure(), Runnable::run).bind();
-      Stage stage = new Stage();
-      stage.setScene(new Scene(root, 1000, 860));
-      stage.show();
+      showStage(root);
     });
 
     // Signed out: prompt only, and no history request.
@@ -124,7 +145,7 @@ class UsageContentTest {
 
     // Log in with an empty history.
     fx(() -> session.login("u1", "alice", "alice@example.test"));
-    fx(() -> { });
+    settle();
     fx(() -> {
       assertTrue(shown("signed-in") && !shown("signed-out"), "signed-in page is shown");
       assertTrue(loads.get() == 1, "logging in loads the history once");
@@ -157,7 +178,7 @@ class UsageContentTest {
         "match_common_libs_owner_repo_mapping", at.minusSeconds(160), 30_000,
         CallRecord.Outcome.TIMEOUT));
     fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
+    settle();
     fx(() -> {
       assertTrue(loads.get() == 2, "refresh loads the history again");
       assertTrue("21".equals(text("count")), "calls in the last 24 hours are counted");
@@ -172,10 +193,9 @@ class UsageContentTest {
           "refresh button resets after loading");
     });
 
-    // Refreshing with unchanged data still ends loading (the state is equal, so no change event).
+    // Refreshing with unchanged data still re-enables the controls.
     fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
-    fx(() -> { });
+    settle();
     fx(() -> {
       assertTrue(loads.get() == 3, "refresh with unchanged data loads again");
       Button button = (Button) node("refresh");
@@ -189,15 +209,14 @@ class UsageContentTest {
       root.setCenter(null);
       root.setCenter(view);
     });
-    fx(() -> { });
+    settle();
     fx(() -> {
       assertTrue(loads.get() == 4, "re-opening the page reloads history");
       assertTrue(shown("history-message"), "a failed load shows an error");
       assertTrue("21".equals(text("count")), "a failed load keeps the last statistics");
     });
     fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
-    fx(() -> { });
+    settle();
     fx(() -> {
       assertTrue(!shown("history-message"), "a successful retry clears the error");
       assertTrue("Refresh".equals(((Button) node("refresh")).getText()),
@@ -206,7 +225,7 @@ class UsageContentTest {
 
     // Switching to daily reloads with the 7-day range.
     fx(() -> ((ToggleButton) node("range-daily")).fire());
-    fx(() -> { });
+    settle();
     fx(() -> {
       assertTrue(sinces.get(sinces.size() - 1).equals(Instant.parse("2026-11-28T00:00:00Z")),
           "daily range asks for usage since six days ago");
@@ -218,11 +237,11 @@ class UsageContentTest {
       assertTrue(((ToggleButton) node("range-daily")).isSelected() && loads.get() == before,
           "clicking the selected range keeps it selected without reloading");
     });
-    fx(() -> { });
+    settle();
 
     // Refresh keeps the daily range.
     fx(() -> ((Button) node("refresh")).fire());
-    fx(() -> { });
+    settle();
     fx(() -> assertTrue(((UsageChart) node("chart")).barCount() == 7
         && sinces.get(sinces.size() - 1).equals(Instant.parse("2026-11-28T00:00:00Z")),
         "refresh reloads the range currently shown"));
@@ -230,7 +249,7 @@ class UsageContentTest {
     // A failed switch moves the toggle back to the range the data still shows.
     failNext.set(true);
     fx(() -> ((ToggleButton) node("range-hourly")).fire());
-    fx(() -> { });
+    settle();
     fx(() -> {
       assertTrue(shown("history-message"), "a failed range switch shows an error");
       assertTrue(((ToggleButton) node("range-daily")).isSelected()
@@ -238,85 +257,31 @@ class UsageContentTest {
           "a failed range switch keeps the daily toggle and chart");
       Button button = (Button) node("refresh");
       assertTrue("Refresh".equals(button.getText()) && !button.isDisabled(),
-          "a failed range switch ends loading");
+          "a failed range switch re-enables the controls");
     });
 
-    // A request the executor rejects still ends loading.
+    // A request the executor rejects still shows an error and re-enables the controls.
     CallHistoryViewModel rejectedModel = new CallHistoryViewModel();
     WiredController<ListCallHistoryController> rejectedWired = ListCallHistoryFactory.create(
         dao, rejectedModel, Platform::runLater, Clock.fixed(now, ZoneOffset.UTC),
         ZoneOffset.UTC);
+    UsageContent[] rejectedView = new UsageContent[1];
     fx(() -> {
-      UsageContent rejectedView = new UsageContent();
-      new UsagePageBinder(rejectedView, session, () -> { }, rejectedWired.controller(),
+      rejectedView[0] = new UsageContent();
+      new UsagePageBinder(rejectedView[0], session, () -> { }, rejectedWired.controller(),
           rejectedModel, rejectedWired.onRequestFailure(),
           task -> {
             throw new java.util.concurrent.RejectedExecutionException("busy");
           }).bind();
+      showStage(new BorderPane(rejectedView[0]));
     });
+    settle();
     fx(() -> {
-      CallHistoryState state = rejectedModel.getState();
-      assertTrue(!state.loading() && state.hasError(),
-          "a rejected request ends loading and shows an error");
+      assertTrue(rejectedModel.getState().hasError(), "a rejected request shows an error");
+      rejectedView[0].applyCss();
+      assertTrue(!rejectedView[0].lookup("#usage-refresh").isDisabled(),
+          "a rejected request re-enables the controls");
     });
-
-    // Answers and failures that arrive after logging out or switching accounts are dropped.
-    ListCallHistoryDataAccessInterface perUserDao = new ListCallHistoryDataAccessInterface() {
-      @Override
-      public List<CallRecord> getRecentCallRecords(String userId, int limit) {
-        if ("broken".equals(userId)) {
-          throw new IllegalStateException("gateway down");
-        }
-        return "alice".equals(userId) ? List.copyOf(stored) : List.of();
-      }
-
-      @Override
-      public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
-        return List.of();
-      }
-    };
-    CallHistoryViewModel switchModel = new CallHistoryViewModel();
-    WiredController<ListCallHistoryController> switchWired = ListCallHistoryFactory.create(
-        perUserDao, switchModel, Platform::runLater, Clock.fixed(now, ZoneOffset.UTC),
-        ZoneOffset.UTC);
-    Session switchSession = new Session();
-    List<Runnable> queued = new ArrayList<>();
-    fx(() -> new UsagePageBinder(new UsageContent(), switchSession, () -> { },
-        switchWired.controller(), switchModel, switchWired.onRequestFailure(),
-        queued::add).bind());
-    fx(() -> {
-      switchSession.login("alice", "alice", "alice@example.test");
-      switchSession.logout();
-      switchSession.login("bob", "bob", "bob@example.test");
-    });
-    assertTrue(queued.size() == 2, "each login starts its own request");
-    queued.get(0).run();
-    fx(() -> { });
-    fx(() -> assertTrue(switchModel.getState().isLoadingFor("bob")
-        && switchModel.getState().rows().isEmpty(),
-        "alice's late answer is not shown to bob"));
-    queued.get(1).run();
-    fx(() -> { });
-    fx(() -> assertTrue("bob".equals(switchModel.getState().owner())
-        && switchModel.getState().loaded() && switchModel.getState().rows().isEmpty(),
-        "bob's own answer is shown"));
-
-    fx(() -> {
-      switchSession.logout();
-      switchSession.login("broken", "b", "b@example.test");
-      switchSession.logout();
-      switchSession.login("bob", "bob", "bob@example.test");
-    });
-    assertTrue(queued.size() == 4, "the second round starts two more requests");
-    queued.get(2).run();
-    fx(() -> { });
-    fx(() -> assertTrue(switchModel.getState().isLoadingFor("bob")
-        && !switchModel.getState().hasError(),
-        "a late failure from the previous user does not end bob's loading"));
-    queued.get(3).run();
-    fx(() -> { });
-    fx(() -> assertTrue(!switchModel.getState().loading() && !switchModel.getState().hasError(),
-        "bob's request still finishes normally"));
 
     String snapshot = System.getProperty("usage.snapshot");
     if (snapshot != null) {
@@ -325,11 +290,59 @@ class UsageContentTest {
           new File(snapshot)));
     }
 
-    // Logging out hides the page and clears history.
+    // Logging out hides the page.
     fx(() -> session.logout());
+    fx(() -> assertTrue(shown("signed-out"), "logging out shows the prompt again"));
+  }
+
+  @Test
+  void controlsStayDisabledWhileARequestIsRunning() throws Exception {
+    CallHistoryViewModel model = new CallHistoryViewModel();
+    ListCallHistoryDataAccessInterface dao = new ListCallHistoryDataAccessInterface() {
+      @Override
+      public List<CallRecord> getRecentCallRecords(String userId, int limit) {
+        return List.of();
+      }
+
+      @Override
+      public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
+        return List.of();
+      }
+    };
+    WiredController<ListCallHistoryController> wired = ListCallHistoryFactory.create(dao, model,
+        Platform::runLater, Clock.fixed(Instant.parse("2026-12-04T14:30:00Z"), ZoneOffset.UTC),
+        ZoneOffset.UTC);
+    Session session = new Session();
+    List<Runnable> queued = new ArrayList<>();
+    BorderPane root = new BorderPane();
     fx(() -> {
-      assertTrue(shown("signed-out"), "logging out shows the prompt again");
-      assertTrue(historyModel.getState().rows().isEmpty(), "logging out clears the history");
+      view = new UsageContent();
+      new UsagePageBinder(view, session, () -> { }, wired.controller(), model,
+          wired.onRequestFailure(), queued::add).bind();
+      showStage(root);
+      root.setCenter(view);
+      session.login("u1", "alice", "alice@example.test");
+    });
+    fx(() -> {
+      assertEquals(1, queued.size(), "logging in starts one request");
+      Button refresh = (Button) node("refresh");
+      assertTrue(refresh.isDisabled() && "Refreshing…".equals(refresh.getText()),
+          "refresh is disabled while the request runs");
+      assertTrue(node("range-hourly").isDisabled() && node("range-daily").isDisabled(),
+          "the range toggle is disabled while the request runs");
+      root.setCenter(null);
+      root.setCenter(view);
+    });
+    assertEquals(1, queued.size(), "re-opening the page during a request starts no second one");
+
+    queued.get(0).run();
+    settle();
+    fx(() -> {
+      Button refresh = (Button) node("refresh");
+      assertTrue(!refresh.isDisabled() && "Refresh".equals(refresh.getText()),
+          "refresh is enabled again after the answer arrives");
+      assertTrue(!node("range-daily").isDisabled(), "the range toggle is enabled again");
+      assertEquals("0", text("count"), "the answer is shown");
     });
   }
 

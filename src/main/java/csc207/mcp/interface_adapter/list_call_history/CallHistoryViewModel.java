@@ -3,7 +3,7 @@ package csc207.mcp.interface_adapter.list_call_history;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 
-/** JavaFX-observable view model holding the gateway page's {@link CallHistoryState}. */
+/** JavaFX-observable view model holding the Usage page's {@link CallHistoryState}. */
 public class CallHistoryViewModel {
     private final ReadOnlyObjectWrapper<CallHistoryState> state =
             new ReadOnlyObjectWrapper<>(this, "state", CallHistoryState.initial());

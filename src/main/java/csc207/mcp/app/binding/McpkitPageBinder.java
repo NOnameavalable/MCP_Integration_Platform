@@ -14,7 +14,7 @@ import java.util.concurrent.Executor;
  * Connects the MCP kit page to the session, loading the user's saved MCP servers, and removing
  * servers from the MCP kit.
  */
-public final class McpkitPageBinder extends PageBinder {
+public final class McpkitPageBinder extends AsyncPageBinder {
   private final McpkitContent view;
   private final McpkitViewModel model;
   private final ListMcpkitController listController;

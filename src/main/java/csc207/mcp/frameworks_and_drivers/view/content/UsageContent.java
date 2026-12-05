@@ -164,20 +164,12 @@ public final class UsageContent extends ContentView {
         DashboardLayout.showSignedIn(signedInPane, signedOutPane, loggedIn);
     }
 
-    /** Renders loading, statistics, the usage chart, and recent calls from {@code state}. */
+    /** Renders statistics, the usage chart, and recent calls from {@code state}. */
     public void showHistory(CallHistoryState state) {
         Objects.requireNonNull(state);
         boolean loaded = state.loaded();
-        boolean loading = state.loading();
-        refresh.setDisable(loading);
-        refresh.setText(loading ? "Refreshing…" : "Refresh");
-        hourlyToggle.setDisable(loading);
-        dailyToggle.setDisable(loading);
-        if (!loading) {
-            // While loading, the toggle keeps the user's choice; afterwards it matches the data,
-            // which also moves it back when switching ranges failed.
-            selectRange(state.daily());
-        }
+        // The toggle matches the data shown, which also moves it back when a range switch failed.
+        selectRange(state.daily());
         successValue.setText(state.successRate());
         latencyValue.setText(state.averageLatency());
         successCaption.setText(state.statCaption());
@@ -195,6 +187,17 @@ public final class UsageContent extends ContentView {
         boolean empty = loaded && state.rows().isEmpty();
         emptyHistory.setVisible(empty);
         emptyHistory.setManaged(empty);
+    }
+
+    /**
+     * Disables Refresh and the range toggle while a request is running, so only one runs at a
+     * time, and enables them again once it has finished.
+     */
+    public void setRefreshing(boolean refreshing) {
+        refresh.setDisable(refreshing);
+        refresh.setText(refreshing ? "Refreshing…" : "Refresh");
+        hourlyToggle.setDisable(refreshing);
+        dailyToggle.setDisable(refreshing);
     }
 
     /** Binds the refresh button. */
