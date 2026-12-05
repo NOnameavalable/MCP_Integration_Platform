@@ -52,7 +52,8 @@
     -fx-border-color: #64748B;
 }
 
-#signup-submit {
+#signup-submit,
+.signup-confirmation .button {
     -fx-background-color: #374151;
     -fx-background-radius: 12;
     -fx-padding: 12 17;
@@ -62,7 +63,9 @@
 }
 
 #signup-submit:hover,
-#signup-submit:focused {
+#signup-submit:focused,
+.signup-confirmation .button:hover,
+.signup-confirmation .button:focused {
     -fx-background-color: #4B5563;
 }
 
@@ -80,4 +83,27 @@
 .signup-message {
     -fx-text-fill: #B42318;
     -fx-font-size: 12px;
+}
+
+/* Registration success dialog. */
+.signup-confirmation {
+    -fx-background-color: #F4F5F7;
+    -fx-padding: 18;
+}
+
+.signup-confirmation > .header-panel {
+    -fx-background-color: transparent;
+}
+
+.signup-confirmation > .header-panel .label {
+    -fx-font-size: 22px;
+    -fx-text-fill: #333943;
+    -fx-wrap-text: true;
+}
+
+.signup-confirmation > .content.label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #636C7B;
+    -fx-padding: 12 10 20 10;
+    -fx-wrap-text: true;
 }

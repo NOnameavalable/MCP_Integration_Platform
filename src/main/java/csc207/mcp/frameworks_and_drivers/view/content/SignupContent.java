@@ -184,7 +184,13 @@ public final class SignupContent extends ContentView {
     confirmation.setTitle("Account created");
     confirmation.setHeaderText("Welcome, " + registeredUsername + "!");
     confirmation.setContentText("You can now log in with your username or email.");
-    ((Button) confirmation.getDialogPane().lookupButton(ButtonType.OK)).setText("OK");
+    confirmation.getDialogPane().getStylesheets().add(Objects.requireNonNull(
+        getClass().getResource("/styles/signup.css")).toExternalForm());
+    confirmation.getDialogPane().getStyleClass().add("signup-confirmation");
+    confirmation.getDialogPane().setPrefWidth(460);
+    confirmation.setGraphic(null);
+    Button ok = (Button) confirmation.getDialogPane().lookupButton(ButtonType.OK);
+    ok.setText("OK");
     confirmation.show();
   }
 
