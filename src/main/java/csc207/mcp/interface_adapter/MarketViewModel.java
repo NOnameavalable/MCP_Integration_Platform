@@ -84,6 +84,10 @@ public final class MarketViewModel {
     /**
      * Immutable snapshot of the marketplace catalog state so each completed load emits one atomic
      * change notification.
+     *
+     * <p>Keep identity equality: do not override {@code equals} or turn this into a record. The
+     * page listens for state changes, and JavaFX skips a change whose new value equals the old
+     * one, so a retry that failed the same way again would leave the page stuck on loading.
      */
     public static final class State {
         private final boolean loaded;

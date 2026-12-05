@@ -73,8 +73,15 @@ public final class HomePageBinder extends AsyncPageBinder {
         (observable, before, state) -> syncAddedMcps(state));
     syncAddedMcps(mcpkitModel.getState());
 
+    view.setOnRetry(this::loadMarket);
     model.stateProperty().addListener((observable, before, state) -> renderMarket(state));
     renderMarket(model.getState());
+    runAsync(controller::execute);
+  }
+
+  /** Reloads the catalog after a failure; the presenter's next state replaces the loading view. */
+  private void loadMarket() {
+    view.showLoading();
     runAsync(controller::execute);
   }
 
@@ -129,7 +136,6 @@ public final class HomePageBinder extends AsyncPageBinder {
     if (!state.isLoaded() && state.getErrorMessage().isEmpty()) {
       view.showLoading();
     } else if (!state.isLoaded()) {
-      view.showMcps(state.getMcps());
       view.showError(state.getErrorMessage());
     } else if (state.getMcps().isEmpty()) {
       view.showEmpty();
@@ -145,13 +151,12 @@ public final class HomePageBinder extends AsyncPageBinder {
       return;
     }
     if (!result.isSuccessful()) {
-      view.showMcps(List.of());
       view.showError(result.getErrorMessage());
       return;
     }
     List<McpData> matched = result.getMatchedMcps();
     if (matched.isEmpty()) {
-      view.showEmpty();
+      view.showNoMatch(currentQuery);
     } else {
       view.showMcps(matched);
     }

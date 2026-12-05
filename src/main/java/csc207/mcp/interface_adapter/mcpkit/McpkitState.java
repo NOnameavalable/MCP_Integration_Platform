@@ -5,6 +5,10 @@ import java.util.List;
 
 /**
  * Immutable snapshot storing the UI presentation state for the user's Mcpkit view.
+ *
+ * <p>Keep identity equality: do not override {@code equals} or turn this into a record. The page
+ * listens for state changes, and JavaFX skips a change whose new value equals the old one, so a
+ * retry that failed the same way again would leave the page stuck on its loading state.
  */
 public class McpkitState {
     private final String message;

@@ -3,6 +3,7 @@ package csc207.mcp.frameworks_and_drivers.view.mcpcard;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
 import javafx.beans.value.ObservableDoubleValue;
@@ -26,7 +27,11 @@ public final class McpCardsPane extends VBox {
     private final CardContainer cardContainer;
     private final ScrollPane scrollPane;
     private final DoubleBinding scrollOffset;
+    private final VBox content;
+    private final Pane cardsView;
+    private final StackPane placeholderHolder;
     private Consumer<McpCard> cardRegistrar;
+    private boolean hasCards;
 
     /**
      * Creates a scrollable cards pane using a default {@link FlowCardContainer} with no top overlay
@@ -72,13 +77,13 @@ public final class McpCardsPane extends VBox {
                         ObservableDoubleValue topSpacerHeight,
                         ObservableDoubleValue clipTop) {
         this.cardContainer = Objects.requireNonNull(cardContainer);
-        Pane cardsView = Objects.requireNonNull(cardContainer.getView());
+        this.cardsView = Objects.requireNonNull(cardContainer.getView());
 
         getStylesheets().add(Objects.requireNonNull(
                 McpCardsPane.class.getResource("/styles/mcp-cards-scroll.css"),
                 "Missing /styles/mcp-cards-scroll.css").toExternalForm());
 
-        VBox content = new VBox();
+        content = new VBox();
         if (topSpacerHeight != null) {
             Region topSpacer = new Region();
             // Bind the spacer to the overlay's *expanded* height rather than its live height so the
@@ -122,6 +127,20 @@ public final class McpCardsPane extends VBox {
         DoubleBinding scrollableHeight = Bindings.createDoubleBinding(
                 () -> Math.max(0, content.getLayoutBounds().getHeight() - viewportHeight.get()),
                 content.layoutBoundsProperty(), viewportHeight);
+
+        // The placeholder fills exactly the space below the spacer, so showing it never makes the
+        // content scrollable and a coordinated overlay stays fully expanded.
+        placeholderHolder = new StackPane();
+        placeholderHolder.setMinWidth(0);
+        DoubleBinding placeholderHeight = Bindings.createDoubleBinding(
+                () -> Math.max(0, Math.floor(viewportHeight.get()
+                        - (topSpacerHeight == null ? 0 : topSpacerHeight.get()))),
+                topSpacerHeight == null
+                        ? new Observable[] {viewportHeight}
+                        : new Observable[] {viewportHeight, topSpacerHeight});
+        placeholderHolder.minHeightProperty().bind(placeholderHeight);
+        placeholderHolder.prefHeightProperty().bind(placeholderHeight);
+        placeholderHolder.maxHeightProperty().bind(placeholderHeight);
         // Convert JavaFX's normalized vvalue (0.0 at top, 1.0 at bottom) into pixel scroll offset.
         scrollOffset = scrollableHeight.multiply(scrollPane.vvalueProperty());
         ScrollBar scrollBar = createVerticalScrollBar(scrollPane, visibleHeight, scrollableHeight);
@@ -145,6 +164,21 @@ public final class McpCardsPane extends VBox {
     }
 
     /**
+     * Sets the node shown in place of the cards while there are none, the way
+     * {@code ListView.setPlaceholder} works. It fills the visible area below any top spacer.
+     *
+     * @param placeholder node to show when there are no cards, or {@code null} to show nothing
+     */
+    public void setPlaceholder(Region placeholder) {
+        if (placeholder == null) {
+            placeholderHolder.getChildren().clear();
+        } else {
+            placeholderHolder.getChildren().setAll(placeholder);
+        }
+        updateBody();
+    }
+
+    /**
      * Replaces the displayed cards and resets the vertical scroll position back to the top.
      *
      * @param cards the new {@link McpCard} items to display
@@ -155,7 +189,19 @@ public final class McpCardsPane extends VBox {
             cards.forEach(cardRegistrar);
         }
         cardContainer.setCards(cards);
+        hasCards = !cards.isEmpty();
+        updateBody();
         scrollPane.setVvalue(0);
+    }
+
+    private void updateBody() {
+        boolean showPlaceholder = !hasCards && !placeholderHolder.getChildren().isEmpty();
+        var body = content.getChildren();
+        if (showPlaceholder && !body.contains(placeholderHolder)) {
+            body.set(body.indexOf(cardsView), placeholderHolder);
+        } else if (!showPlaceholder && !body.contains(cardsView)) {
+            body.set(body.indexOf(placeholderHolder), cardsView);
+        }
     }
 
     /**
