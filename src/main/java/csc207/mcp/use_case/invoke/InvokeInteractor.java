@@ -40,19 +40,16 @@ public class InvokeInteractor implements InvokeInputBoundary {
 
     @Override
     public void authenticate(String apiKey, InvokeOutputBoundary presenter) {
-        if (resolveActiveApiKey(apiKey, presenter) != null) {
-            presenter.prepareAuthorized();
+        ApiKey activeKey = resolveActiveApiKey(apiKey, presenter);
+        if (activeKey != null) {
+            presenter.prepareAuthorized(
+                    new AuthenticatedCaller(activeKey.getOwnerUserId(), activeKey.getDisplayPrefix()));
         }
     }
 
     @Override
-    public void listTools(String apiKey, InvokeOutputBoundary presenter) {
-        ApiKey activeKey = resolveActiveApiKey(apiKey, presenter);
-        if (activeKey == null) {
-            return;
-        }
-
-        List<McpServer> mcpServers = dataAccess.getMcpkitByUserId(activeKey.getOwnerUserId());
+    public void listTools(AuthenticatedCaller caller, InvokeOutputBoundary presenter) {
+        List<McpServer> mcpServers = dataAccess.getMcpkitByUserId(caller.userId());
         List<McpData.ToolData> tools = new ArrayList<>();
         if (mcpServers != null) {
             for (McpServer mcpServer : mcpServers) {
@@ -66,13 +63,9 @@ public class InvokeInteractor implements InvokeInputBoundary {
 
     @Override
     public void callTool(InvokeInputData inputData, InvokeOutputBoundary presenter) {
-        ApiKey activeKey = resolveActiveApiKey(inputData.getKey(), presenter);
-        if (activeKey == null) {
-            return;
-        }
-
+        AuthenticatedCaller caller = inputData.getCaller();
         String toolName = inputData.getToolName();
-        McpServer server = findServerForTool(activeKey.getOwnerUserId(), toolName);
+        McpServer server = findServerForTool(caller.userId(), toolName);
         if (server == null) {
             presenter.prepareToolNotFound(toolName);
             return;
@@ -111,15 +104,15 @@ public class InvokeInteractor implements InvokeInputBoundary {
             presenter.prepareInternalError();
         }
         long durationMillis = Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
-        saveCallRecord(activeKey, server, toolName, startedAt, durationMillis, outcome);
+        saveCallRecord(caller, server, toolName, startedAt, durationMillis, outcome);
     }
 
     /** Records a routed call; a recording failure is logged and never fails the tool call. */
-    private void saveCallRecord(ApiKey key, McpServer server, String toolName, Instant startedAt,
-            long durationMillis, CallRecord.Outcome outcome) {
+    private void saveCallRecord(AuthenticatedCaller caller, McpServer server, String toolName,
+            Instant startedAt, long durationMillis, CallRecord.Outcome outcome) {
         try {
-            callRecordDataAccess.saveCallRecord(new CallRecord(key.getOwnerUserId(),
-                    key.getDisplayPrefix(), server.getMcpId(), server.getMcpName(), toolName,
+            callRecordDataAccess.saveCallRecord(new CallRecord(caller.userId(),
+                    caller.keyDisplayPrefix(), server.getMcpId(), server.getMcpName(), toolName,
                     startedAt, durationMillis, outcome));
         } catch (RuntimeException e) {
             LOGGER.log(System.Logger.Level.WARNING,

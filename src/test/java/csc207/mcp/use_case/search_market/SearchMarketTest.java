@@ -8,14 +8,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.interface_adapter.search_market.SearchMarketController;
 import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Checks for the name-only search flow. */
+/** Checks for the marketplace search flow. */
 class SearchMarketTest {
-    private static final List<String> NAMES =
-            List.of("Weather", "Web Browser", "Web Search", "Calendar", "Web Browser");
+    private static final List<McpData> NAMES = List.of(
+            mcp("weather", "Weather"),
+            mcp("browser-1", "Web Browser"),
+            mcp("web-search", "Web Search"),
+            mcp("calendar", "Calendar"),
+            mcp("browser-2", "Web Browser"));
 
     private SearchMarketViewModel model;
     private SearchMarketController controller;
@@ -27,11 +32,13 @@ class SearchMarketTest {
     }
 
     @Test
-    void ranksCaseInsensitiveMatchesAndRemovesDuplicates() {
+    void ranksCaseInsensitiveMatchesAndKeepsCatalogOrderForTies() {
         controller.execute(" WEB ", NAMES);
         assertTrue(model.isSuccessful());
-        assertEquals(List.of("Web Browser", "Web Search", "Weather"), model.getMatchedNames(),
-                "Search is case-insensitive, ranks stronger matches first, and removes duplicates");
+        assertEquals(List.of("browser-1", "web-search", "browser-2", "weather"),
+                model.getMatchedMcps().stream().map(McpData::mcpId).toList(),
+                "Search is case-insensitive, ranks stronger matches first, and keeps catalog "
+                        + "order for servers with the same score");
     }
 
     @Test
@@ -48,7 +55,7 @@ class SearchMarketTest {
     @Test
     void noMatchesGivesAnEmptyResult() {
         controller.execute("zzz", NAMES);
-        assertTrue(model.isSuccessful() && model.getMatchedNames().isEmpty(),
+        assertTrue(model.isSuccessful() && model.getMatchedMcps().isEmpty(),
                 "No matches returns an empty result");
     }
 
@@ -57,5 +64,9 @@ class SearchMarketTest {
         controller.execute(null, NAMES);
         assertFalse(model.isSuccessful());
         assertFalse(model.getErrorMessage().isEmpty(), "Missing keyword reports failure");
+    }
+
+    private static McpData mcp(String id, String name) {
+        return new McpData(id, name, "", "https://example.test/mcp/" + id, List.of());
     }
 }

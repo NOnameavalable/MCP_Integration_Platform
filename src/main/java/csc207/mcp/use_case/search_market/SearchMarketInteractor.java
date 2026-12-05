@@ -1,12 +1,12 @@
 package csc207.mcp.use_case.search_market;
 
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import csc207.mcp.use_case.mcp_data.McpData;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
-/** Ranks the server names supplied by the marketplace view. */
+/** Ranks marketplace servers by how closely their names match the keyword. */
 public final class SearchMarketInteractor implements SearchMarketInputBoundary {
     private final SearchMarketOutputBoundary presenter;
     private final NameScorer nameScorer;
@@ -27,28 +27,28 @@ public final class SearchMarketInteractor implements SearchMarketInputBoundary {
         if (keyword.isBlank()) {
             return;
         }
-        List<String> matchedNames;
+        List<McpData> matchedMcps;
         try {
-            matchedNames = searchServerNames(keyword, data.getServerNames());
+            matchedMcps = rankMatches(keyword, data.getCatalog());
         } catch (RuntimeException failure) {
             presenter.prepareFailView("Unable to search marketplace servers. Please try again.");
             return;
         }
-        presenter.prepareSuccessView(new SearchMarketOutputData(keyword, matchedNames));
+        presenter.prepareSuccessView(new SearchMarketOutputData(keyword, matchedMcps));
     }
 
-    /** Scores each name once and keeps the catalog order for ties. */
-    private List<String> searchServerNames(String keyword, List<String> serverNames) {
-        Map<String, Double> scores = new LinkedHashMap<>();
-        for (String serverName : new LinkedHashSet<>(serverNames)) {
-            double score = nameScorer.score(serverName, keyword);
+    private List<McpData> rankMatches(String keyword, List<McpData> catalog) {
+        List<ScoredMcp> matches = new ArrayList<>();
+        for (McpData mcp : catalog) {
+            double score = nameScorer.score(mcp.name(), keyword);
             if (score > 0.0) {
-                scores.put(serverName, score);
+                matches.add(new ScoredMcp(mcp, score));
             }
         }
-        return scores.entrySet().stream()
-                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-                .map(Map.Entry::getKey)
-                .toList();
+        // List.sort is stable, so equal scores retain their catalog order.
+        matches.sort(Comparator.comparingDouble(ScoredMcp::score).reversed());
+        return matches.stream().map(ScoredMcp::mcp).toList();
     }
+
+    private record ScoredMcp(McpData mcp, double score) {}
 }

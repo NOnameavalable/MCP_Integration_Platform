@@ -3,9 +3,10 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.AddToMcpkitFactory;
-import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.binding.HomePageBinder;
+import csc207.mcp.entity.McpServer;
+import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.load_mcps.LoadMcpsController;
@@ -29,7 +30,6 @@ import javafx.concurrent.Task;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.stage.Stage;
-import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -222,16 +222,13 @@ class HomeContentTest {
       }
 
       @Override
-      public void save(String userId, String serverId) {
+      public List<McpServer> save(String userId, String serverId) {
         throw new AssertionError("MCP kit must not be modified");
       }
     }, mcpkitModel, session, Runnable::run);
-    var list = ListMcpkitFactory.create(userId -> {
-      throw new AssertionError("MCP kit must not be listed");
-    }, mcpkitModel, Runnable::run);
     return new HomePageBinder(view, model, controller, onRequestFailure, searchModel,
         SearchMarketFactory.create(searchModel, Runnable::run), mcpkitModel, add.controller(),
-        add.onRequestFailure(), list.controller(), session, showLogin, showSignup, executor);
+        add.onRequestFailure(), session, showLogin, showSignup, executor);
   }
 
   private static Form open(Stage stage) {

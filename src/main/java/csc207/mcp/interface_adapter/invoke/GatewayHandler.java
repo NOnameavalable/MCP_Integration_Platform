@@ -1,5 +1,6 @@
 package csc207.mcp.interface_adapter.invoke;
 
+import csc207.mcp.use_case.invoke.AuthenticatedCaller;
 import csc207.mcp.use_case.invoke.InvokeInputBoundary;
 import csc207.mcp.use_case.invoke.InvokeInputData;
 import java.util.Map;
@@ -25,7 +26,8 @@ public class GatewayHandler {
         InvokePresenter presenter = new InvokePresenter();
 
         inputBoundary.authenticate(key, presenter);
-        if (!presenter.isAuthorized()) {
+        AuthenticatedCaller caller = presenter.getCaller();
+        if (caller == null) {
             return presenter.getResponse();
         }
 
@@ -74,15 +76,16 @@ public class GatewayHandler {
         switch (method) {
             case "initialize" -> presenter.prepareInitialize();
             case "ping" -> presenter.preparePing();
-            case "tools/list" -> inputBoundary.listTools(key, presenter);
-            case "tools/call" -> handleToolsCall(key, root, presenter);
+            case "tools/list" -> inputBoundary.listTools(caller, presenter);
+            case "tools/call" -> handleToolsCall(caller, root, presenter);
             default -> presenter.prepareMethodNotFound(method);
         }
 
         return presenter.getResponse();
     }
 
-    private void handleToolsCall(String key, JSONObject root, InvokePresenter presenter) {
+    private void handleToolsCall(AuthenticatedCaller caller, JSONObject root,
+            InvokePresenter presenter) {
         Object rawParams = root.opt("params");
         if (!(rawParams instanceof JSONObject params)) {
             presenter.prepareInvalidParams("Invalid params: params object is required");
@@ -105,6 +108,6 @@ public class GatewayHandler {
             arguments = argsJson.toMap();
         }
 
-        inputBoundary.callTool(new InvokeInputData(key, toolName, arguments), presenter);
+        inputBoundary.callTool(new InvokeInputData(caller, toolName, arguments), presenter);
     }
 }

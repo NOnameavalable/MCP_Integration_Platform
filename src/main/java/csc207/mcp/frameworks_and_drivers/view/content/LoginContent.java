@@ -45,7 +45,7 @@ public final class LoginContent extends ContentView {
     VBox heading = new VBox(6, title, subtitle);
     VBox.setMargin(heading, new Insets(0, 0, 10, 0));
 
-    configureField(identifierInput, "Enter your username", "Username or email");
+    configureField(identifierInput, "Enter your username or email", "Username or email");
     configureField(passwordInput, "Enter your password", "Password");
     identifierInput.setOnAction(event -> passwordInput.requestFocus());
     passwordInput.setOnAction(event -> submit());

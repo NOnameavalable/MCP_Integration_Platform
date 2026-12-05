@@ -1,5 +1,8 @@
 package csc207.mcp.use_case.add_to_mcpkit;
 
+import csc207.mcp.entity.McpServer;
+import csc207.mcp.use_case.mcp_data.McpDataMapper;
+import java.util.List;
 import java.util.Objects;
 
 /** Adds one catalog server to the current user's MCP kit. */
@@ -38,13 +41,14 @@ public final class AddToMcpkitInteractor implements AddToMcpkitInputBoundary {
             return;
         }
 
+        List<McpServer> mcpkit;
         try {
-            dataAccess.save(userId, serverId);
+            mcpkit = dataAccess.save(userId, serverId);
         } catch (RuntimeException failure) {
             presenter.prepareFailView("Unable to add the MCP server to your MCP kit. Please try again.");
             return;
         }
 
-        presenter.prepareSuccessView(new AddToMcpkitOutputData(userId, serverId));
+        presenter.prepareSuccessView(new AddToMcpkitOutputData(McpDataMapper.fromAll(mcpkit)));
     }
 }

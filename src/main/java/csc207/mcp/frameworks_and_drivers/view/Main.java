@@ -117,7 +117,7 @@ public class Main extends Application {
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
                 loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), searchMarketModel,
                 searchMarketController, mcpkitViewModel, addToMcpkitWired.controller(),
-                addToMcpkitWired.onRequestFailure(), listMcpkitWired.controller(), session,
+                addToMcpkitWired.onRequestFailure(), session,
                 showLogin, () -> root.setCenter(signup), loadMcpsWorker);
         homeBinder.bind();
 

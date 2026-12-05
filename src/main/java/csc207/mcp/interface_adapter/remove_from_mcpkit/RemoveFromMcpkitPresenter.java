@@ -10,6 +10,9 @@ import javafx.application.Platform;
 
 /** Updates JavaFX-observable MCP kit state for removal operations on the UI thread. */
 public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary {
+    static final String REMOVED_MESSAGE = "Removed from your MCP kit.";
+    static final String NOT_IN_MCPKIT_MESSAGE = "This server is not in your MCP kit.";
+
     private final McpkitViewModel mcpkitViewModel;
     private final Consumer<Runnable> uiDispatcher;
 
@@ -25,11 +28,11 @@ public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary
     @Override
     public void prepareView(RemoveFromMcpkitOutputData outputData) {
         Objects.requireNonNull(outputData);
-        String statusText = outputData.isSuccess() ? "success" : "failed";
-        String message = statusText + ", mcp:" + outputData.getMcpName() + ", mcpid:"
-                + outputData.getMcpId() + "," + outputData.getMessage();
+        String message = outputData.isRemoved()
+                ? REMOVED_MESSAGE
+                : NOT_IN_MCPKIT_MESSAGE;
         uiDispatcher.accept(() -> mcpkitViewModel.setState(
-                new McpkitState(message, outputData.isSuccess(), outputData.getMcpkitList())));
+                new McpkitState(message, outputData.isRemoved(), outputData.getMcpkitList())));
     }
 
     /** Presents a sanitized MCP kit failure message when a background request cannot complete. */

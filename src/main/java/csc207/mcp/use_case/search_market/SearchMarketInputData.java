@@ -1,25 +1,26 @@
 package csc207.mcp.use_case.search_market;
 
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 
 /**
- * Carries the keyword and the currently loaded marketplace server names.
+ * Carries the keyword and the currently loaded marketplace catalog.
  * Input validation and search processing are handled by the search interactor.
  */
 public class SearchMarketInputData {
     /** The keyword entered to search for marketplace servers. */
     private final String keyword;
-    private final List<String> serverNames;
+    private final List<McpData> catalog;
 
     /**
      * Creates the input data for a marketplace search request.
      *
      * @param keyword the keyword used to search for marketplace servers
-     * @param serverNames the server names from the loaded marketplace catalog
+     * @param catalog the loaded marketplace servers in catalog order
      */
-    public SearchMarketInputData(String keyword, List<String> serverNames) {
+    public SearchMarketInputData(String keyword, List<McpData> catalog) {
         this.keyword = keyword;
-        this.serverNames = List.copyOf(serverNames);
+        this.catalog = List.copyOf(catalog);
     }
 
     /**
@@ -31,8 +32,8 @@ public class SearchMarketInputData {
         return keyword;
     }
 
-    /** Returns the names in their original catalog order. */
-    public List<String> getServerNames() {
-        return serverNames;
+    /** Returns the servers in their original catalog order. */
+    public List<McpData> getCatalog() {
+        return catalog;
     }
 }

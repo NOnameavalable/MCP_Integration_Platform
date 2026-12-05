@@ -2,8 +2,8 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.RemoveFromMcpkitFactory;
-import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.McpkitPageBinder;
+import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ExpandableSidebar;
@@ -16,6 +16,7 @@ import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -153,29 +154,9 @@ public final class McpkitContentPreview {
 
     private static RemoveFromMcpkitDataAccessInterface inMemoryRemoveDao(
             List<McpServer> savedMcpkit) {
-        return new RemoveFromMcpkitDataAccessInterface() {
-            @Override
-            public boolean userExists(String userId) {
-                return true;
-            }
-
-            @Override
-            public McpServer getMcpById(String mcpId) {
-                return savedMcpkit.stream()
-                        .filter(server -> server.getMcpId().equals(mcpId))
-                        .findFirst()
-                        .orElse(null);
-            }
-
-            @Override
-            public List<McpServer> getMcpkitByUserId(String userId) {
-                return List.copyOf(savedMcpkit);
-            }
-
-            @Override
-            public void removeFromUserMcpkit(String userId, String mcpId) {
-                savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
-            }
+        return (userId, mcpId) -> {
+            boolean removed = savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
+            return new RemoveResult(removed, savedMcpkit);
         };
     }
 }
