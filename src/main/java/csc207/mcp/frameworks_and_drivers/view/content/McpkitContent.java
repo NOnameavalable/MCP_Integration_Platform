@@ -159,8 +159,7 @@ public final class McpkitContent extends ContentView {
         return createCenteredStatePane(
                 "/icons/lucide/wrench.png",
                 "Your MCP kit is empty",
-                "Add MCP servers from the marketplace so your API key can expose their tools to"
-                        + " Claude Desktop or other MCP clients.",
+                "Add servers from the marketplace to use their tools in your MCP client.",
                 null);
     }
 
