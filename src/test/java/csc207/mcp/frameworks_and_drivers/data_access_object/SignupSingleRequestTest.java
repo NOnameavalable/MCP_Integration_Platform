@@ -59,7 +59,7 @@ class SignupSingleRequestTest {
         signup.execute(new SignupInputData("bob", " alice@EXAMPLE.com ", "other", "other"));
         assertTrue(requests.get() == 3, "Duplicate email sends one save request");
         assertTrue(result.failures == 2 && result.successes == 1, "409 email conflict reports failure");
-        assertTrue(result.error.equals("This username or email is already registered."),
+        assertTrue(result.error == csc207.mcp.use_case.signup.SignupFailure.ALREADY_REGISTERED,
                 "Duplicate-account message is presented");
         assertTrue(sqlite.findByIdentifier("alice").getPasswordHash().equals("hash:secret"),
                 "Duplicate attempts preserve the original credentials");
@@ -72,8 +72,11 @@ class SignupSingleRequestTest {
     private static final class Result implements SignupOutputBoundary {
         int successes;
         int failures;
-        String error;
+        csc207.mcp.use_case.signup.SignupFailure error;
         @Override public void prepareSuccessView(SignupOutputData data) { successes++; }
-        @Override public void prepareFailView(String message) { failures++; error = message; }
+        @Override public void prepareFailView(csc207.mcp.use_case.signup.SignupFailure failure) {
+            failures++;
+            error = failure;
+        }
     }
 }

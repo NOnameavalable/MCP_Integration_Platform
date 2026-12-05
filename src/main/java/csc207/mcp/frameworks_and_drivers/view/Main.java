@@ -19,6 +19,7 @@ import csc207.mcp.app.binding.UsagePageBinder;
 import csc207.mcp.app.binding.PageBinder;
 import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.app.binding.McpkitPageBinder;
+import csc207.mcp.app.binding.NoticeBinder;
 import csc207.mcp.frameworks_and_drivers.view.content.AccountContent;
 import csc207.mcp.frameworks_and_drivers.view.content.ContentView;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
@@ -34,12 +35,14 @@ import csc207.mcp.frameworks_and_drivers.view.navigation.Header;
 import csc207.mcp.frameworks_and_drivers.view.navigation.PlatformHeader;
 import csc207.mcp.frameworks_and_drivers.view.navigation.Sidebar;
 import csc207.mcp.frameworks_and_drivers.view.navigation.ToggleableSidebar;
+import csc207.mcp.frameworks_and_drivers.view.toast.ToastStack;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
 import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
@@ -77,6 +80,8 @@ public class Main extends Application {
     });
     private final MarketViewModel marketViewModel = new MarketViewModel();
     private final McpkitViewModel mcpkitViewModel = new McpkitViewModel();
+    /** Shared by the presenters; its notices are shown as toasts. */
+    private final NoticeViewModel notices = new NoticeViewModel();
 
     /**
      * Initializes bundled fonts, wires all content pages and use-case factories, configures the
@@ -93,12 +98,12 @@ public class Main extends Application {
         // ===== 2. Pages & Use Case Wiring =====
         // -- Auth (Login & Signup) --
         LoginViewModel loginModel = new LoginViewModel();
-        var loginWired = LoginFactory.create(loginModel);
+        var loginWired = LoginFactory.create(loginModel, notices);
         LoginContent login = new LoginContent();
         SignupContent signup = new SignupContent();
         SignupViewModel signupModel = new SignupViewModel();
         Runnable showLogin = () -> root.setCenter(login);
-        var signupWired = SignupFactory.create(signupModel);
+        var signupWired = SignupFactory.create(signupModel, notices);
         PageBinder signupBinder = new SignupPageBinder(signup, signupWired.controller(),
                 signupModel, signupWired.onRequestFailure(), showLogin, signupWorker);
         signupBinder.bind();
@@ -111,7 +116,7 @@ public class Main extends Application {
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
         var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
-        var addToMcpkitWired = AddToMcpkitFactory.create(mcpkitViewModel, session);
+        var addToMcpkitWired = AddToMcpkitFactory.create(notices, mcpkitViewModel, session);
         SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
         var searchMarketController = SearchMarketFactory.create(searchMarketModel);
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
@@ -125,8 +130,8 @@ public class Main extends Application {
         AccountContent account = new AccountContent();
         CreateApiKeyViewModel createKeyModel = new CreateApiKeyViewModel();
         RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
-        var createKeyWired = CreateApiKeyFactory.create(createKeyModel);
-        var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel);
+        var createKeyWired = CreateApiKeyFactory.create(createKeyModel, notices);
+        var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel, notices);
         PageBinder accountBinder = new AccountPageBinder(account, session, showLogin,
                 createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
                 revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
@@ -134,7 +139,7 @@ public class Main extends Application {
 
         // -- MCP kit (Mcpkit) --
         McpkitContent mcpkit = new McpkitContent();
-        var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(mcpkitViewModel);
+        var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(notices, mcpkitViewModel);
         PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
                 listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
                 removeFromMcpkitWired.controller(), removeFromMcpkitWired.onRequestFailure(),
@@ -192,7 +197,11 @@ public class Main extends Application {
         });
 
         // -- Scene & Stage --
-        StackPane sceneRoot = new StackPane(root, expandedCardOverlay);
+        // -- Toasts --
+        ToastStack toasts = new ToastStack();
+        new NoticeBinder(notices, toasts).bind();
+
+        StackPane sceneRoot = new StackPane(root, expandedCardOverlay, toasts);
         Scene scene = new Scene(sceneRoot, 1000, 700);
         scene.getStylesheets().add(stylesheet("background.css"));
         expandedCardOverlay.attach(scene, stage);

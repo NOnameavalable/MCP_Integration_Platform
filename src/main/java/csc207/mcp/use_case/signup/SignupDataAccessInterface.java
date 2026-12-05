@@ -12,7 +12,7 @@ public interface SignupDataAccessInterface {
      *
      * @param user the new user to persist
      * @throws IllegalArgumentException if the username or email is already registered
-     * @throws IllegalStateException if the user cannot be saved
+     * @throws csc207.mcp.use_case.common.DataAccessException if the user cannot be saved
      */
     void save(User user);
 }

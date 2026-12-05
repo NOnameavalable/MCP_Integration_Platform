@@ -13,7 +13,7 @@ public interface SignupOutputBoundary {
     /**
      * Presents an unsuccessful registration.
      *
-     * @param errorMessage a user-facing explanation without credentials or hashes
+     * @param failure why the registration failed
      */
-    void prepareFailView(String errorMessage);
+    void prepareFailView(SignupFailure failure);
 }

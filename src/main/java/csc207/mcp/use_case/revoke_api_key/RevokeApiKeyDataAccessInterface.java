@@ -11,7 +11,7 @@ public interface RevokeApiKeyDataAccessInterface {
      *
      * @param keyId the non-secret key record identifier, not the full API key
      * @return the key record, or empty if no such key exists
-     * @throws IllegalStateException if storage cannot be queried
+     * @throws csc207.mcp.use_case.common.DataAccessException if storage cannot be queried
      */
     Optional<ApiKey> findById(String keyId);
 
@@ -24,7 +24,7 @@ public interface RevokeApiKeyDataAccessInterface {
      * @param keyId the non-secret identifier of the key to revoke
      * @param ownerUserId the identity obtained from authenticated user context
      * @throws IllegalArgumentException if the key is missing or belongs to another user
-     * @throws IllegalStateException if revocation cannot be persisted
+     * @throws csc207.mcp.use_case.common.DataAccessException if revocation cannot be persisted
      */
     void revoke(String keyId, String ownerUserId);
 }

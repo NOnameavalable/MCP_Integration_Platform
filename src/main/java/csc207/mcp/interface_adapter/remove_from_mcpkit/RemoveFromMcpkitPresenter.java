@@ -2,44 +2,66 @@ package csc207.mcp.interface_adapter.remove_from_mcpkit;
 
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.notice.CommonNotices;
+import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitFailure;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitOutputBoundary;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitOutputData;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 
-/** Updates JavaFX-observable MCP kit state for removal operations on the UI thread. */
+/**
+ * Shows the result of removing a server from the MCP kit as a toast, and on success replaces the
+ * MCP kit list with the one read after the delete.
+ *
+ * <p>Failures only publish a toast and leave the list untouched.
+ */
 public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary {
-    static final String REMOVED_MESSAGE = "Removed from your MCP kit.";
-    static final String NOT_IN_MCPKIT_MESSAGE = "This server is not in your MCP kit.";
-
+    private final NoticeViewModel notices;
     private final McpkitViewModel mcpkitViewModel;
     private final Consumer<Runnable> uiDispatcher;
 
-    public RemoveFromMcpkitPresenter(McpkitViewModel mcpkitViewModel) {
-        this(mcpkitViewModel, RemoveFromMcpkitPresenter::dispatchToJavaFx);
+    public RemoveFromMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel) {
+        this(notices, mcpkitViewModel, RemoveFromMcpkitPresenter::dispatchToJavaFx);
     }
 
-    public RemoveFromMcpkitPresenter(McpkitViewModel mcpkitViewModel, Consumer<Runnable> uiDispatcher) {
+    /** Allows tests to apply list updates without starting the JavaFX toolkit. */
+    public RemoveFromMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel,
+            Consumer<Runnable> uiDispatcher) {
+        this.notices = Objects.requireNonNull(notices);
         this.mcpkitViewModel = Objects.requireNonNull(mcpkitViewModel);
         this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
     }
 
     @Override
-    public void prepareView(RemoveFromMcpkitOutputData outputData) {
+    public void prepareSuccessView(RemoveFromMcpkitOutputData outputData) {
         Objects.requireNonNull(outputData);
-        String message = outputData.isRemoved()
-                ? REMOVED_MESSAGE
-                : NOT_IN_MCPKIT_MESSAGE;
         uiDispatcher.accept(() -> mcpkitViewModel.setState(
-                new McpkitState(message, outputData.isRemoved(), outputData.getMcpkitList())));
+                new McpkitState("", true, outputData.getMcpkitList())));
+        notices.publish(outputData.isRemoved()
+                ? Notice.success("Removed from your MCP kit", "")
+                : Notice.info("Already removed", "This server was not in your MCP kit."));
     }
 
-    /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
+    @Override
+    public void prepareFailView(RemoveFromMcpkitFailure failure) {
+        Objects.requireNonNull(failure);
+        notices.publish(switch (failure) {
+            case NOT_LOGGED_IN -> Notice.error("Please log in", "Log in to change your MCP kit.");
+            case SERVER_UNREACHABLE -> CommonNotices.serverUnreachable();
+            case NOT_CONFIGURED -> CommonNotices.notConfigured();
+            case UNEXPECTED -> CommonNotices.unexpected();
+        });
+    }
+
+    /**
+     * Fallback for an exception that escaped the interactor; network and configuration failures
+     * are reported through {@link #prepareFailView}, so what is left is a bug.
+     */
     public void prepareRequestFailureView() {
-        uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(
-                "Unable to remove the MCP server from your MCP kit. Please try again.",
-                false, mcpkitViewModel.getState().getMcpkitList())));
+        notices.publish(CommonNotices.unexpected());
     }
 
     private static void dispatchToJavaFx(Runnable action) {

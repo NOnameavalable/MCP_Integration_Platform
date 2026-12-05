@@ -102,7 +102,7 @@ class AddToMcpkitDaoTest {
                     "success presents the committed MCP kit");
         }
 
-        public void prepareFailView(String message) {
+        public void prepareFailView(csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitFailure failure) {
             failures++;
         }
     }

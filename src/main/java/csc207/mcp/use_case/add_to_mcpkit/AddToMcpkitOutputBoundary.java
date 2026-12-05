@@ -14,7 +14,7 @@ public interface AddToMcpkitOutputBoundary {
     /**
      * Presents a MCP kit addition failure.
      *
-     * @param errorMessage the reason the MCP kit addition failed
+     * @param failure why the MCP kit addition failed
      */
-    void prepareFailView(String errorMessage);
+    void prepareFailView(AddToMcpkitFailure failure);
 }

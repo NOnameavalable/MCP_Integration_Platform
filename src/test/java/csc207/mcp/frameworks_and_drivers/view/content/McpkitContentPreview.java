@@ -84,7 +84,8 @@ public final class McpkitContentPreview {
             var listMcpkitWired = ListMcpkitFactory.create(
                     userId -> List.copyOf(savedMcpkit), mcpkitViewModel, Runnable::run);
             var removeWired = RemoveFromMcpkitFactory.create(
-                    inMemoryRemoveDao(savedMcpkit), mcpkitViewModel, Runnable::run);
+                    inMemoryRemoveDao(savedMcpkit), new csc207.mcp.interface_adapter.notice.NoticeViewModel(),
+                    mcpkitViewModel, Runnable::run);
             PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
                     listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
                     removeWired.controller(), removeWired.onRequestFailure(), session,

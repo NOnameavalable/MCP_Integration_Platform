@@ -117,6 +117,10 @@ class AccountContentTest {
     Session session = new Session();
     CreateApiKeyViewModel creation = new CreateApiKeyViewModel();
     RevokeApiKeyViewModel revocation = new RevokeApiKeyViewModel();
+    csc207.mcp.interface_adapter.notice.NoticeViewModel notices =
+        new csc207.mcp.interface_adapter.notice.NoticeViewModel(Runnable::run);
+    List<String> toasts = new java.util.concurrent.CopyOnWriteArrayList<>();
+    notices.setListener(notice -> toasts.add(notice.title()));
     try {
       fx(() -> {
         view = new AccountContent(); stage = new Stage();
@@ -126,7 +130,7 @@ class AccountContentTest {
           assertTrue(!Platform.isFxApplicationThread(), "save runs off UI thread");
           if (failCreate.get()) { throw new IllegalStateException("private details"); }
           saved.set(key); saves.incrementAndGet();
-        }, creation, Platform::runLater);
+        }, creation, notices, Platform::runLater);
         var revoke = RevokeApiKeyFactory.create(new RevokeApiKeyDataAccessInterface() {
           public Optional<ApiKey> findById(String id) {
             if (failRevoke.get()) { throw new IllegalStateException("private lookup"); }
@@ -137,7 +141,7 @@ class AccountContentTest {
             assertTrue(saved.get().belongsTo(owner), "revoke uses session owner");
             saved.get().revoke(Instant.now()); revokes.incrementAndGet();
           }
-        }, revocation, Platform::runLater);
+        }, revocation, notices, Platform::runLater);
         new AccountPageBinder(view, session, () -> { }, create.controller(),
             revoke.controller(), creation, revocation, create.onRequestFailure(),
             revoke.onRequestFailure(), task -> {
@@ -154,8 +158,8 @@ class AccountContentTest {
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        assertTrue(!message().isBlank() && message().equals(creation.getState().getErrorMessage()),
-            "creation error displayed");
+        assertTrue(message().isEmpty() && toasts.get(toasts.size() - 1).equals("Something went wrong"),
+            "creation error is shown as a toast");
         assertTrue(!message().contains("private"), "internal failure is sanitized");
         assertTrue(!button("create-key").isDisabled(), "failure restores controls");
         failCreate.set(false); button("create-key").fire();
@@ -191,13 +195,13 @@ class AccountContentTest {
       queued.getAndSet(null).run();
       fx(() -> {
         assertTrue(revokes.get() == 1 && !saved.get().isActive(), "real revoke use case updates store");
-        assertTrue(message().equals("API key revoked."), "revocation result displayed");
+        assertTrue(toasts.get(toasts.size() - 1).equals("API key revoked"), "revocation result shown as a toast");
         assertTrue(input("key-id").getText().isEmpty(), "revoke clears selection");
         confirmRevoke(saved.get().getKeyId(), true);
       });
       queued.getAndSet(null).run();
       fx(() -> {
-        assertTrue(message().contains("already revoked"), "already-revoked state displayed distinctly");
+        assertTrue(toasts.get(toasts.size() - 1).equals("Already revoked"), "already-revoked state shown distinctly");
         assertTrue(revokes.get() == 1, "repeat revoke does not write twice");
         failRevoke.set(true); confirmRevoke(saved.get().getKeyId(), true);
       });

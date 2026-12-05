@@ -1,5 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.data_access_object;
 
+import csc207.mcp.use_case.common.DataAccessException;
+import csc207.mcp.use_case.common.DataAccessException.Kind;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -48,9 +50,9 @@ public final class HttpDbClient {
             response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while calling remote database endpoint: " + path, e);
+            throw new DataAccessException(Kind.UNREACHABLE, "Interrupted while calling remote database endpoint: " + path, e);
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to reach remote database endpoint: " + path, e);
+            throw new DataAccessException(Kind.UNREACHABLE, "Failed to reach remote database endpoint: " + path, e);
         }
 
         int status = response.statusCode();
@@ -59,15 +61,21 @@ public final class HttpDbClient {
             try {
                 return new JSONObject(body);
             } catch (JSONException e) {
-                throw new IllegalStateException("Invalid JSON response from " + path, e);
+                throw new DataAccessException(Kind.UNEXPECTED, "Invalid JSON response from " + path, e);
             }
         }
 
         String errorMessage = extractErrorMessage(body, "HTTP " + status + " from " + path);
-        if (status == 400 || status == 409) {
+        if (status == 409) {
             throw new IllegalArgumentException(errorMessage);
         }
-        throw new IllegalStateException(errorMessage);
+        if (status == 400) {
+            throw new DataAccessException(Kind.UNEXPECTED, errorMessage);
+        }
+        if (status == 401 || status == 403) {
+            throw new DataAccessException(Kind.NOT_CONFIGURED, errorMessage);
+        }
+        throw new DataAccessException(Kind.UNEXPECTED, errorMessage);
     }
 
     private static String extractErrorMessage(String body, String fallback) {

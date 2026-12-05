@@ -14,7 +14,7 @@ public interface LoginOutputBoundary {
     /**
      * Presents a login failure.
      *
-     * @param errorMessage the reason the login failed
+     * @param failure why the login failed
      */
-    void prepareFailView(String errorMessage);
+    void prepareFailView(LoginFailure failure);
 }

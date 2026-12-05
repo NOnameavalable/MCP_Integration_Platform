@@ -1,6 +1,7 @@
 package csc207.mcp.app;
 
 import csc207.mcp.frameworks_and_drivers.data_access_object.HttpDbClient;
+import csc207.mcp.use_case.common.DataAccessException;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -64,7 +65,8 @@ public final class RemoteDbClientSupplier {
         String secret = System.getProperty("mcp.internal.secret",
                 System.getenv("MCP_INTERNAL_SECRET"));
         if (baseUrl == null || baseUrl.isBlank() || secret == null || secret.isBlank()) {
-            throw new IllegalStateException("Remote " + featureName + " is not configured");
+            throw new DataAccessException(DataAccessException.Kind.NOT_CONFIGURED,
+                    "Remote " + featureName + " is not configured");
         }
         return new HttpDbClient(baseUrl, secret);
     }

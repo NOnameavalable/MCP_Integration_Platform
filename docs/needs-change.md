@@ -34,7 +34,7 @@ Each issue appears in one place only. Everything about error messages is in sect
 
 ### 1.4 Inconsistent placement and handling
 
-- [ ] **P1 Where errors appear.** Login shows them at the bottom of the form, Signup above the button, and Account at the very bottom of the page, which may need scrolling. Put them next to the button that caused them.
+- [ ] **P1 Where errors appear.** Login shows them at the bottom of the form, Signup above the button, and Account at the very bottom of the page, which may need scrolling. Fixed by the notice component in 1.5.
 - [ ] **P1 Two failure styles in presenters.** Most use cases call `prepareFailView(errorMessage)`; List and Remove call `prepareView(...)` with a success flag. Use `prepareFailView` everywhere.
 - [ ] **P2 Two failure styles in binders.** Account uses `runAsync(work, failureHandler)`; Home and MCP kit write their own `try/catch` inside `runAsync`. Use `runAsync(work, failureHandler)`.
 - [ ] **P2 The same message is written twice.**
@@ -42,6 +42,26 @@ Each issue appears in one place only. Everything about error messages is in sect
   - "Unable to load marketplace servers…" in `LoadMcpsInteractor` and `LoadMcpsPresenter`
   - "Downstream MCP server unavailable / timed out" in `McpSdkToolExecutor` and `InvokePresenter`
 - [ ] **P2 Error types are compared as strings.** A downstream timeout becomes `"504"`, and `InvokeInteractor` compares strings to detect it. Use an enum or a dedicated exception. `InvokeResponse` should store the status code as an `int`.
+
+### 1.5 Shared notice component (decided)
+
+One reusable component shows every message in the app. Styles are defined once, and every page calls the same entry point, for example `notify(ERROR, "...")`. It lives in `frameworks_and_drivers/view`; presenters and view models only provide the message and its type, and the binder decides where it appears.
+
+| Type | Colour and icon | Where | When it goes away | Examples |
+|---|---|---|---|---|
+| **Success** | Green, ✓ | Toast, bottom right | Disappears after a few seconds | Account created, added to MCP kit, removed, key created |
+| **Error** | Red, ! | **Action or network error**: toast<br>**Input error**: banner inside the form | Stays until the user clicks ✕ or Retry | Toast: add failed, remove failed, catalog failed to load (with Retry)<br>Banner: passwords do not match, incorrect username/email or password |
+| **Info** | Grey, i | Toast; a banner when it must stay visible | Toasts disappear after a few seconds; banners stay | Key revoked, "Save your API key now. You cannot view it again." |
+
+The only placement rule: **messages about a specific input go in the form; everything else is a toast.**
+
+- [ ] **P1 Build the component.** Three types, two placements (toast and inline banner), optional action button (such as Retry), close button. Toasts stack in the bottom-right corner, newest at the bottom.
+- [ ] **P1 Replace the sign-up success dialog.** `SignupContent.showAccountCreated()` opens an unstyled system `Alert`. Instead, go to the login page, show a success toast ("Account created / Welcome, alice. Log in to get started.") and prefill the username. Then delete `showAccountCreated()`.
+- [ ] **P1 Move existing messages onto the component.** Login, Signup and Account form errors become banners; the results of add, remove, create key, revoke key and loading become toasts. This also fixes the silent failures in 1.1.
+- [ ] **P2 Login page title for new users.** "Welcome back." reads oddly right after signing up; change it or hide it when arriving from sign-up.
+- [ ] **P2 Confirm the green.** The red matches the existing Remove button; the success green (`#17B26A` icon, `#ECFDF3` background) is a new colour for the team to approve.
+
+Mock-ups were rendered from a scratch copy; the code has not been changed.
 
 ## 2. Architecture
 

@@ -7,11 +7,16 @@ import csc207.mcp.entity.McpServer;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitController;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitPresenter;
+import csc207.mcp.interface_adapter.notice.CommonNotices;
+import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeType;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
+import csc207.mcp.use_case.common.DataAccessException;
+import java.util.ArrayList;
+import java.util.List;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.mcp_data.McpData;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
@@ -36,33 +41,51 @@ class AddToMcpkitTest {
     @Test
     void failures() {
         for (AddToMcpkitInputData input : new AddToMcpkitInputData[]{null,
-                new AddToMcpkitInputData(null, "m1"), new AddToMcpkitInputData(" ", "m1"),
+                new AddToMcpkitInputData(null, "m1"), new AddToMcpkitInputData(" ", "m1")}) {
+            Dao dao = new Dao();
+            Result result = new Result();
+            new AddToMcpkitInteractor(dao, result).excute(input);
+            assertEquals(AddToMcpkitFailure.NOT_LOGGED_IN, result.error);
+            assertTrue(dao.lookups == 0 && dao.saves == 0, "invalid input avoids database access");
+        }
+        for (AddToMcpkitInputData input : new AddToMcpkitInputData[]{
                 new AddToMcpkitInputData("u1", null), new AddToMcpkitInputData("u1", " ")}) {
             Dao dao = new Dao();
             Result result = new Result();
             new AddToMcpkitInteractor(dao, result).excute(input);
-            assertTrue(result.failures == 1 && dao.lookups == 0 && dao.saves == 0,
-                    "invalid input avoids database access");
+            assertEquals(AddToMcpkitFailure.NOT_FOUND, result.error);
+            assertTrue(dao.lookups == 0 && dao.saves == 0, "invalid input avoids database access");
         }
         for (String failAt : List.of("exists", "save")) {
-            Dao dao = new Dao();
-            dao.failAt = failAt;
-            Result result = new Result();
-            new AddToMcpkitInteractor(dao, result).excute(new AddToMcpkitInputData("u1", "m1"));
-            assertTrue(result.failures == 1 && result.successes == 0 && result.output == null && !dao.saved,
-                    "database errors report only failure");
-            assertTrue(!result.error.contains("internal database details") && !result.error.contains("not found"),
-                    "database errors use a frontend message distinct from missing records");
-            assertTrue(dao.saves == (failAt.equals("save") ? 1 : 0), "lookup failure does not save");
+            for (DataAccessException.Kind kind : DataAccessException.Kind.values()) {
+                Dao dao = new Dao();
+                dao.failAt = failAt;
+                dao.failKind = kind;
+                Result result = new Result();
+                new AddToMcpkitInteractor(dao, result).excute(new AddToMcpkitInputData("u1", "m1"));
+                assertTrue(result.failures == 1 && result.successes == 0 && !dao.saved,
+                        "database errors report only failure");
+                assertEquals(AddToMcpkitFailure.from(kind), result.error, failAt + " " + kind);
+                assertEquals(failAt.equals("save") ? 1 : 0, dao.saves, "lookup failure does not save");
+            }
         }
         for (AddToMcpkitInputData input : List.of(new AddToMcpkitInputData("missing", "m1"),
                 new AddToMcpkitInputData("u1", "missing"))) {
             Dao dao = new Dao();
             Result result = new Result();
             new AddToMcpkitInteractor(dao, result).excute(input);
-            assertTrue(result.failures == 1 && result.error.contains("not found") && dao.saves == 0,
-                    "missing record skips the save");
+            assertEquals(AddToMcpkitFailure.NOT_FOUND, result.error);
+            assertEquals(0, dao.saves, "missing record skips the save");
         }
+    }
+
+    @Test
+    void duplicateIsReportedAsAlreadyInKit() {
+        Dao dao = new Dao();
+        new AddToMcpkitInteractor(dao, new Result()).excute(new AddToMcpkitInputData("u1", "m1"));
+        Result duplicate = new Result();
+        new AddToMcpkitInteractor(dao, duplicate).excute(new AddToMcpkitInputData("u1", "m1"));
+        assertEquals(AddToMcpkitFailure.ALREADY_IN_KIT, duplicate.error);
     }
 
     @Test
@@ -73,49 +96,43 @@ class AddToMcpkitTest {
         McpkitViewModel model = new McpkitViewModel();
         McpData existingData = new McpData("existing", "Existing", "", "https://existing.example.com/mcp", List.of());
         model.setState(new McpkitState("", false, List.of(existingData)));
-        AtomicInteger notifications = new AtomicInteger();
-        model.stateProperty().addListener((observable, previous, current) -> notifications.incrementAndGet());
+        AtomicInteger listUpdates = new AtomicInteger();
+        model.stateProperty().addListener((observable, previous, current) -> listUpdates.incrementAndGet());
         List<Runnable> queue = new ArrayList<>();
-        AddToMcpkitPresenter presenter = new AddToMcpkitPresenter(model, queue::add);
-        AddToMcpkitInteractor interactor = new AddToMcpkitInteractor(dao, presenter);
-        AddToMcpkitController controller = new AddToMcpkitController(interactor, session);
-        controller.execute("m1");
-        assertTrue(dao.saves == 1 && queue.size() == 1 && !model.getState().getStatus()
-                && notifications.get() == 0 && model.getState().getMcpkitList().equals(List.of(existingData)),
-                "server ID, session, persistence, and UI dispatch are connected");
-        queue.remove(0).run();
-        McpkitState success = model.getState();
-        assertTrue(success.getStatus() && !success.getMessage().isBlank(), "presenter reports success");
-        assertEquals(List.of("m1"), success.getMcpkitList().stream().map(McpData::mcpId).toList(),
-                "presenter shows the MCP kit returned by the save");
-        assertTrue(notifications.get() == 1, "successful addition notifies MCP kit observers once");
+        NoticeViewModel notices = new NoticeViewModel(Runnable::run);
+        List<Notice> shown = new ArrayList<>();
+        notices.setListener(shown::add);
+        AddToMcpkitPresenter presenter = new AddToMcpkitPresenter(notices, model, queue::add);
+        AddToMcpkitController controller =
+                new AddToMcpkitController(new AddToMcpkitInteractor(dao, presenter), session);
 
         controller.execute("m1");
+        assertEquals(1, dao.saves, "server ID and session reach the DAO");
+        assertEquals(NoticeType.SUCCESS, shown.get(0).type(), "success shows a success toast");
+        assertTrue(queue.size() == 1 && listUpdates.get() == 0
+                && model.getState().getMcpkitList().equals(List.of(existingData)),
+                "the list update waits for the UI dispatcher");
         queue.remove(0).run();
-        assertTrue(!model.getState().getStatus() && model.getState().getMcpkitList().equals(success.getMcpkitList())
-                && !model.getState().getMessage().isBlank(), "failure preserves current MCP kit and updates message");
-        assertTrue(notifications.get() == 2, "failed addition notifies MCP kit observers once");
-        assertTrue(success.getStatus(), "previous result remains unchanged");
-        controller.execute(null);
-        queue.remove(0).run();
-        assertTrue(!model.getState().getStatus() && dao.saves == 2, "null server ID rejected");
+        assertEquals(List.of("m1"), model.getState().getMcpkitList().stream().map(McpData::mcpId).toList(),
+                "success shows the MCP kit returned by the save");
+        assertEquals(1, listUpdates.get(), "a successful add updates the MCP kit list once");
+
+        controller.execute("m1");
+        assertEquals(NoticeType.INFO, shown.get(1).type(), "a duplicate is information, not an error");
+        assertTrue(queue.isEmpty() && listUpdates.get() == 1, "a failed add leaves the MCP kit list alone");
 
         session.logout();
         int previousLookups = dao.lookups;
         controller.execute("m1");
-        queue.remove(0).run();
-        assertTrue(!model.getState().getStatus() && dao.lookups == previousLookups,
-                "controller uses current session on each call");
-        assertTrue(model.getState().getMcpkitList().equals(success.getMcpkitList()),
-                "invalid requests preserve the displayed MCP kit");
+        assertEquals(previousLookups, dao.lookups, "controller uses the current session on each call");
+        assertEquals(NoticeType.ERROR, shown.get(2).type());
 
-        // A failure dispatched later should preserve the state present when it is displayed.
-        presenter.prepareFailView("Unable to add.");
-        McpData refreshed = new McpData("refreshed", "Refreshed", "", "https://refreshed.example.com/mcp", List.of());
-        model.setState(new McpkitState("Loaded", true, List.of(refreshed)));
-        queue.remove(0).run();
-        assertTrue(!model.getState().getStatus() && model.getState().getMcpkitList().equals(List.of(refreshed)),
-                "queued failure preserves a newer MCP kit refresh");
+        presenter.prepareFailView(AddToMcpkitFailure.SERVER_UNREACHABLE);
+        presenter.prepareFailView(AddToMcpkitFailure.NOT_CONFIGURED);
+        presenter.prepareFailView(AddToMcpkitFailure.UNEXPECTED);
+        presenter.prepareRequestFailureView();
+        assertEquals(List.of(CommonNotices.serverUnreachable(), CommonNotices.notConfigured(),
+                CommonNotices.unexpected(), CommonNotices.unexpected()), shown.subList(3, 7));
     }
 
     private static final class Dao implements AddToMcpkitDataAccessInterface {
@@ -124,6 +141,7 @@ class AddToMcpkitTest {
         private int saves;
         private int lookups;
         private String failAt = "";
+        private DataAccessException.Kind failKind = DataAccessException.Kind.UNEXPECTED;
 
         @Override
         public boolean exists(String userId, String serverId) {
@@ -150,7 +168,7 @@ class AddToMcpkitTest {
 
         private void failIf(String operation) {
             if (failAt.equals(operation)) {
-                throw new IllegalStateException("internal database details");
+                throw new DataAccessException(failKind, "internal database details");
             }
         }
     }
@@ -158,7 +176,7 @@ class AddToMcpkitTest {
     private static final class Result implements AddToMcpkitOutputBoundary {
         private int successes;
         private int failures;
-        private String error;
+        private AddToMcpkitFailure error;
         private AddToMcpkitOutputData output;
 
         public void prepareSuccessView(AddToMcpkitOutputData data) {
@@ -166,9 +184,9 @@ class AddToMcpkitTest {
             output = data;
         }
 
-        public void prepareFailView(String errorMessage) {
+        public void prepareFailView(AddToMcpkitFailure failure) {
             failures++;
-            error = errorMessage;
+            error = failure;
         }
     }
 }

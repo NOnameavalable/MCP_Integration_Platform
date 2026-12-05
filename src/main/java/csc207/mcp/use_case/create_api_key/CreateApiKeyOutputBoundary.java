@@ -15,7 +15,7 @@ public interface CreateApiKeyOutputBoundary {
     /**
      * Presents a failed creation without exposing credentials or hashes.
      *
-     * @param errorMessage a user-facing explanation
+     * @param failure why the key could not be created
      */
-    void prepareFailView(String errorMessage);
+    void prepareFailView(CreateApiKeyFailure failure);
 }
