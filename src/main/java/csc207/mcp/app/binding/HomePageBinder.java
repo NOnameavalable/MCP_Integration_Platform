@@ -147,11 +147,8 @@ public final class HomePageBinder extends AsyncPageBinder {
   }
 
   private void renderSearch(SearchMarketViewModel.Result result) {
-    if (currentQuery.isEmpty() || !model.isLoaded()) {
-      return;
-    }
-    if (!result.isSuccessful()) {
-      view.showError(result.getErrorMessage());
+    // Search ranks the loaded catalog in memory, so it only fails on a programming error.
+    if (currentQuery.isEmpty() || !model.isLoaded() || !result.isSuccessful()) {
       return;
     }
     List<McpData> matched = result.getMatchedMcps();
