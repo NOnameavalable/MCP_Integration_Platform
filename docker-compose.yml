@@ -1,0 +1,44 @@
+services:
+  gateway:
+    build: .
+    image: mcp-relay-gateway:latest
+    container_name: mcp-relay-gateway
+    ports:
+      - "8208:8080"   # host 8208 -> container 8080
+    environment:
+      MCP_INTERNAL_SECRET: ${MCP_INTERNAL_SECRET:?set MCP_INTERNAL_SECRET in .env}
+      MCP_GATEWAY_MAX_CONCURRENT: ${MCP_GATEWAY_MAX_CONCURRENT:-64}
+    volumes:
+      - gateway-data:/data
+    networks:
+      - default
+      - cloudflared
+    restart: unless-stopped
+
+  # Read-only live view of the gateway database, behind HTTP Basic auth.
+  # Public route: project207db.zhiyi1214.com -> http://mcp-relay-db-viewer:8080
+  db-viewer:
+    build: ./tools/db-viewer
+    image: mcp-relay-db-viewer:latest
+    container_name: mcp-relay-db-viewer
+    ports:
+      - "127.0.0.1:8209:8080"
+    environment:
+      DB_VIEWER_USER: ${DB_VIEWER_USER:-admin}
+      DB_VIEWER_PASSWORD: ${DB_VIEWER_PASSWORD:?set DB_VIEWER_PASSWORD in .env}
+    volumes:
+      - gateway-data:/data
+    networks:
+      - default
+      - cloudflared
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+volumes:
+  gateway-data:
+
+networks:
+  cloudflared:
+    name: docker_default   # network the cloudflared container (elastic_tu) is on
+    external: true
