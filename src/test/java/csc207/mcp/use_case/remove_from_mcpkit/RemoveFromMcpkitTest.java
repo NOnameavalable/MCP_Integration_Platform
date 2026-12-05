@@ -2,7 +2,6 @@ package csc207.mcp.use_case.remove_from_mcpkit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.RemoveFromMcpkitFactory;
@@ -25,8 +24,6 @@ class RemoveFromMcpkitTest {
             new McpServer("Weather", "Forecasts", "m1", "https://weather.example.com/mcp");
     private static final McpServer SEARCH =
             new McpServer("Search", "Web search", "m2", "https://search.example.com/mcp");
-    private static final McpServer MAPS =
-            new McpServer("Maps", "Directions", "m3", "https://maps.example.com/mcp");
 
     private Dao dao;
     private RemoveFromMcpkitOutputData output;
@@ -46,38 +43,35 @@ class RemoveFromMcpkitTest {
     @Test
     void removesTheServerAndReturnsTheUpdatedKit() {
         interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "m1"));
-        assertTrue(output.isSuccess());
+        assertTrue(output.isRemoved());
         assertEquals("m1", output.getMcpId());
-        assertEquals("Weather", output.getMcpName());
         assertEquals(List.of("m2"), ids(output.getMcpkitList()), "the result shows the new kit");
-        assertEquals(List.of("u1/m1"), dao.removals);
+        assertEquals(List.of("u1/m1"), dao.calls, "one data-access call does the whole removal");
     }
 
     @Test
     void serverNotInTheKitIsNotRemoved() {
         interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "m3"));
-        assertFalse(output.isSuccess());
+        assertFalse(output.isRemoved());
         assertEquals("m3", output.getMcpId(), "the result still names the server");
         assertEquals(List.of("m1", "m2"), ids(output.getMcpkitList()), "the kit is unchanged");
-        assertTrue(dao.removals.isEmpty());
+        assertEquals(1, dao.calls.size());
     }
 
     @Test
     void unknownServerKeepsTheCurrentKit() {
         interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "missing"));
-        assertFalse(output.isSuccess());
-        assertNull(output.getMcpId());
+        assertFalse(output.isRemoved());
         assertEquals(List.of("m1", "m2"), ids(output.getMcpkitList()),
                 "the current kit stays on screen");
-        assertTrue(dao.removals.isEmpty());
+        assertEquals(1, dao.calls.size());
     }
 
     @Test
     void unknownUserGetsAnEmptyKit() {
         interactor.removeFromMcpkit(new RemoveFromMcpkitInputData("nobody", "m1"));
-        assertFalse(output.isSuccess());
+        assertFalse(output.isRemoved());
         assertTrue(output.getMcpkitList().isEmpty());
-        assertTrue(dao.removals.isEmpty());
     }
 
     @Test
@@ -93,7 +87,13 @@ class RemoveFromMcpkitTest {
         McpkitState removed = model.getState();
         assertTrue(removed.getStatus());
         assertEquals(List.of("m1"), ids(removed.getMcpkitList()));
-        assertTrue(removed.getMessage().contains("Search"), "the message names the server");
+        assertEquals("Removed from your MCP kit.", removed.getMessage(),
+                "the message is readable text, not debug output");
+
+        wired.controller().execute("u1", "m2");
+        queue.remove(0).run();
+        assertFalse(model.getState().getStatus());
+        assertEquals("This server is not in your MCP kit.", model.getState().getMessage());
 
         wired.onRequestFailure().run();
         queue.remove(0).run();
@@ -102,31 +102,17 @@ class RemoveFromMcpkitTest {
                 "a request failure keeps the kit that is on screen");
     }
 
-    /** In-memory catalog of three servers and a per-user kit. */
+    /** In-memory per-user kits; records every removal request. */
     private static final class Dao implements RemoveFromMcpkitDataAccessInterface {
         final Map<String, List<McpServer>> kits = new HashMap<>();
-        final List<String> removals = new ArrayList<>();
+        final List<String> calls = new ArrayList<>();
 
         @Override
-        public boolean userExists(String userId) {
-            return kits.containsKey(userId);
-        }
-
-        @Override
-        public McpServer getMcpById(String mcpId) {
-            return List.of(WEATHER, SEARCH, MAPS).stream()
-                    .filter(server -> server.getMcpId().equals(mcpId)).findFirst().orElse(null);
-        }
-
-        @Override
-        public List<McpServer> getMcpkitByUserId(String userId) {
-            return List.copyOf(kits.getOrDefault(userId, List.of()));
-        }
-
-        @Override
-        public void removeFromUserMcpkit(String userId, String mcpId) {
-            removals.add(userId + "/" + mcpId);
-            kits.get(userId).removeIf(server -> server.getMcpId().equals(mcpId));
+        public RemoveResult removeFromUserMcpkit(String userId, String mcpId) {
+            calls.add(userId + "/" + mcpId);
+            List<McpServer> kit = kits.getOrDefault(userId, new ArrayList<>());
+            boolean removed = kit.removeIf(server -> server.getMcpId().equals(mcpId));
+            return new RemoveResult(removed, kit);
         }
     }
 }

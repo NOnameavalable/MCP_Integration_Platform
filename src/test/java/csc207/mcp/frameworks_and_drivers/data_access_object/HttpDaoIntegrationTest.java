@@ -15,6 +15,7 @@ import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInputData;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitInteractor;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputBoundary;
 import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitOutputData;
+import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -153,19 +154,6 @@ class HttpDaoIntegrationTest {
         saveAlice();
         insertWeatherMcp(true);
         HttpMcpkitDataAccessObject mcpkitDao = new HttpMcpkitDataAccessObject(client);
-        assertTrue(mcpkitDao.userExists("u1"), "Existing user returns true");
-        assertFalse(mcpkitDao.userExists("no-such-user"), "Non-existing user returns false");
-
-        McpServer mcp = mcpkitDao.getMcpById("m1");
-        assertTrue(mcp != null
-                        && "weather".equals(mcp.getMcpName())
-                        && "https://weather.example.com/mcp".equals(mcp.getUrl())
-                        && mcp.getTools().size() == 1
-                        && new JSONObject(mcp.getTools().get(0).getInputSchema())
-                                .similar(new JSONObject(FORECAST_SCHEMA)),
-                "getMcpById deserializes server, url, and tool inputSchema");
-        assertNull(mcpkitDao.getMcpById("missing-mcp"), "Missing MCP returns null");
-
         var catalog = new HttpLoadMcpsDataAccessObject(client).loadAllMcps();
         assertTrue(catalog.size() == 1
                         && "https://weather.example.com/mcp".equals(catalog.get(0).getUrl())
@@ -175,12 +163,25 @@ class HttpDaoIntegrationTest {
                 "loadAllMcps deserializes url and tool inputSchema");
 
         List<McpServer> kit = mcpkitDao.getMcpkitByUserId("u1");
-        assertTrue(kit.size() == 1 && "m1".equals(kit.get(0).getMcpId()),
-                "getMcpkitByUserId returns user's kit");
+        assertTrue(kit.size() == 1
+                        && "m1".equals(kit.get(0).getMcpId())
+                        && "weather".equals(kit.get(0).getMcpName())
+                        && "https://weather.example.com/mcp".equals(kit.get(0).getUrl())
+                        && kit.get(0).getTools().size() == 1
+                        && new JSONObject(kit.get(0).getTools().get(0).getInputSchema())
+                                .similar(new JSONObject(FORECAST_SCHEMA)),
+                "getMcpkitByUserId deserializes server, url, and tool inputSchema");
 
-        mcpkitDao.removeFromUserMcpkit("u1", "m1");
-        assertTrue(mcpkitDao.getMcpkitByUserId("u1").isEmpty(),
-                "removeFromUserMcpkit removes entry");
+        RemoveResult removed = mcpkitDao.removeFromUserMcpkit("u1", "m1");
+        assertTrue(removed.removed() && removed.mcpkit().isEmpty(),
+                "removeFromUserMcpkit reports the delete and returns the list after it");
+        RemoveResult missed = mcpkitDao.removeFromUserMcpkit("u1", "m1");
+        assertTrue(!missed.removed() && missed.mcpkit().isEmpty(),
+                "removing a server that is not in the MCP kit reports removed=false");
+        JSONObject rawRemove = client.post("/db/mcpkit/remove",
+                new JSONObject().put("userId", "u1").put("mcpId", "m1"));
+        assertEquals(Set.of("removed", "servers"), rawRemove.keySet(),
+                "/db/mcpkit/remove returns only removed and servers");
     }
 
     @Test
@@ -204,8 +205,10 @@ class HttpDaoIntegrationTest {
         assertTrue(existence.keySet().equals(Set.of("exists")) && existence.getBoolean("exists"),
                 "Existence response contains only a boolean");
         JSONObject saved = client.post("/db/mcpkit/save", ids);
-        assertTrue(saved.keySet().equals(Set.of("ok")) && saved.getBoolean("ok"),
-                "Save response contains only an acknowledgement");
+        assertTrue(saved.keySet().equals(Set.of("servers"))
+                        && saved.getJSONArray("servers").length() == 1
+                        && "m1".equals(saved.getJSONArray("servers").getJSONObject(0).getString("mcpId")),
+                "Save response contains only the MCP kit after the save");
 
         int[] successes = {0};
         int[] failures = {0};
@@ -213,9 +216,9 @@ class HttpDaoIntegrationTest {
             @Override
             public void prepareSuccessView(AddToMcpkitOutputData data) {
                 successes[0]++;
-                assertTrue(dao.getMcpkitByUserId(data.getUserId()).stream()
-                                .anyMatch(mcp -> mcp.getMcpId().equals(data.getServerId())),
-                        "Interactor presents success after HTTP save commits");
+                assertEquals(List.of("m1", "m2"),
+                        data.getMcpkitList().stream().map(mcp -> mcp.mcpId()).sorted().toList(),
+                        "Interactor presents the MCP kit returned by the HTTP save");
             }
 
             @Override

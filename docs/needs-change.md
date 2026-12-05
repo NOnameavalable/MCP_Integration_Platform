@@ -56,8 +56,8 @@ Each issue appears in one place only. Everything about error messages is in sect
 
 Rule of thumb: a conversion is worth it if it adds information or separates layers; converting something and then turning it back into the original is a detour. `OutputData → Presenter → Result → view` is the normal flow and stays.
 
-- [ ] **P1 Search turns objects into names, then looks the objects up again.** `HomePageBinder` takes the names out of the `McpData` list, sends them to be ranked, then uses `matchCatalogByNames()` to find the `McpData` again. Pass the `McpData` list in and return it ranked.
-- [ ] **P1 Removing one server sends 5 requests; it could send 1.**
+- [x] **P1 Search turns objects into names, then looks the objects up again.** `HomePageBinder` takes the names out of the `McpData` list, sends them to be ranked, then uses `matchCatalogByNames()` to find the `McpData` again. Pass the `McpData` list in and return it ranked.
+- [x] **P1 Removing one server sends 5 requests; it could send 1.**
   - `RemoveFromMcpkitInteractor` calls, in order: `userExists` → `getMcpById` → `getMcpkitByUserId` → `removeFromUserMcpkit` → `getMcpkitByUserId`. On the desktop each call is a separate HTTP request, and each waits for the previous one.
   - The first three calls only check whether the server is in the user's MCP kit. If the delete reported whether it removed anything, none of them would be needed. Today it cannot, because the SQLite DAO calls `ps.executeUpdate()` without checking the row count, so deleting 0 rows also counts as success.
   - Combine the delete and the list refresh into one request: `/db/mcpkit/remove` returns `{"removed": true/false, "servers": [...the list after the delete...]}`.
@@ -71,9 +71,9 @@ Rule of thumb: a conversion is worth it if it adds information or separates laye
   - The interactor calls it once. If `removed` is false, it returns "This server is not in your MCP kit."; if true, "Removed from your MCP kit." Both include the new list. The server name is no longer available after the delete, so the messages do not mention it.
   - The server deletes and queries on the same database connection, so the returned list always reflects the delete.
   - Files to change: the interface, the SQLite DAO, the gateway's `/db/mcpkit/remove`, the HTTP DAO, the interactor, the presenter messages (fix the debug text from 1.3 at the same time) and the fake DAOs in the tests. Database errors still throw exceptions, so they cannot be confused with "not in your MCP kit".
-- [ ] **P1 The gateway checks the same API key twice.** `GatewayHandler` calls `authenticate()`, and then `listTools()` / `callTool()` look the key up in the database again. Check it once and pass the user ID on.
-- [ ] **P2 Creating a key passes `CreateApiKeyOutputData` all the way to the binder.** Keeping the secret out of `Result` is correct and should stay; only change the callback to pass `keyId` and `rawKey`.
-- [ ] **P2 Nobody reads the two values in `AddToMcpkitOutputData`.** Either use them to update the view or remove them.
+- [x] **P1 The gateway checks the same API key twice.** `GatewayHandler` calls `authenticate()`, and then `listTools()` / `callTool()` look the key up in the database again. Check it once and pass the user ID on.
+- [x] **P2 Creating a key passes `CreateApiKeyOutputData` all the way to the binder.** Keeping the secret out of `Result` is correct and should stay; only change the callback to pass `keyId` and `rawKey`.
+- [x] **P2 Nobody reads the two values in `AddToMcpkitOutputData`.** Either use them to update the view or remove them.
 
 ### 2.3 Duplicate code
 

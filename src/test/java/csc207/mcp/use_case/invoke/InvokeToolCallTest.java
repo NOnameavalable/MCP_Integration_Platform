@@ -1,5 +1,6 @@
 package csc207.mcp.use_case.invoke;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.entity.ApiKey;
@@ -117,6 +118,8 @@ class InvokeToolCallTest {
         RecordingBoundary authOk = new RecordingBoundary();
         interactor.authenticate(rawKey, authOk);
         assertTrue("authorized".equals(authOk.outcome), "interactor authenticates active key");
+        assertEquals(new AuthenticatedCaller("u1", "mcp_invo"), authOk.caller,
+                "authentication hands back the key owner and display prefix");
 
         RecordingBoundary authFail = new RecordingBoundary();
         interactor.authenticate("bad-key", authFail);
@@ -124,12 +127,12 @@ class InvokeToolCallTest {
 
         RecordingBoundary callOk = new RecordingBoundary();
         interactor.callTool(
-                new InvokeInputData(rawKey, "search_issues", Map.of("q", "ca")), callOk);
+                new InvokeInputData(authOk.caller, "search_issues", Map.of("q", "ca")), callOk);
         assertTrue("toolCallResult".equals(callOk.outcome), "interactor publishes toolCallResult");
         assertTrue(capturedServer.get() == expectedServer, "interactor routes to owning server");
 
         RecordingBoundary notFound = new RecordingBoundary();
-        interactor.callTool(new InvokeInputData(rawKey, "missing_tool", Map.of()), notFound);
+        interactor.callTool(new InvokeInputData(authOk.caller, "missing_tool", Map.of()), notFound);
         assertTrue("toolNotFound:missing_tool".equals(notFound.outcome), "interactor signals missing tool");
     }
 
@@ -594,10 +597,12 @@ class InvokeToolCallTest {
 
     private static final class RecordingBoundary implements InvokeOutputBoundary {
         private String outcome;
+        private AuthenticatedCaller caller;
 
         @Override
-        public void prepareAuthorized() {
+        public void prepareAuthorized(AuthenticatedCaller caller) {
             this.outcome = "authorized";
+            this.caller = caller;
         }
 
         @Override
