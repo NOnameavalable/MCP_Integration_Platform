@@ -1,5 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.search;
 
+import java.util.function.Consumer;
 import javafx.animation.Interpolator;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
@@ -104,6 +105,15 @@ public final class OverlayLayer extends Pane {
     public void setOnSignup(Runnable callback) {
         signupButton.setOnAction(callback == null ? null : event -> callback.run());
         signupButton.setDisable(callback == null);
+    }
+
+    /**
+     * Supplies the marketplace search callback independently of the overlay layout.
+     *
+     * @param callback search callback receiving the current query text, or {@code null} to clear
+     */
+    public void setOnSearch(Consumer<String> callback) {
+        searchBar.setOnSearch(callback);
     }
 
     /**

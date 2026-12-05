@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+.vscode
+target
+docs
+data
+*.db
+.env
+.env.*
+.DS_Store

@@ -5,14 +5,21 @@ import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.list_mcpkit.ListMcpkitController;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
+import csc207.mcp.interface_adapter.remove_from_mcpkit.RemoveFromMcpkitController;
+import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
-/** Connects the MCP kit page to the session and the user's saved MCP servers. */
+/**
+ * Connects the MCP kit page to the session, loading the user's saved MCP servers, and removing
+ * servers from the MCP kit.
+ */
 public final class McpkitPageBinder extends PageBinder {
   private final McpkitContent view;
   private final McpkitViewModel model;
   private final ListMcpkitController listController;
+  private final RemoveFromMcpkitController removeController;
+  private final Runnable onRemoveFailure;
   private final Session session;
   private final Runnable showLogin;
   private final Runnable showHome;
@@ -25,7 +32,7 @@ public final class McpkitPageBinder extends PageBinder {
         virtualExecutor("list-mcpkit-request"));
   }
 
-  /** Creates a binder using the caller's background executor. */
+  /** Creates a binder using the caller's background executor without remove wiring. */
   public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
       ListMcpkitController listController, Runnable onRequestFailure, Session session,
       Runnable showLogin, Runnable showHome, Executor executor) {
@@ -33,6 +40,33 @@ public final class McpkitPageBinder extends PageBinder {
     this.view = Objects.requireNonNull(view);
     this.model = Objects.requireNonNull(model);
     this.listController = Objects.requireNonNull(listController);
+    this.removeController = null;
+    this.onRemoveFailure = null;
+    this.session = Objects.requireNonNull(session);
+    this.showLogin = Objects.requireNonNull(showLogin);
+    this.showHome = Objects.requireNonNull(showHome);
+  }
+
+  /** Creates a binder with remove wiring using a virtual background thread. */
+  public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
+      ListMcpkitController listController, Runnable onRequestFailure,
+      RemoveFromMcpkitController removeController, Runnable onRemoveFailure, Session session,
+      Runnable showLogin, Runnable showHome) {
+    this(view, model, listController, onRequestFailure, removeController, onRemoveFailure,
+        session, showLogin, showHome, virtualExecutor("list-mcpkit-request"));
+  }
+
+  /** Creates a binder with remove wiring using the caller's background executor. */
+  public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
+      ListMcpkitController listController, Runnable onRequestFailure,
+      RemoveFromMcpkitController removeController, Runnable onRemoveFailure, Session session,
+      Runnable showLogin, Runnable showHome, Executor executor) {
+    super(executor, onRequestFailure);
+    this.view = Objects.requireNonNull(view);
+    this.model = Objects.requireNonNull(model);
+    this.listController = Objects.requireNonNull(listController);
+    this.removeController = Objects.requireNonNull(removeController);
+    this.onRemoveFailure = Objects.requireNonNull(onRemoveFailure);
     this.session = Objects.requireNonNull(session);
     this.showLogin = Objects.requireNonNull(showLogin);
     this.showHome = Objects.requireNonNull(showHome);
@@ -42,12 +76,33 @@ public final class McpkitPageBinder extends PageBinder {
   public void bind() {
     view.setOnLogin(showLogin);
     view.setOnBrowseMarket(showHome);
+    if (removeController != null) {
+      view.setOnRemoveMcp(this::handleRemoveMcp);
+    }
 
     model.stateProperty().addListener((observable, before, state) -> renderMcpkit(state));
     renderMcpkit(model.getState());
 
     session.addAuthStateListener(this::handleAuthStateChanged);
     handleAuthStateChanged(session.isLoggedIn());
+  }
+
+  private void handleRemoveMcp(McpData mcp) {
+    if (mcp == null || !session.isLoggedIn()) {
+      return;
+    }
+    String userId = session.getUserId();
+    String mcpId = mcp.mcpId();
+    if (userId == null || userId.isBlank() || mcpId == null || mcpId.isBlank()) {
+      return;
+    }
+    runAsync(() -> {
+      try {
+        removeController.execute(userId, mcpId);
+      } catch (RuntimeException failure) {
+        onRemoveFailure.run();
+      }
+    });
   }
 
   private void handleAuthStateChanged(boolean loggedIn) {
@@ -65,14 +120,14 @@ public final class McpkitPageBinder extends PageBinder {
   private void renderMcpkit(McpkitState state) {
     if (state == null) {
       view.showEmpty();
+    } else if (!state.getMcpkitList().isEmpty()) {
+      view.showMcps(state.getMcpkitList());
     } else if (!state.getStatus()
         && state.getMessage() != null
         && !state.getMessage().isEmpty()) {
       view.showError(state.getMessage());
-    } else if (state.getMcpkitList().isEmpty()) {
-      view.showEmpty();
     } else {
-      view.showMcps(state.getMcpkitList());
+      view.showEmpty();
     }
   }
 }

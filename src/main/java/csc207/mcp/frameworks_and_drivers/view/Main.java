@@ -1,10 +1,13 @@
 package csc207.mcp.frameworks_and_drivers.view;
 
+import csc207.mcp.app.AddToMcpkitFactory;
 import csc207.mcp.app.CreateApiKeyFactory;
 import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
+import csc207.mcp.app.RemoveFromMcpkitFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
+import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.SignupFactory;
 import csc207.mcp.app.binding.AccountPageBinder;
 import csc207.mcp.app.binding.HomePageBinder;
@@ -32,6 +35,7 @@ import csc207.mcp.interface_adapter.create_api_key.CreateApiKeyViewModel;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.interface_adapter.revoke_api_key.RevokeApiKeyViewModel;
+import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
 import java.io.IOException;
 import java.io.InputStream;
@@ -97,14 +101,18 @@ public class Main extends Application {
         loginBinder.bind();
 
         // -- Home & Marketplace --
-        // TODO: Pass shared McpkitViewModel and AddToMcpkit callback into HomeContent (HomeContent
-        // owns wiring McpkitAddable on both MarketMcpCard and expandedCardOverlay).
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
+        var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
+        var addToMcpkitWired = AddToMcpkitFactory.create(mcpkitViewModel, session);
+        SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
+        var searchMarketController = SearchMarketFactory.create(searchMarketModel);
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
-                loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), session, showLogin,
-                () -> root.setCenter(signup), loadMcpsWorker);
+                loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), searchMarketModel,
+                searchMarketController, mcpkitViewModel, addToMcpkitWired.controller(),
+                addToMcpkitWired.onRequestFailure(), listMcpkitWired.controller(), session,
+                showLogin, () -> root.setCenter(signup), loadMcpsWorker);
         homeBinder.bind();
 
         // -- Account & API Keys --
@@ -119,12 +127,12 @@ public class Main extends Application {
         accountBinder.bind();
 
         // -- MCP kit (Mcpkit) --
-        // TODO: Wire RemoveFromMcpkitController via McpkitPageBinder / setOnRemoveMcp.
         McpkitContent mcpkit = new McpkitContent();
-        var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
+        var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(mcpkitViewModel);
         PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(), session, showLogin,
-                () -> root.setCenter(home));
+                listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
+                removeFromMcpkitWired.controller(), removeFromMcpkitWired.onRequestFailure(),
+                session, showLogin, () -> root.setCenter(home));
         mcpkitBinder.bind();
 
         // -- MCP Gateway --

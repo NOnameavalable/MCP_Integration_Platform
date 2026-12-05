@@ -32,6 +32,13 @@ public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary
                 new McpkitState(message, outputData.isSuccess(), outputData.getMcpkitList())));
     }
 
+    /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
+    public void prepareRequestFailureView() {
+        uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(
+                "Unable to remove the MCP server from your MCP kit. Please try again.",
+                false, mcpkitViewModel.getState().getMcpkitList())));
+    }
+
     private static void dispatchToJavaFx(Runnable action) {
         if (Platform.isFxApplicationThread()) {
             action.run();

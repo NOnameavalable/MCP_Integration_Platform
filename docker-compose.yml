@@ -1,0 +1,24 @@
+services:
+  gateway:
+    build: .
+    image: mcp-relay-gateway:latest
+    container_name: mcp-relay-gateway
+    ports:
+      - "8208:8080"   # host 8208 -> container 8080
+    environment:
+      MCP_INTERNAL_SECRET: ${MCP_INTERNAL_SECRET:?set MCP_INTERNAL_SECRET in .env}
+      MCP_GATEWAY_MAX_CONCURRENT: ${MCP_GATEWAY_MAX_CONCURRENT:-64}
+    volumes:
+      - gateway-data:/data
+    networks:
+      - default
+      - cloudflared
+    restart: unless-stopped
+
+volumes:
+  gateway-data:
+
+networks:
+  cloudflared:
+    name: docker_default   # network the cloudflared container (elastic_tu) is on
+    external: true

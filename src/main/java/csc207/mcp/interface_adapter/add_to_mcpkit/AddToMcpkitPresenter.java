@@ -34,6 +34,11 @@ public final class AddToMcpkitPresenter implements AddToMcpkitOutputBoundary {
         updateStatus(errorMessage, false);
     }
 
+    /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
+    public void prepareRequestFailureView() {
+        prepareFailView("Unable to add the MCP server to your MCP kit. Please try again.");
+    }
+
     private void updateStatus(String message, boolean success) {
         uiDispatcher.accept(() -> viewModel.setState(new McpkitState(
                 message, success, viewModel.getState().getMcpkitList())));
