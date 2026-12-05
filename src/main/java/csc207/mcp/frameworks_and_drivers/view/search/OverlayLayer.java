@@ -8,9 +8,14 @@ import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.value.ObservableDoubleValue;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
+import javafx.scene.text.TextFlow;
 
 /**
  * Transparent top overlay in the Home view that positions the {@link SearchBar} and signed-out
@@ -31,9 +36,15 @@ public final class OverlayLayer extends Pane {
     private static final double COLLAPSED_SEARCH_LEFT_INSET = 7;
     private static final double COLLAPSED_SEARCH_WIDTH_FRACTION = 0.9;
     private static final double SEARCH_BUTTON_GAP = 12;
+    private static final double SLOGAN_GAP = 22;
+    private static final double SLOGAN_FADE_DISTANCE = 90;
+    static final String SLOGAN_LEAD = "Make ";
+    static final String SLOGAN_HIGHLIGHT = "AI";
+    static final String SLOGAN_TRAIL = " Great Again";
 
     private final SearchBar searchBar = new SearchBar();
     private final HBox authControls = new HBox(4);
+    private final VBox slogan = new VBox(6);
     private final Button loginButton = new Button("Log in");
     private final Button signupButton = new Button("Sign up");
     private final DoubleBinding expandedHeight;
@@ -84,7 +95,22 @@ public final class OverlayLayer extends Pane {
         authControls.setPickOnBounds(false);
         authControls.getChildren().addAll(loginButton, signupButton);
 
-        getChildren().addAll(searchBar, authControls);
+        Text lead = new Text(SLOGAN_LEAD);
+        Text highlight = new Text(SLOGAN_HIGHLIGHT);
+        Text trail = new Text(SLOGAN_TRAIL);
+        lead.getStyleClass().add("home-slogan-text");
+        highlight.getStyleClass().addAll("home-slogan-text", "home-slogan-highlight");
+        trail.getStyleClass().add("home-slogan-text");
+        TextFlow sloganTitle = new TextFlow(lead, highlight, trail);
+        sloganTitle.setTextAlignment(TextAlignment.CENTER);
+        sloganTitle.getStyleClass().add("home-slogan");
+        sloganTitle.setAccessibleText(SLOGAN_LEAD + SLOGAN_HIGHLIGHT + SLOGAN_TRAIL);
+        slogan.getChildren().add(sloganTitle);
+        slogan.setAlignment(Pos.CENTER);
+        // Decorative only: let clicks and scrolls fall through to the cards underneath.
+        slogan.setMouseTransparent(true);
+
+        getChildren().addAll(slogan, searchBar, authControls);
     }
 
     /**
@@ -183,6 +209,25 @@ public final class OverlayLayer extends Pane {
         } else {
             layoutExpandedSearchBar();
         }
+        layoutSlogan();
+    }
+
+    /**
+     * Places the slogan just above the expanded search bar so it rides upward with the overlay,
+     * fading out over the first {@code SLOGAN_FADE_DISTANCE} pixels of scrolling. The slogan is
+     * hidden when the window is too short to fit it below the auth buttons at rest.
+     */
+    private void layoutSlogan() {
+        double searchHeight = searchBar.getPrefHeight();
+        double sloganHeight = slogan.prefHeight(getWidth());
+        double minTop = authControls.isManaged()
+                ? authControls.getLayoutY() + authControls.getHeight() : 0;
+        double restingTop = expandedHeight.get() - searchHeight - SLOGAN_GAP - sloganHeight;
+        double scrolled = expandedHeight.get() - getHeight();
+
+        slogan.resizeRelocate(0, restingTop - scrolled, getWidth(), sloganHeight);
+        slogan.setVisible(restingTop >= minTop);
+        slogan.setOpacity(Math.clamp(1 - scrolled / SLOGAN_FADE_DISTANCE, 0, 1));
     }
 
     private void layoutExpandedSearchBar() {
