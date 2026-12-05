@@ -69,10 +69,10 @@ class InvokeToolListSchemaTest {
     void interactorPublishesToolDataWithRawSchema() {
         AtomicReference<List<McpData.ToolData>> capturedTools = new AtomicReference<>();
         interactor.listTools(
-                RAW_KEY,
+                new AuthenticatedCaller("u1", "mcp_test"),
                 new InvokeOutputBoundary() {
                     @Override
-                    public void prepareAuthorized() {
+                    public void prepareAuthorized(AuthenticatedCaller caller) {
                         throw new AssertionError("Unexpected prepareAuthorized");
                     }
 

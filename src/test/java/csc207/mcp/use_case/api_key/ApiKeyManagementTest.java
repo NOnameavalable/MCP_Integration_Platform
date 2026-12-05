@@ -1,5 +1,6 @@
 package csc207.mcp.use_case.api_key;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.CreateApiKeyFactory;
@@ -110,9 +111,10 @@ class ApiKeyManagementTest {
         List<Runnable> queue = new ArrayList<>(); AtomicInteger displayed = new AtomicInteger();
         CreateApiKeyViewModel created = new CreateApiKeyViewModel(); AtomicInteger events = new AtomicInteger();
         created.stateProperty().addListener((o,a,b) -> events.incrementAndGet());
-        created.setOnKeyCreated(out -> {
+        created.setOnKeyCreated((keyId, rawKey) -> {
             assertTrue(created.getState().isSuccessful(), "state precedes secret display");
-            assertTrue(out.getRawKey().startsWith("mcp_"), "one-time display receives credential"); displayed.incrementAndGet();
+            assertEquals(created.getState().getKeyId(), keyId, "listener receives the new key ID");
+            assertTrue(rawKey.startsWith("mcp_"), "one-time display receives credential"); displayed.incrementAndGet();
         });
         CreateApiKeyController controller = CreateApiKeyFactory.create(new Dao(), created, queue::add).controller();
         controller.execute("u1");
