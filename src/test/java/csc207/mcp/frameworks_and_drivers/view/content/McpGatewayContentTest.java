@@ -5,6 +5,7 @@ import csc207.mcp.app.WiredController;
 import csc207.mcp.app.binding.McpGatewayPageBinder;
 import csc207.mcp.entity.CallRecord;
 import csc207.mcp.interface_adapter.Session;
+import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryController;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
@@ -241,6 +242,46 @@ public final class McpGatewayContentTest {
             "clicking the selected range keeps it selected without reloading");
       });
       fx(() -> { });
+
+      // Refresh keeps the daily range.
+      fx(() -> ((Button) node("refresh")).fire());
+      fx(() -> { });
+      fx(() -> check(((UsageChart) node("usage-chart")).barCount() == 7
+          && sinces.get(sinces.size() - 1).equals(Instant.parse("2026-11-28T00:00:00Z")),
+          "refresh reloads the range currently shown"));
+
+      // A failed switch moves the toggle back to the range the data still shows.
+      failNext.set(true);
+      fx(() -> ((ToggleButton) node("range-hourly")).fire());
+      fx(() -> { });
+      fx(() -> {
+        check(shown("history-message"), "a failed range switch shows an error");
+        check(((ToggleButton) node("range-daily")).isSelected()
+            && ((UsageChart) node("usage-chart")).barCount() == 7,
+            "a failed range switch keeps the daily toggle and chart");
+        Button button = (Button) node("refresh");
+        check("Refresh".equals(button.getText()) && !button.isDisabled(),
+            "a failed range switch ends loading");
+      });
+
+      // A request the executor rejects still ends loading.
+      CallHistoryViewModel rejectedModel = new CallHistoryViewModel();
+      WiredController<ListCallHistoryController> rejectedWired = ListCallHistoryFactory.create(
+          dao, rejectedModel, Platform::runLater, Clock.fixed(now, ZoneOffset.UTC),
+          ZoneOffset.UTC);
+      fx(() -> {
+        McpGatewayContent rejectedView = new McpGatewayContent();
+        new McpGatewayPageBinder(rejectedView, session, () -> { }, rejectedWired.controller(),
+            rejectedModel, rejectedWired.onRequestFailure(), mcpkitModel, ENDPOINT,
+            task -> {
+              throw new java.util.concurrent.RejectedExecutionException("busy");
+            }).bind();
+      });
+      fx(() -> {
+        CallHistoryState state = rejectedModel.getState();
+        check(!state.loading() && state.hasError(),
+            "a rejected request ends loading and shows an error");
+      });
 
       String snapshot = System.getProperty("gateway.snapshot");
       if (snapshot != null) {

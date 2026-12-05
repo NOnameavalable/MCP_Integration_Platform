@@ -63,11 +63,12 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
                     call.outcome().isSuccess()));
         }
         int count = outputData.getCallCount();
+        UsageRange range = outputData.getRange();
+        String period = periodLabel(range);
         String successRate = count == 0 ? CallHistoryState.NO_VALUE
                 : Math.round(100.0 * outputData.getSuccessCount() / count) + "%";
         String latency = count == 0 ? CallHistoryState.NO_VALUE
                 : formatLatency(outputData.getAverageDurationMillis());
-        UsageRange range = outputData.getRange();
         List<CallHistoryState.Bar> bars = new ArrayList<>();
         int peak = 0;
         List<UsageSlot> slots = outputData.getSlots();
@@ -76,8 +77,9 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
             bars.add(bar(range, slot, i == slots.size() - 1));
             peak = Math.max(peak, slot.callCount());
         }
-        publish(new CallHistoryState(true, "", rows, count, successRate, latency,
-                periodLabel(range), bars, chartMax(peak)));
+        publish(new CallHistoryState(true, false, range == UsageRange.DAILY, "", rows,
+                Integer.toString(count), (count == 1 ? "call" : "calls") + " in the " + period,
+                successRate, latency, "over the " + period, bars, chartMax(peak)));
     }
 
     private CallHistoryState.Bar bar(UsageRange range, UsageSlot slot, boolean current) {
@@ -100,7 +102,7 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
                 slot.failureCount());
     }
 
-    static String periodLabel(UsageRange range) {
+    private static String periodLabel(UsageRange range) {
         return range == UsageRange.HOURLY ? "last 24 hours" : "last 7 days";
     }
 
@@ -129,7 +131,7 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
         publishFailure("Couldn't reach the gateway. Check your connection and try again.");
     }
 
-    /** Keeps the last loaded data so a failed refresh does not blank the page. */
+    /** Ends loading but keeps the last loaded data, so a failed refresh does not blank the page. */
     private void publishFailure(String message) {
         uiDispatcher.accept(() -> {
             viewModel.setState(viewModel.getState().withError(message));

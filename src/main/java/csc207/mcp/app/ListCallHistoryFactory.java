@@ -56,22 +56,6 @@ public final class ListCallHistoryFactory {
                 presenter);
     }
 
-    /**
-     * Returns the public MCP endpoint agents connect to, derived from the configured gateway URL,
-     * or {@code null} when the gateway URL is not configured.
-     */
-    public static String mcpEndpoint() {
-        String baseUrl = RemoteDbClientSupplier.gatewayBaseUrl();
-        if (baseUrl == null || baseUrl.isBlank()) {
-            return null;
-        }
-        String trimmed = baseUrl.strip();
-        while (trimmed.endsWith("/")) {
-            trimmed = trimmed.substring(0, trimmed.length() - 1);
-        }
-        return trimmed + "/mcp";
-    }
-
     private static WiredController<ListCallHistoryController> assemble(
             ListCallHistoryInteractor interactor, ListCallHistoryPresenter presenter) {
         return new WiredController<>(

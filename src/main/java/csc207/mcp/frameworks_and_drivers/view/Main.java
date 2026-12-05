@@ -6,6 +6,7 @@ import csc207.mcp.app.ListCallHistoryFactory;
 import csc207.mcp.app.ListMcpkitFactory;
 import csc207.mcp.app.LoadMcpsFactory;
 import csc207.mcp.app.LoginFactory;
+import csc207.mcp.app.RemoteDbClientSupplier;
 import csc207.mcp.app.RemoveFromMcpkitFactory;
 import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.SearchMarketFactory;
@@ -145,7 +146,7 @@ public class Main extends Application {
         PageBinder gatewayBinder = new McpGatewayPageBinder(gateway, session, showLogin,
                 callHistoryWired.controller(), callHistoryModel,
                 callHistoryWired.onRequestFailure(), mcpkitViewModel,
-                ListCallHistoryFactory.mcpEndpoint());
+                RemoteDbClientSupplier.mcpEndpoint());
         gatewayBinder.bind();
 
         // ===== 3. Cross-Page State & Startup =====

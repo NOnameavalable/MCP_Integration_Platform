@@ -6,18 +6,22 @@ import java.util.List;
  * Immutable, display-ready snapshot of the gateway page's call history.
  *
  * @param loaded whether the history has been loaded successfully at least once
+ * @param loading whether a history request is running
+ * @param daily whether the shown usage covers the last 7 days rather than the last 24 hours
  * @param errorMessage why the last load failed, or an empty string
  * @param rows recent calls, newest first, already formatted for display
- * @param callCount calls in the selected range
+ * @param callCount number of calls in the shown range, or {@code "—"} before the first load
+ * @param usageCaption text after the call count, for example {@code "calls in the last 7 days"}
  * @param successRate success rate text such as {@code "92%"}, or {@code "—"} with no calls
  * @param averageLatency average latency text such as {@code "840 ms"}, or {@code "—"}
- * @param periodLabel the selected range in words, for example {@code "last 24 hours"}
+ * @param statCaption caption under the statistics, for example {@code "over the last 24 hours"}
  * @param bars usage chart bars, oldest first
  * @param chartMax value at the top of the chart's axis; always even and at least 4
  */
-public record CallHistoryState(boolean loaded, String errorMessage, List<Row> rows,
-        int callCount, String successRate, String averageLatency, String periodLabel,
-        List<Bar> bars, int chartMax) {
+public record CallHistoryState(boolean loaded, boolean loading, boolean daily,
+        String errorMessage, List<Row> rows, String callCount, String usageCaption,
+        String successRate, String averageLatency, String statCaption, List<Bar> bars,
+        int chartMax) {
 
     /** Text shown in place of a statistic that has no data. */
     public static final String NO_VALUE = "—";
@@ -29,21 +33,33 @@ public record CallHistoryState(boolean loaded, String errorMessage, List<Row> ro
     public CallHistoryState {
         errorMessage = errorMessage == null ? "" : errorMessage;
         rows = rows == null ? List.of() : List.copyOf(rows);
-        periodLabel = periodLabel == null ? "" : periodLabel;
+        callCount = callCount == null ? NO_VALUE : callCount;
+        usageCaption = usageCaption == null ? "" : usageCaption;
+        statCaption = statCaption == null ? "" : statCaption;
         bars = bars == null ? List.of() : List.copyOf(bars);
         chartMax = Math.max(chartMax, MIN_CHART_MAX);
     }
 
     /** Returns the state before anything has been loaded. */
     public static CallHistoryState initial() {
-        return new CallHistoryState(false, "", List.of(), 0, NO_VALUE, NO_VALUE,
-                "last 24 hours", List.of(), MIN_CHART_MAX);
+        return new CallHistoryState(false, false, false, "", List.of(), NO_VALUE,
+                "calls in the last 24 hours", NO_VALUE, NO_VALUE, "over the last 24 hours",
+                List.of(), MIN_CHART_MAX);
     }
 
-    /** Returns a copy showing {@code message} as the load error, keeping everything else. */
+    /** Returns a copy marked as loading, keeping the data and range currently shown. */
+    public CallHistoryState withLoading() {
+        return new CallHistoryState(loaded, true, daily, errorMessage, rows, callCount,
+                usageCaption, successRate, averageLatency, statCaption, bars, chartMax);
+    }
+
+    /**
+     * Returns a copy that has finished loading with {@code message} as the error, keeping the
+     * data and range shown before the request.
+     */
     public CallHistoryState withError(String message) {
-        return new CallHistoryState(loaded, message, rows, callCount, successRate,
-                averageLatency, periodLabel, bars, chartMax);
+        return new CallHistoryState(loaded, false, daily, message, rows, callCount,
+                usageCaption, successRate, averageLatency, statCaption, bars, chartMax);
     }
 
     /** Returns whether the last load failed. */

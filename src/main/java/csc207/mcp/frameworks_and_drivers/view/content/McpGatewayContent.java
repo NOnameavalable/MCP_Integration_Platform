@@ -3,6 +3,7 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -61,9 +62,9 @@ public final class McpGatewayContent extends ContentView {
     private final Button login = new Button("Log in");
     private Runnable onRefresh;
     private Runnable onShown;
-    private Runnable onRangeChanged;
-    private boolean loading;
-    private boolean reselectingRange;
+    private Consumer<Boolean> onRangeSelected;
+    /** Set while the page changes the toggle selection itself, so no request is started. */
+    private boolean syncingRange;
 
     /** Builds a standalone page; actions do nothing until callbacks are bound. */
     public McpGatewayContent() {
@@ -132,7 +133,7 @@ public final class McpGatewayContent extends ContentView {
         refresh.getStyleClass().addAll("gateway-button", "gateway-secondary");
         refresh.setId("gateway-refresh");
         refresh.setOnAction(event -> {
-            if (onRefresh != null && !loading) {
+            if (onRefresh != null) {
                 onRefresh.run();
             }
         });
@@ -182,13 +183,11 @@ public final class McpGatewayContent extends ContentView {
         rangeGroup.selectedToggleProperty().addListener((observable, before, selected) -> {
             if (selected == null) {
                 // Clicking the selected segment again keeps it selected without reloading.
-                reselectingRange = true;
-                rangeGroup.selectToggle(before);
-                reselectingRange = false;
+                selectRange(before == dailyToggle);
                 return;
             }
-            if (!reselectingRange && onRangeChanged != null) {
-                onRangeChanged.run();
+            if (!syncingRange && onRangeSelected != null) {
+                onRangeSelected.accept(selected == dailyToggle);
             }
         });
         HBox segmented = new HBox(hourlyToggle, dailyToggle);
@@ -285,30 +284,26 @@ public final class McpGatewayContent extends ContentView {
                 + " in your toolkit");
     }
 
-    /**
-     * Marks a history request as running so refresh and the range toggle cannot start a second
-     * request whose answer could arrive out of order.
-     */
-    public void showLoading(boolean value) {
-        loading = value;
-        refresh.setDisable(value);
-        hourlyToggle.setDisable(value);
-        dailyToggle.setDisable(value);
-        refresh.setText(value ? "Refreshing…" : "Refresh");
-    }
-
-    /** Renders statistics and recent calls from {@code state}. */
+    /** Renders loading, statistics, the usage chart, and recent calls from {@code state}. */
     public void showHistory(CallHistoryState state) {
         Objects.requireNonNull(state);
         boolean loaded = state.loaded();
+        boolean loading = state.loading();
+        refresh.setDisable(loading);
+        refresh.setText(loading ? "Refreshing…" : "Refresh");
+        hourlyToggle.setDisable(loading);
+        dailyToggle.setDisable(loading);
+        if (!loading) {
+            // While loading, the toggle keeps the user's choice; afterwards it matches the data,
+            // which also moves it back when switching ranges failed.
+            selectRange(state.daily());
+        }
         successValue.setText(state.successRate());
         latencyValue.setText(state.averageLatency());
-        successCaption.setText("over the " + state.periodLabel());
-        latencyCaption.setText("over the " + state.periodLabel());
-        usageCount.setText(loaded ? Integer.toString(state.callCount())
-                : CallHistoryState.NO_VALUE);
-        usageCaption.setText((state.callCount() == 1 ? "call" : "calls") + " in the "
-                + state.periodLabel());
+        successCaption.setText(state.statCaption());
+        latencyCaption.setText(state.statCaption());
+        usageCount.setText(state.callCount());
+        usageCaption.setText(state.usageCaption());
         usageChart.setData(state.bars(), state.chartMax());
         historyCaption.setText(state.rows().isEmpty() ? "" : "Newest first");
 
@@ -327,14 +322,12 @@ public final class McpGatewayContent extends ContentView {
         onRefresh = callback;
     }
 
-    /** Runs {@code callback} when the user switches between hourly and daily usage. */
-    public void setOnRangeChanged(Runnable callback) {
-        onRangeChanged = callback;
-    }
-
-    /** Returns whether the daily (last 7 days) range is selected rather than hourly. */
-    public boolean isDailyRange() {
-        return dailyToggle.isSelected();
+    /**
+     * Runs {@code callback} when the user picks a usage range: {@code true} for daily (last 7
+     * days), {@code false} for hourly (last 24 hours).
+     */
+    public void setOnRangeSelected(Consumer<Boolean> callback) {
+        onRangeSelected = callback;
     }
 
     /** Runs {@code callback} each time the page is placed in the window. */
@@ -353,6 +346,19 @@ public final class McpGatewayContent extends ContentView {
     }
 
     // ====== Rendering Helpers ======
+
+    private void selectRange(boolean daily) {
+        ToggleButton target = daily ? dailyToggle : hourlyToggle;
+        if (rangeGroup.getSelectedToggle() == target) {
+            return;
+        }
+        syncingRange = true;
+        try {
+            rangeGroup.selectToggle(target);
+        } finally {
+            syncingRange = false;
+        }
+    }
 
     private void renderRows(List<CallHistoryState.Row> rows) {
         callTable.getChildren().clear();

@@ -64,7 +64,8 @@ public final class ListCallHistoryTest {
         controller.execute("u1", UsageRange.HOURLY);
         CallHistoryState state = model.getState();
         check(state.loaded() && state.rows().isEmpty(), "empty history is loaded");
-        check(state.callCount() == 0, "empty history has zero calls");
+        check("0".equals(state.callCount()) && !state.loading() && !state.daily(),
+                "empty hourly history has zero calls and is not loading");
         check(CallHistoryState.NO_VALUE.equals(state.successRate())
                         && CallHistoryState.NO_VALUE.equals(state.averageLatency()),
                 "empty history shows no success rate or latency");
@@ -72,7 +73,9 @@ public final class ListCallHistoryTest {
                 "interactor asks for the history limit");
         check(state.bars().size() == 24 && state.chartMax() == 4,
                 "hourly range has 24 bars and a minimum axis of 4");
-        check("last 24 hours".equals(state.periodLabel()), "hourly period label");
+        check("calls in the last 24 hours".equals(state.usageCaption())
+                        && "over the last 24 hours".equals(state.statCaption()),
+                "hourly captions name the range");
         check(Instant.parse("2026-12-03T15:00:00Z").equals(dao.requestedSince),
                 "hourly usage starts 23 hours before the current hour");
 
@@ -93,7 +96,7 @@ public final class ListCallHistoryTest {
         controller.execute("u1", UsageRange.HOURLY);
         state = model.getState();
         check(state.rows().size() == 3, "recent calls are listed");
-        check(state.callCount() == 4, "hourly statistics count only the last 24 hours");
+        check("4".equals(state.callCount()), "hourly statistics count only the last 24 hours");
         check("75%".equals(state.successRate()), "hourly success rate is 3 of 4");
         check("800 ms".equals(state.averageLatency()), "hourly latency is (3000+200)/4");
         CallHistoryState.Bar current = state.bars().get(23);
@@ -121,7 +124,7 @@ public final class ListCallHistoryTest {
         check(Instant.parse("2026-11-28T00:00:00Z").equals(dao.requestedSince),
                 "daily usage starts at midnight six days ago");
         check(state.bars().size() == 7, "daily range has 7 bars");
-        check(state.callCount() == 11, "daily statistics cover the last 7 days");
+        check("11".equals(state.callCount()) && state.daily(), "daily statistics cover the last 7 days");
         check("82%".equals(state.successRate()), "daily success rate is 9 of 11");
         check("418 ms".equals(state.averageLatency()), "daily latency is 4600/11 rounded");
         check("Today".equals(state.bars().get(6).label())
@@ -133,7 +136,9 @@ public final class ListCallHistoryTest {
         check(state.bars().get(6).success() == 3 && state.bars().get(6).failed() == 1,
                 "hours of today are merged into one bar");
         check(state.chartMax() == 6, "axis rounds the peak of 5 up to 6");
-        check("last 7 days".equals(state.periodLabel()), "daily period label");
+        check("calls in the last 7 days".equals(state.usageCaption())
+                        && "over the last 7 days".equals(state.statCaption()),
+                "daily captions name the range");
 
         // Days follow the user's time zone, not UTC.
         FakeDao torontoDao = new FakeDao();
@@ -148,11 +153,14 @@ public final class ListCallHistoryTest {
                         && "Dec 2".equals(torontoState.bars().get(5).label()),
                 "a call at 21:00 Toronto time counts toward that local day");
 
-        // A failed refresh keeps the last data and shows an error.
+        // A failed refresh ends loading, keeps the last data and range, and shows an error.
+        model.setState(model.getState().withLoading());
+        check(model.getState().loading(), "withLoading marks the state as loading");
         wired.onRequestFailure().run();
         state = model.getState();
         check(state.hasError() && state.rows().size() == 3 && state.bars().size() == 7,
                 "request failure keeps the last loaded rows and bars");
+        check(!state.loading() && state.daily(), "request failure ends loading, keeps the range");
         controller.execute("u1", UsageRange.DAILY);
         check(!model.getState().hasError(), "a successful reload clears the error");
 
