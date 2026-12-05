@@ -4,7 +4,6 @@ import csc207.mcp.frameworks_and_drivers.view.content.LoginContent;
 import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.login.LoginController;
 import csc207.mcp.interface_adapter.login.LoginViewModel;
-import csc207.mcp.use_case.login.LoginOutputData;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -42,8 +41,7 @@ public final class LoginPageBinder extends PageBinder {
       view.setBusy(false);
       view.showError(result.getErrorMessage());
       if (result.isSuccessful()) {
-        session.login(new LoginOutputData(
-            result.getUserId(), result.getUsername(), result.getEmail()));
+        session.login(result.getUserId(), result.getUsername(), result.getEmail());
       }
     });
     view.setOnSubmit((identifier, password) -> {

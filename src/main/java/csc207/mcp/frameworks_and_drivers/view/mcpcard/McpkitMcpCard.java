@@ -18,8 +18,7 @@ public final class McpkitMcpCard extends McpCard {
     private static final PseudoClass SELECTED_PSEUDO_CLASS =
             PseudoClass.getPseudoClass("selected");
 
-    private Consumer<McpkitMcpCard> onSelect;
-    private boolean selected;
+    private final Consumer<McpkitMcpCard> onSelect;
 
     /**
      * Constructs a selectable MCP kit MCP card backed by immutable {@link McpData} metadata.
@@ -66,31 +65,13 @@ public final class McpkitMcpCard extends McpCard {
     }
 
     /**
-     * Sets or clears the callback invoked when the user clicks or activates this card.
-     *
-     * @param onSelect callback receiving this card, or {@code null} to clear
-     */
-    public void setOnSelect(Consumer<McpkitMcpCard> onSelect) {
-        this.onSelect = onSelect;
-    }
-
-    /**
      * Updates the CSS {@code :selected} pseudo-class highlighting the active card in the MCP kit
      * list.
      *
      * @param selected {@code true} if this card is currently selected
      */
     public void setSelected(boolean selected) {
-        this.selected = selected;
         pseudoClassStateChanged(SELECTED_PSEUDO_CLASS, selected);
     }
 
-    /**
-     * Returns whether this card is currently marked as selected.
-     *
-     * @return {@code true} if selected
-     */
-    public boolean isSelected() {
-        return selected;
-    }
 }
