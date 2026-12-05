@@ -3,6 +3,7 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.binding.McpGatewayPageBinder;
@@ -92,6 +93,21 @@ class McpGatewayContentTest {
     });
     fx(() -> session.logout());
     fx(() -> assertTrue(shown("signed-out"), "logging out shows the prompt again"));
+  }
+
+  @Test
+  void apiKeyCardSitsBetweenTheEndpointAndTheToolCount() throws Exception {
+    fx(() -> session.login("u1", "alice", "alice@example.test"));
+    fx(() -> {
+      Node card = view.getApiKeyCard();
+      assertSame(card, node("signed-in").lookup("#api-key-card"), "the page shows the key card");
+      List<Node> sections = card.getParent().getChildrenUnmodifiable();
+      int keys = sections.indexOf(card);
+      assertSame(node("endpoint"), sections.get(keys - 1).lookup("#gateway-endpoint"),
+          "the endpoint comes right before the API keys");
+      assertSame(node("stat-tools"), sections.get(keys + 1).lookup("#gateway-stat-tools"),
+          "the tool count comes right after the API keys");
+    });
   }
 
   @Test

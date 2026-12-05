@@ -12,6 +12,7 @@ import csc207.mcp.app.RevokeApiKeyFactory;
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.app.SignupFactory;
 import csc207.mcp.app.binding.AccountPageBinder;
+import csc207.mcp.app.binding.ApiKeyBinder;
 import csc207.mcp.app.binding.HomePageBinder;
 import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.app.binding.McpGatewayPageBinder;
@@ -121,15 +122,9 @@ public class Main extends Application {
                 showLogin, () -> root.setCenter(signup), loadMcpsWorker);
         homeBinder.bind();
 
-        // -- Account & API Keys --
+        // -- Account --
         AccountContent account = new AccountContent();
-        CreateApiKeyViewModel createKeyModel = new CreateApiKeyViewModel();
-        RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
-        var createKeyWired = CreateApiKeyFactory.create(createKeyModel);
-        var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel);
-        PageBinder accountBinder = new AccountPageBinder(account, session, showLogin,
-                createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
-                revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
+        PageBinder accountBinder = new AccountPageBinder(account, session, showLogin);
         accountBinder.bind();
 
         // -- MCP kit (Mcpkit) --
@@ -146,6 +141,16 @@ public class Main extends Application {
         PageBinder gatewayBinder = new McpGatewayPageBinder(gateway, session, showLogin,
                 mcpkitViewModel, RemoteDbClientSupplier.mcpEndpoint());
         gatewayBinder.bind();
+
+        // -- API Keys (a card on the MCP Gateway page) --
+        CreateApiKeyViewModel createKeyModel = new CreateApiKeyViewModel();
+        RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
+        var createKeyWired = CreateApiKeyFactory.create(createKeyModel);
+        var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel);
+        PageBinder apiKeyBinder = new ApiKeyBinder(gateway.getApiKeyCard(), session, showLogin,
+                createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
+                revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
+        apiKeyBinder.bind();
 
         // -- Usage (Call History) --
         UsageContent usage = new UsageContent();
