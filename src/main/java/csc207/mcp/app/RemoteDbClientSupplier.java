@@ -38,8 +38,13 @@ final class RemoteDbClientSupplier {
         };
     }
 
+    /** Returns the configured gateway base URL, or {@code null} when it is not set. */
+    static String gatewayBaseUrl() {
+        return System.getProperty("mcp.gateway.url", System.getenv("MCP_GATEWAY_URL"));
+    }
+
     private static HttpDbClient createClient(String featureName) {
-        String baseUrl = System.getProperty("mcp.gateway.url", System.getenv("MCP_GATEWAY_URL"));
+        String baseUrl = gatewayBaseUrl();
         String secret = System.getProperty("mcp.internal.secret",
                 System.getenv("MCP_INTERNAL_SECRET"));
         if (baseUrl == null || baseUrl.isBlank() || secret == null || secret.isBlank()) {

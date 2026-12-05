@@ -128,7 +128,7 @@ public class McpSdkToolExecutor implements McpToolExecutor, AutoCloseable {
                 throw new ToolExecutionException(UNAVAILABLE_MESSAGE, "502");
             }
             String resultJson = jsonMapper.writeValueAsString(result);
-            return new ToolCallResult(resultJson);
+            return new ToolCallResult(resultJson, Boolean.TRUE.equals(result.isError()));
         } catch (ToolExecutionException e) {
             throw e;
         } catch (Exception e) {

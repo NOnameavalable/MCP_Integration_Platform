@@ -1,10 +1,12 @@
 package csc207.mcp.app;
 
+import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteCallRecordDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteDatabaseManager;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteInvokeDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteMcpkitDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.mcp_sdk.McpSdkToolExecutor;
 import csc207.mcp.interface_adapter.invoke.GatewayHandler;
+import csc207.mcp.use_case.invoke.CallRecordDataAccessInterface;
 import csc207.mcp.use_case.invoke.InvokeDataAccessInterface;
 import csc207.mcp.use_case.invoke.InvokeInteractor;
 import csc207.mcp.use_case.invoke.McpToolExecutor;
@@ -20,15 +22,23 @@ public final class InvokeFactory {
         SqliteMcpkitDataAccessObject mcpkitDao = new SqliteMcpkitDataAccessObject(databaseManager);
         SqliteInvokeDataAccessObject invokeDao =
                 new SqliteInvokeDataAccessObject(databaseManager, mcpkitDao);
-        return create(invokeDao, new McpSdkToolExecutor());
+        return create(invokeDao, new McpSdkToolExecutor(),
+                new SqliteCallRecordDataAccessObject(databaseManager));
     }
 
-    /** Creates a {@link GatewayHandler} with injected dependencies for testing. */
+    /** Creates a {@link GatewayHandler} that does not record call history, for testing. */
     public static GatewayHandler create(
             InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor) {
+        return create(dataAccess, toolExecutor, record -> { });
+    }
+
+    /** Creates a {@link GatewayHandler} with injected dependencies. */
+    public static GatewayHandler create(InvokeDataAccessInterface dataAccess,
+            McpToolExecutor toolExecutor, CallRecordDataAccessInterface callRecords) {
         Objects.requireNonNull(dataAccess, "dataAccess must not be null");
         Objects.requireNonNull(toolExecutor, "toolExecutor must not be null");
-        InvokeInteractor interactor = new InvokeInteractor(dataAccess, toolExecutor);
+        Objects.requireNonNull(callRecords, "callRecords must not be null");
+        InvokeInteractor interactor = new InvokeInteractor(dataAccess, toolExecutor, callRecords);
         return new GatewayHandler(interactor);
     }
 }
