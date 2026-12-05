@@ -142,9 +142,9 @@ class InvokeCallRecordTest {
     private static RecordingPresenter call(InvokeDataAccessInterface dao, McpToolExecutor executor,
             CallRecordDataAccessInterface recorder, String tool) {
         RecordingPresenter presenter = new RecordingPresenter();
-        InvokeInteractor interactor = new InvokeInteractor(dao, executor, recorder);
-        interactor.authenticate(RAW_KEY, presenter);
-        interactor.callTool(new InvokeInputData(presenter.caller, tool, Map.of()), presenter);
+        InvokeInteractor interactor = new InvokeInteractor(dao, executor, recorder, presenter);
+        interactor.authenticate(RAW_KEY);
+        interactor.callTool(new InvokeInputData(presenter.caller, tool, Map.of()));
         return presenter;
     }
 

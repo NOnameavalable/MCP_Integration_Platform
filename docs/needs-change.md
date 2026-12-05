@@ -26,7 +26,7 @@ Each issue appears in one place only. Everything about error messages is in sect
 
 ### 1.3 Wording
 
-- [ ] **P1 Login errors.** "You are not a User, please try again" and "Wrong Password" reveal whether an account exists. Use one message: "Incorrect username/email or password."
+- [x] **P1 Login errors.** "You are not a User, please try again" and "Wrong Password" reveal whether an account exists. Use one message: "Incorrect username/email or password." Done (#104).
 - [ ] **P1 The remove message is debug text.** `RemoveFromMcpkitPresenter` builds strings like `failed, mcp:null, mcpid:null,user not found or mcp not found`. Replace them with sentences a user can read.
 - [ ] **P2 MCP kit list messages.** "Invalid user ID", "Failed to load mcpkit" and "List mcpkit successful" are not written for users and do not match the tone used elsewhere.
 - [ ] **P2 Broken text from the rename.** `McpkitContent` reports a missing stylesheet as `"Missing /styles/MCP kit.css"`; the real path is `/styles/mcpkit.css`. Only the message is wrong.
@@ -34,7 +34,7 @@ Each issue appears in one place only. Everything about error messages is in sect
 
 ### 1.4 Inconsistent placement and handling
 
-- [ ] **P1 Where errors appear.** Login shows them at the bottom of the form, Signup above the button, and Account at the very bottom of the page, which may need scrolling. Fixed by the notice component in 1.5.
+- [x] **P1 Where errors appear.** Login shows them at the bottom of the form, Signup above the button, and Account at the very bottom of the page, which may need scrolling. Fixed by the notice component in 1.5. Done with toasts (#104).
 - [ ] **P1 Two failure styles in presenters.** Most use cases call `prepareFailView(errorMessage)`; List and Remove call `prepareView(...)` with a success flag. Use `prepareFailView` everywhere.
 - [ ] **P2 Two failure styles in binders.** Account uses `runAsync(work, failureHandler)`; Home and MCP kit write their own `try/catch` inside `runAsync`. Use `runAsync(work, failureHandler)`.
 - [ ] **P2 The same message is written twice.**
@@ -130,9 +130,9 @@ Problems with error display are in section 1.
 
 - [ ] **P1 The Login and Signup forms have a different background from the panel**, which leaves a grey rectangle. On Signup it only covers the top half.
 - [ ] **P1 Primary buttons use two colours**: near-black on Home, dark slate on the other pages. Corner radii also vary.
-- [ ] **P1 Titles use different weights**: bold on Account, regular on Login, Signup and MCP kit.
-- [ ] **P1 Account uses the default system scroll bar**, unlike every other page.
-- [ ] **P1 The signed-out Account page is plain text.** Match the signed-out MCP kit page.
+- [x] **P1 Titles use different weights**: bold on Account, regular on Login, Signup and MCP kit. Done (#106).
+- [x] **P1 Account uses the default system scroll bar**, unlike every other page. Done (#106).
+- [x] **P1 The signed-out Account page is plain text.** Match the signed-out MCP kit page. Done (#106).
 - [ ] **P2 The CSS hard-codes many colours**, and `login.css` and `signup.css` largely duplicate each other. Extract shared colours and form styles.
 
 ### 3.3 Interaction
@@ -152,7 +152,7 @@ Problems with error display are in section 1.
 - [ ] **P1 Duplicate tool names.** If two servers expose a tool with the same name, only the first can be called. Consider prefixing tool names with the server.
 - [ ] **P1 Run tests with `mvn test` and in CI.** The tests are hand-written `main` programs, not JUnit, so `mvn test` runs 0 tests and still reports success.
 - [ ] **P2 Last-used time for keys.** The field and `ApiKey.markUsed()` exist but are never updated. Do this together with the key list.
-- [ ] **P2 Copy button in the new-key dialog.**
+- [x] **P2 Copy button in the new-key dialog.** Done (#106).
 
 ## 5. Already done
 

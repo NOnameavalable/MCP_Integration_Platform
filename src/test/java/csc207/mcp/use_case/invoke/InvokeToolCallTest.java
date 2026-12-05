@@ -107,32 +107,31 @@ class InvokeToolCallTest {
     void directInteractorDomainCallbacks() {
         McpServer expectedServer = githubServer;
         AtomicReference<McpServer> capturedServer = new AtomicReference<>();
-        InvokeInteractor interactor =
-                new InvokeInteractor(
-                        fakeDao,
-                        (server, toolName, args) -> {
-                            capturedServer.set(server);
-                            return new ToolCallResult("{\"content\":[]}");
-                        });
+        McpToolExecutor executor =
+                (server, toolName, args) -> {
+                    capturedServer.set(server);
+                    return new ToolCallResult("{\"content\":[]}");
+                };
 
         RecordingBoundary authOk = new RecordingBoundary();
-        interactor.authenticate(rawKey, authOk);
+        new InvokeInteractor(fakeDao, executor, authOk).authenticate(rawKey);
         assertTrue("authorized".equals(authOk.outcome), "interactor authenticates active key");
         assertEquals(new AuthenticatedCaller("u1", "mcp_invo"), authOk.caller,
                 "authentication hands back the key owner and display prefix");
 
         RecordingBoundary authFail = new RecordingBoundary();
-        interactor.authenticate("bad-key", authFail);
+        new InvokeInteractor(fakeDao, executor, authFail).authenticate("bad-key");
         assertTrue("unauthorized".equals(authFail.outcome), "interactor rejects unknown key");
 
         RecordingBoundary callOk = new RecordingBoundary();
-        interactor.callTool(
-                new InvokeInputData(authOk.caller, "search_issues", Map.of("q", "ca")), callOk);
+        new InvokeInteractor(fakeDao, executor, callOk).callTool(
+                new InvokeInputData(authOk.caller, "search_issues", Map.of("q", "ca")));
         assertTrue("toolCallResult".equals(callOk.outcome), "interactor publishes toolCallResult");
         assertTrue(capturedServer.get() == expectedServer, "interactor routes to owning server");
 
         RecordingBoundary notFound = new RecordingBoundary();
-        interactor.callTool(new InvokeInputData(authOk.caller, "missing_tool", Map.of()), notFound);
+        new InvokeInteractor(fakeDao, executor, notFound)
+                .callTool(new InvokeInputData(authOk.caller, "missing_tool", Map.of()));
         assertTrue("toolNotFound:missing_tool".equals(notFound.outcome), "interactor signals missing tool");
     }
 
@@ -140,11 +139,11 @@ class InvokeToolCallTest {
     void invalidAndRevokedApiKeysReturn401() {
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("Executor must not run for bad key");
-                                }));
+                                }, presenter));
         String validRpc = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
 
         assertTrue(
@@ -162,11 +161,11 @@ class InvokeToolCallTest {
     void parseErrorReturnsMinus32700WithNullId() {
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("Executor must not run on parse error");
-                                }));
+                                }, presenter));
 
         for (String malformed : List.of("{not valid json", "", "   ", "{\"id\":1} trailing")) {
             InvokeResponse resp = handler.handleRequest(rawKey, malformed);
@@ -178,12 +177,12 @@ class InvokeToolCallTest {
     void jsonRpcVersionAndInvalidRequestReturnMinus32600() {
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError(
                                             "Executor must not run on invalid request");
-                                }));
+                                }, presenter));
 
         // Missing jsonrpc version
         assertRpcError(
@@ -237,12 +236,12 @@ class InvokeToolCallTest {
         AtomicBoolean called = new AtomicBoolean(false);
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     called.set(true);
                                     return new ToolCallResult("{\"content\":[]}");
-                                }));
+                                }, presenter));
 
         // Missing params object -> -32602 Invalid params
         assertRpcError(
@@ -297,11 +296,11 @@ class InvokeToolCallTest {
     void initializeReturnsServerInfoAndCapabilities() {
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("initialize must not invoke executor");
-                                }));
+                                }, presenter));
         String req =
                 "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\","
                         + "\"params\":{\"protocolVersion\":\"2024-11-05\"}}";
@@ -345,12 +344,12 @@ class InvokeToolCallTest {
 
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 strictDao,
                                 (s, t, a) -> {
                                     executorCalled.set(true);
                                     throw new AssertionError("Notifications must not invoke executor");
-                                }));
+                                }, presenter));
 
         for (String notificationMethod :
                 List.of("notifications/initialized", "notifications/cancelled")) {
@@ -369,11 +368,11 @@ class InvokeToolCallTest {
     void pingReturnsEmptyResult() {
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("ping must not invoke executor");
-                                }));
+                                }, presenter));
         InvokeResponse resp =
                 handler.handleRequest(
                         rawKey, "{\"jsonrpc\":\"2.0\",\"id\":\"ping-7\",\"method\":\"ping\"}");
@@ -388,12 +387,12 @@ class InvokeToolCallTest {
     void unknownMethodReturnsMinus32601() {
         GatewayHandler handler =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError(
                                             "unknown method must not invoke executor");
-                                }));
+                                }, presenter));
         InvokeResponse resp =
                 handler.handleRequest(
                         rawKey, "{\"jsonrpc\":\"2.0\",\"id\":77,\"method\":\"resources/list\"}");
@@ -425,7 +424,7 @@ class InvokeToolCallTest {
                     return new ToolCallResult(downstreamResultJson);
                 };
 
-        GatewayHandler handler = new GatewayHandler(new InvokeInteractor(fakeDao, fakeExecutor));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"search_issues\",\"arguments\":{\"q\":\"bug\"}}}";
@@ -457,7 +456,7 @@ class InvokeToolCallTest {
                     return new ToolCallResult("{\"content\":[{\"type\":\"text\",\"text\":\"pong\"}]}");
                 };
 
-        GatewayHandler handler = new GatewayHandler(new InvokeInteractor(fakeDao, fakeExecutor));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"shared_ping\"}}";
@@ -479,7 +478,7 @@ class InvokeToolCallTest {
                     return new ToolCallResult("{\"content\":[]}");
                 };
 
-        GatewayHandler handler = new GatewayHandler(new InvokeInteractor(fakeDao, fakeExecutor));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"not_in_mcpkit\",\"arguments\":{}}}";
@@ -496,7 +495,7 @@ class InvokeToolCallTest {
         McpToolExecutor fakeExecutor =
                 (server, toolName, arguments) -> new ToolCallResult(errorResultJson);
 
-        GatewayHandler handler = new GatewayHandler(new InvokeInteractor(fakeDao, fakeExecutor));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":\"req-err\",\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"get_forecast\",\"arguments\":{\"city\":\"\"}}}";
@@ -520,13 +519,13 @@ class InvokeToolCallTest {
         // 502 -> -32603 with fixed message and no downstream URL leaked
         GatewayHandler handler502 =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new ToolExecutionException(
                                             "Connect failed to https://weather.example.com/mcp?secret=1",
                                             "502");
-                                }));
+                                }, presenter));
         InvokeResponse resp502 = handler502.handleRequest(rawKey, request);
         assertRpcError(resp502, 11, -32603, "Downstream MCP server unavailable");
         assertTrue(
@@ -537,13 +536,13 @@ class InvokeToolCallTest {
         // 504 -> -32603 with fixed timeout message and no downstream URL leaked
         GatewayHandler handler504 =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new ToolExecutionException(
                                             "Read timed out on https://weather.example.com/mcp",
                                             "504");
-                                }));
+                                }, presenter));
         InvokeResponse resp504 = handler504.handleRequest(rawKey, request);
         assertRpcError(resp504, 11, -32603, "Downstream MCP server timed out");
         assertTrue(
@@ -553,12 +552,12 @@ class InvokeToolCallTest {
         // Unexpected RuntimeException -> -32603 Internal error
         GatewayHandler handlerCrash =
                 new GatewayHandler(
-                        new InvokeInteractor(
+                        presenter -> new InvokeInteractor(
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new IllegalStateException(
                                             "sensitive internal stack message");
-                                }));
+                                }, presenter));
         InvokeResponse respCrash = handlerCrash.handleRequest(rawKey, request);
         assertRpcError(respCrash, 11, -32603, "Internal error");
         assertTrue(
