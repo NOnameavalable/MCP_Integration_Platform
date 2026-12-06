@@ -9,6 +9,7 @@ import com.sun.net.httpserver.HttpServer;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.use_case.invoke.ToolCallResult;
 import csc207.mcp.use_case.invoke.ToolExecutionException;
+import csc207.mcp.use_case.invoke.ToolFailure;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -184,7 +185,7 @@ class McpSdkToolExecutorTest {
                                             .getString("text")),
                     "isError:true preserves error text for caller AI");
 
-            // 3. Downstream returns JSON-RPC protocol error -> ToolExecutionException("502")
+            // 3. Downstream returns JSON-RPC protocol error -> ToolExecutionException(UNAVAILABLE)
             responderRef.set(
                     (id, params) -> {
                         JSONObject err =
@@ -200,7 +201,8 @@ class McpSdkToolExecutorTest {
             ToolExecutionException e = assertThrows(ToolExecutionException.class,
                     () -> executor.execute(server, "get_weather", Map.of()),
                     "Expected ToolExecutionException for JSON-RPC error");
-            assertEquals("502", e.getStatusCode(), "JSON-RPC error maps to 502");
+            assertEquals(ToolFailure.UNAVAILABLE, e.getFailure(),
+                    "JSON-RPC error maps to UNAVAILABLE");
             assertEquals(McpSdkToolExecutor.UNAVAILABLE_MESSAGE, e.getMessage(),
                     "JSON-RPC error detail is not exposed to the client");
         } finally {
@@ -227,7 +229,8 @@ class McpSdkToolExecutorTest {
             ToolExecutionException e = assertThrows(ToolExecutionException.class,
                     () -> executor.execute(unreachable, "ping", Map.of()),
                     "Expected ToolExecutionException when connection fails");
-            assertEquals("502", e.getStatusCode(), "connection failure maps to 502");
+            assertEquals(ToolFailure.UNAVAILABLE, e.getFailure(),
+                    "connection failure maps to UNAVAILABLE");
             assertEquals(McpSdkToolExecutor.UNAVAILABLE_MESSAGE, e.getMessage(),
                     "connection failure message is fixed and hides the URL");
         }
@@ -245,7 +248,8 @@ class McpSdkToolExecutorTest {
             ToolExecutionException e = assertThrows(ToolExecutionException.class,
                     () -> executor.execute(badUrl, "ping", Map.of()),
                     "Expected ToolExecutionException for invalid URL");
-            assertEquals("502", e.getStatusCode(), "invalid URL maps to 502");
+            assertEquals(ToolFailure.UNAVAILABLE, e.getFailure(),
+                    "invalid URL maps to UNAVAILABLE");
             assertEquals(McpSdkToolExecutor.UNAVAILABLE_MESSAGE, e.getMessage(),
                     "invalid URL message is fixed");
             assertTrue(!e.getMessage().contains("top-secret") && !e.getMessage().contains("secret-host"),
@@ -288,7 +292,7 @@ class McpSdkToolExecutorTest {
             ToolExecutionException e = assertThrows(ToolExecutionException.class,
                     () -> executor.execute(server, "slow_tool", Map.of()),
                     "Expected ToolExecutionException on timeout");
-            assertEquals("504", e.getStatusCode(), "timeout maps to 504");
+            assertEquals(ToolFailure.TIMEOUT, e.getFailure(), "timeout maps to TIMEOUT");
             assertEquals(McpSdkToolExecutor.TIMEOUT_MESSAGE, e.getMessage(),
                     "timeout message is fixed");
         } finally {

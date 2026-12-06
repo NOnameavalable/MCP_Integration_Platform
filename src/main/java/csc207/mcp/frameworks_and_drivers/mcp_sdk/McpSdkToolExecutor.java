@@ -4,6 +4,7 @@ import csc207.mcp.entity.McpServer;
 import csc207.mcp.use_case.invoke.McpToolExecutor;
 import csc207.mcp.use_case.invoke.ToolCallResult;
 import csc207.mcp.use_case.invoke.ToolExecutionException;
+import csc207.mcp.use_case.invoke.ToolFailure;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
@@ -36,10 +37,10 @@ public class McpSdkToolExecutor implements McpToolExecutor, AutoCloseable {
     /** Default per-stage timeout (connect, initialize, and request) when none is specified. */
     public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(30);
 
-    /** Client-facing message for 502 failures; never includes the URL or downstream details. */
+    /** Client-facing unavailable message; never includes the URL or downstream details. */
     static final String UNAVAILABLE_MESSAGE = "Downstream MCP server unavailable";
 
-    /** Client-facing message for 504 failures. */
+    /** Client-facing message for timeouts. */
     static final String TIMEOUT_MESSAGE = "Downstream MCP server timed out";
 
     private static final System.Logger LOGGER =
@@ -87,7 +88,7 @@ public class McpSdkToolExecutor implements McpToolExecutor, AutoCloseable {
             // The URL may carry secrets (e.g. a token query), so it is only logged by server id.
             LOGGER.log(System.Logger.Level.WARNING,
                     "Invalid URL configured for MCP server " + server.getMcpId(), e);
-            throw new ToolExecutionException(UNAVAILABLE_MESSAGE, "502", e);
+            throw new ToolExecutionException(UNAVAILABLE_MESSAGE, ToolFailure.UNAVAILABLE, e);
         }
 
         McpJsonMapper jsonMapper = McpJsonDefaults.getMapper();
@@ -120,7 +121,7 @@ public class McpSdkToolExecutor implements McpToolExecutor, AutoCloseable {
                 LOGGER.log(System.Logger.Level.WARNING,
                         "MCP server " + server.getMcpId() + " returned an empty result for tool "
                                 + toolName);
-                throw new ToolExecutionException(UNAVAILABLE_MESSAGE, "502");
+                throw new ToolExecutionException(UNAVAILABLE_MESSAGE, ToolFailure.UNAVAILABLE);
             }
             String resultJson = jsonMapper.writeValueAsString(result);
             return new ToolCallResult(resultJson, Boolean.TRUE.equals(result.isError()));
@@ -134,9 +135,9 @@ public class McpSdkToolExecutor implements McpToolExecutor, AutoCloseable {
                             + " on MCP server " + server.getMcpId() + ": " + describeException(e),
                     e);
             if (timedOut) {
-                throw new ToolExecutionException(TIMEOUT_MESSAGE, "504", e);
+                throw new ToolExecutionException(TIMEOUT_MESSAGE, ToolFailure.TIMEOUT, e);
             }
-            throw new ToolExecutionException(UNAVAILABLE_MESSAGE, "502", e);
+            throw new ToolExecutionException(UNAVAILABLE_MESSAGE, ToolFailure.UNAVAILABLE, e);
         } finally {
             closeQuietly(client);
         }

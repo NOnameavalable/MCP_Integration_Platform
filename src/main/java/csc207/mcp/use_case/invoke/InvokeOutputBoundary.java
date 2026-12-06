@@ -6,8 +6,8 @@ import java.util.List;
 /** Protocol-agnostic output boundary for the {@code Invoke} use case. */
 public interface InvokeOutputBoundary {
 
-    /** Signals that the provided API key is valid and active, and who it belongs to. */
-    void prepareAuthorized(AuthenticatedCaller caller);
+    /** Signals that the API key of a request that needs no tool data is valid and active. */
+    void prepareAuthorized();
 
     /** Signals that the provided API key is missing, unknown, or revoked. */
     void prepareUnauthorized(String message);

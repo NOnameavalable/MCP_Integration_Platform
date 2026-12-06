@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Validates API keys, resolves tools in a user's mcpkit, and delegates execution. Each instance
- * reports to one presenter, so the gateway creates one per request.
+ * Validates the API key of every request, resolves tools in the key owner's mcpkit, and delegates
+ * execution. Each instance reports to one presenter, so the gateway creates one per request.
  */
 public class InvokeInteractor implements InvokeInputBoundary {
     private static final System.Logger LOGGER =
@@ -44,17 +44,19 @@ public class InvokeInteractor implements InvokeInputBoundary {
     }
 
     @Override
-    public void authenticate(String apiKey) {
-        ApiKey activeKey = resolveActiveApiKey(apiKey);
-        if (activeKey != null) {
-            presenter.prepareAuthorized(
-                    new AuthenticatedCaller(activeKey.getOwnerUserId(), activeKey.getDisplayPrefix()));
+    public void authorize(String apiKey) {
+        if (resolveActiveApiKey(apiKey) != null) {
+            presenter.prepareAuthorized();
         }
     }
 
     @Override
-    public void listTools(AuthenticatedCaller caller) {
-        List<McpServer> mcpServers = dataAccess.getMcpkitByUserId(caller.userId());
+    public void listTools(String apiKey) {
+        ApiKey activeKey = resolveActiveApiKey(apiKey);
+        if (activeKey == null) {
+            return;
+        }
+        List<McpServer> mcpServers = dataAccess.getMcpkitByUserId(activeKey.getOwnerUserId());
         List<McpData.ToolData> tools = new ArrayList<>();
         if (mcpServers != null) {
             for (McpServer mcpServer : mcpServers) {
@@ -68,9 +70,12 @@ public class InvokeInteractor implements InvokeInputBoundary {
 
     @Override
     public void callTool(InvokeInputData inputData) {
-        AuthenticatedCaller caller = inputData.getCaller();
+        ApiKey activeKey = resolveActiveApiKey(inputData.getApiKey());
+        if (activeKey == null) {
+            return;
+        }
         String toolName = inputData.getToolName();
-        McpServer server = findServerForTool(caller.userId(), toolName);
+        McpServer server = findServerForTool(activeKey.getOwnerUserId(), toolName);
         if (server == null) {
             presenter.prepareToolNotFound(toolName);
             return;
@@ -87,13 +92,13 @@ public class InvokeInteractor implements InvokeInputBoundary {
         } catch (ToolExecutionException e) {
             LOGGER.log(
                     System.Logger.Level.WARNING,
-                    "Tool execution failed (statusCode="
-                            + e.getStatusCode()
+                    "Tool execution failed (failure="
+                            + e.getFailure()
                             + ", tool="
                             + toolName
                             + ")",
                     e);
-            if ("504".equals(e.getStatusCode())) {
+            if (e.getFailure() == ToolFailure.TIMEOUT) {
                 outcome = CallRecord.Outcome.TIMEOUT;
                 presenter.prepareDownstreamTimeout();
             } else {
@@ -109,15 +114,15 @@ public class InvokeInteractor implements InvokeInputBoundary {
             presenter.prepareInternalError();
         }
         long durationMillis = Duration.ofNanos(System.nanoTime() - startNanos).toMillis();
-        saveCallRecord(caller, server, toolName, startedAt, durationMillis, outcome);
+        saveCallRecord(activeKey, server, toolName, startedAt, durationMillis, outcome);
     }
 
     /** Records a routed call; a recording failure is logged and never fails the tool call. */
-    private void saveCallRecord(AuthenticatedCaller caller, McpServer server, String toolName,
+    private void saveCallRecord(ApiKey key, McpServer server, String toolName,
             Instant startedAt, long durationMillis, CallRecord.Outcome outcome) {
         try {
-            callRecordDataAccess.saveCallRecord(new CallRecord(caller.userId(),
-                    caller.keyDisplayPrefix(), server.getMcpId(), server.getMcpName(), toolName,
+            callRecordDataAccess.saveCallRecord(new CallRecord(key.getOwnerUserId(),
+                    key.getDisplayPrefix(), server.getMcpId(), server.getMcpName(), toolName,
                     startedAt, durationMillis, outcome));
         } catch (RuntimeException e) {
             LOGGER.log(System.Logger.Level.WARNING,

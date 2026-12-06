@@ -76,19 +76,19 @@ class InvokeCallRecordTest {
     @Test
     void timeoutIsRecorded() {
         call(dao, (s, t, a) -> {
-            throw new ToolExecutionException("slow", "504");
+            throw new ToolExecutionException("slow", ToolFailure.TIMEOUT);
         }, saved::add, "get_forecast");
         assertEquals(CallRecord.Outcome.TIMEOUT, saved.get(0).getOutcome(),
-                "504 is recorded as TIMEOUT");
+                "a timeout is recorded as TIMEOUT");
     }
 
     @Test
     void unreachableServerIsRecorded() {
         call(dao, (s, t, a) -> {
-            throw new ToolExecutionException("down", "502");
+            throw new ToolExecutionException("down", ToolFailure.UNAVAILABLE);
         }, saved::add, "get_forecast");
         assertEquals(CallRecord.Outcome.UNAVAILABLE, saved.get(0).getOutcome(),
-                "502 is recorded as UNAVAILABLE");
+                "an unreachable server is recorded as UNAVAILABLE");
     }
 
     @Test
@@ -143,19 +143,16 @@ class InvokeCallRecordTest {
             CallRecordDataAccessInterface recorder, String tool) {
         RecordingPresenter presenter = new RecordingPresenter();
         InvokeInteractor interactor = new InvokeInteractor(dao, executor, HASHER, recorder, presenter);
-        interactor.authenticate(RAW_KEY);
-        interactor.callTool(new InvokeInputData(presenter.caller, tool, Map.of()));
+        interactor.callTool(new InvokeInputData(RAW_KEY, tool, Map.of()));
         return presenter;
     }
 
     private static final class RecordingPresenter implements InvokeOutputBoundary {
         private ToolCallResult result;
         private String notFound;
-        private AuthenticatedCaller caller;
 
         @Override
-        public void prepareAuthorized(AuthenticatedCaller caller) {
-            this.caller = caller;
+        public void prepareAuthorized() {
         }
 
         @Override

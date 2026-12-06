@@ -70,7 +70,7 @@ class InvokeToolListSchemaTest {
         InvokeOutputBoundary presenter =
                 new InvokeOutputBoundary() {
                     @Override
-                    public void prepareAuthorized(AuthenticatedCaller caller) {
+                    public void prepareAuthorized() {
                         throw new AssertionError("Unexpected prepareAuthorized");
                     }
 
@@ -109,7 +109,7 @@ class InvokeToolListSchemaTest {
                         throw new AssertionError("Unexpected internal error");
                     }
                 };
-        interactors.apply(presenter).listTools(new AuthenticatedCaller("u1", "mcp_test"));
+        interactors.apply(presenter).listTools(RAW_KEY);
 
         assertTrue(
                 capturedTools.get() != null && capturedTools.get().size() == 1,
