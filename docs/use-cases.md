@@ -127,7 +127,7 @@
 
 ### Use Case 5: Load Marketplace Catalog
 
-- **Related user story:** [User Story 5](../README.md#user-story-5-browse-and-search-marketplace).
+- **Related user story:** [User Story 5](../README.md#user-story-5-browse-marketplace).
 - **Lead:** Bingyi Li.
 - **Primary actor:** A visitor or logged-in user.
 - **Goal:** Browse available MCP servers and their tools.
@@ -150,7 +150,7 @@
 
 ### Use Case 6: Search Marketplace
 
-- **Related user story:** [User Story 5](../README.md#user-story-5-browse-and-search-marketplace).
+- **Related user story:** [User Story 6](../README.md#user-story-6-search-marketplace).
 - **Lead:** Jiaheng Wu.
 - **Primary actor:** A visitor or logged-in user.
 - **Goal:** Find servers by a keyword in their names.
@@ -174,7 +174,7 @@
 
 ### Use Case 7: Add to MCP kit
 
-- **Related user story:** [User Story 6](../README.md#user-story-6-add-to-mcp-kit).
+- **Related user story:** [User Story 7](../README.md#user-story-7-add-to-mcp-kit).
 - **Lead:** Bingyi Li.
 - **Primary actor:** A logged-in user.
 - **Goal:** Save a marketplace server in the personal MCP kit.
@@ -199,7 +199,7 @@
 
 ### Use Case 8: List MCP kit
 
-- **Related user story:** [User Story 7](../README.md#user-story-7-list-mcp-kit).
+- **Related user story:** [User Story 8](../README.md#user-story-8-list-mcp-kit).
 - **Lead:** Bingyi Li.
 - **Primary actor:** A logged-in user.
 - **Goal:** See the saved servers and tools in the personal MCP kit.
@@ -222,7 +222,7 @@
 
 ### Use Case 9: Remove from MCP kit
 
-- **Related user story:** [User Story 8](../README.md#user-story-8-remove-from-mcp-kit).
+- **Related user story:** [User Story 9](../README.md#user-story-9-remove-from-mcp-kit).
 - **Lead:** Zhiyi Zhang.
 - **Primary actor:** A logged-in user.
 - **Goal:** Remove an unwanted server from the personal MCP kit.
@@ -246,7 +246,7 @@
 
 ### Use Case 10: Invoke Tools
 
-- **Related user story:** [User Story 9](../README.md#user-story-9-invoke-tools).
+- **Related user story:** [User Story 10](../README.md#user-story-10-invoke-tools).
 - **Lead:** Zhiyi Zhang.
 - **Primary actor:** A user operating an AI agent.
 - **Goal:** Call a tool in the saved MCP kit through the platform gateway.
@@ -275,7 +275,7 @@
 
 ### Use Case 11: View Usage History
 
-- **Related user story:** [User Story 10](../README.md#user-story-10-view-usage-history).
+- **Related user story:** [User Story 11](../README.md#user-story-11-view-usage-history).
 - **Lead:** Zhiyi Zhang.
 - **Primary actor:** A logged-in user.
 - **Goal:** Review recent gateway tool calls and their usage statistics.
