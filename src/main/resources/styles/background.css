@@ -19,12 +19,6 @@
 .sidebar {
     -fx-padding: 12 8;
     -fx-spacing: 6;
-    -fx-border-color: transparent #D1D5DB transparent transparent;
-    -fx-border-width: 0 1 0 0;
-}
-
-.fixed-sidebar {
-    -fx-border-width: 0;
 }
 
 .expandable-sidebar {
