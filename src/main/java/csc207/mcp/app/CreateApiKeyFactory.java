@@ -13,35 +13,35 @@ import java.util.function.Supplier;
 
 /** Assembles API key creation with either lazy remote HTTP data access or an injected DAO. */
 public final class CreateApiKeyFactory {
-    private CreateApiKeyFactory() {}
+  private CreateApiKeyFactory() {}
 
-    /** Production entry point; resolves remote gateway configuration on first key creation. */
-    public static WiredController<CreateApiKeyController> create(
-            CreateApiKeyViewModel viewModel, NoticeViewModel notices) {
-        return assemble(remoteDataAccess(), new CreateApiKeyPresenter(viewModel, notices));
-    }
+  /** Production entry point; resolves remote gateway configuration on first key creation. */
+  public static WiredController<CreateApiKeyController> create(
+      CreateApiKeyViewModel viewModel, NoticeViewModel notices) {
+    return assemble(remoteDataAccess(), new CreateApiKeyPresenter(viewModel, notices));
+  }
 
-    /** Testing entry point with an injected DAO and custom UI dispatcher. */
-    public static WiredController<CreateApiKeyController> create(
-            CreateApiKeyDataAccessInterface dataAccess,
-            CreateApiKeyViewModel viewModel,
-            NoticeViewModel notices,
-            Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new CreateApiKeyPresenter(viewModel, notices, uiDispatcher));
-    }
+  /** Testing entry point with an injected DAO and custom UI dispatcher. */
+  public static WiredController<CreateApiKeyController> create(
+      CreateApiKeyDataAccessInterface dataAccess,
+      CreateApiKeyViewModel viewModel,
+      NoticeViewModel notices,
+      Consumer<Runnable> uiDispatcher) {
+    return assemble(dataAccess, new CreateApiKeyPresenter(viewModel, notices, uiDispatcher));
+  }
 
-    private static CreateApiKeyDataAccessInterface remoteDataAccess() {
-        Supplier<HttpApiKeyDataAccessObject> delegate =
-                RemoteDbClientSupplier.lazyDao("API key management",
-                        HttpApiKeyDataAccessObject::new);
-        return apiKey -> delegate.get().save(apiKey);
-    }
+  private static CreateApiKeyDataAccessInterface remoteDataAccess() {
+    Supplier<HttpApiKeyDataAccessObject> delegate =
+        RemoteDbClientSupplier.lazyDao("API key management",
+            HttpApiKeyDataAccessObject::new);
+    return apiKey -> delegate.get().save(apiKey);
+  }
 
-    private static WiredController<CreateApiKeyController> assemble(
-            CreateApiKeyDataAccessInterface dataAccess, CreateApiKeyPresenter presenter) {
-        CreateApiKeyInteractor interactor =
-                new CreateApiKeyInteractor(dataAccess, presenter, new SecureApiKeyCredentials());
-        return new WiredController<>(
-                new CreateApiKeyController(interactor), presenter::prepareRequestFailureView);
-    }
+  private static WiredController<CreateApiKeyController> assemble(
+      CreateApiKeyDataAccessInterface dataAccess, CreateApiKeyPresenter presenter) {
+    CreateApiKeyInteractor interactor =
+        new CreateApiKeyInteractor(dataAccess, presenter, new SecureApiKeyCredentials());
+    return new WiredController<>(
+        new CreateApiKeyController(interactor), presenter::prepareRequestFailureView);
+  }
 }

@@ -6,27 +6,27 @@ import java.util.List;
 /** Protocol-agnostic output boundary for the {@code Invoke} use case. */
 public interface InvokeOutputBoundary {
 
-    /** Signals that the API key of a request that needs no tool data is valid and active. */
-    void prepareAuthorized();
+  /** Signals that the API key of a request that needs no tool data is valid and active. */
+  void prepareAuthorized();
 
-    /** Signals that the provided API key is missing, unknown, or revoked. */
-    void prepareUnauthorized(String message);
+  /** Signals that the provided API key is missing, unknown, or revoked. */
+  void prepareUnauthorized(String message);
 
-    /** Publishes the tools available in the authenticated user's mcpkit. */
-    void prepareToolList(List<McpData.ToolData> tools);
+  /** Publishes the tools available in the authenticated user's mcpkit. */
+  void prepareToolList(List<McpData.ToolData> tools);
 
-    /** Publishes the downstream tool execution result. */
-    void prepareToolCallResult(ToolCallResult result);
+  /** Publishes the downstream tool execution result. */
+  void prepareToolCallResult(ToolCallResult result);
 
-    /** Signals that the requested tool is not in the user's mcpkit. */
-    void prepareToolNotFound(String toolName);
+  /** Signals that the requested tool is not in the user's mcpkit. */
+  void prepareToolNotFound(String toolName);
 
-    /** Signals that the downstream MCP server could not be reached or failed at protocol level. */
-    void prepareDownstreamUnavailable();
+  /** Signals that the downstream MCP server could not be reached or failed at protocol level. */
+  void prepareDownstreamUnavailable();
 
-    /** Signals that calling the downstream MCP server timed out. */
-    void prepareDownstreamTimeout();
+  /** Signals that calling the downstream MCP server timed out. */
+  void prepareDownstreamTimeout();
 
-    /** Signals an unexpected internal failure during tool execution. */
-    void prepareInternalError();
+  /** Signals an unexpected internal failure during tool execution. */
+  void prepareInternalError();
 }

@@ -10,7 +10,7 @@ import java.util.List;
  * @param mcpkit the user's MCP kit read after the delete
  */
 public record RemoveResult(boolean removed, List<McpServer> mcpkit) {
-    public RemoveResult {
-        mcpkit = mcpkit == null ? List.of() : List.copyOf(mcpkit);
-    }
+  public RemoveResult {
+    mcpkit = mcpkit == null ? List.of() : List.copyOf(mcpkit);
+  }
 }

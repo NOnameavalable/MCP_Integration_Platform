@@ -16,47 +16,47 @@ import java.util.function.Supplier;
  * injected {@link RemoveFromMcpkitDataAccessInterface} for testing.
  */
 public final class RemoveFromMcpkitFactory {
-    private RemoveFromMcpkitFactory() {}
+  private RemoveFromMcpkitFactory() {}
 
-    /** Creates per-request controllers that share a lazily initialized remote DAO. */
-    public static Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>> remoteRequests(
-            NoticeViewModel notices, McpkitViewModel viewModel) {
-        RemoveFromMcpkitDataAccessInterface dataAccess = remoteDataAccess();
-        return uiDispatcher -> assemble(dataAccess,
-                new RemoveFromMcpkitPresenter(notices, viewModel, uiDispatcher));
-    }
+  /** Creates per-request controllers that share a lazily initialized remote DAO. */
+  public static Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>> remoteRequests(
+      NoticeViewModel notices, McpkitViewModel viewModel) {
+    RemoveFromMcpkitDataAccessInterface dataAccess = remoteDataAccess();
+    return uiDispatcher -> assemble(dataAccess,
+        new RemoveFromMcpkitPresenter(notices, viewModel, uiDispatcher));
+  }
 
-    /**
-     * Assembles a {@link RemoveFromMcpkitController} with an injected DAO and custom UI dispatcher
-     * for deterministic tests or custom thread scheduling.
-     *
-     * @param dataAccess data-access gateway updating a user's saved MCP servers
-     * @param notices the shared notice channel the presenter publishes toasts to
-     * @param viewModel the shared MCP kit view model updated by the presenter
-     * @param uiDispatcher dispatcher used by the presenter to publish state updates
-     * @return the wired controller and request-failure callback
-     */
-    public static WiredController<RemoveFromMcpkitController> create(
-            RemoveFromMcpkitDataAccessInterface dataAccess,
-            NoticeViewModel notices,
-            McpkitViewModel viewModel,
-            Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess,
-                new RemoveFromMcpkitPresenter(notices, viewModel, uiDispatcher));
-    }
+  /**
+   * Assembles a {@link RemoveFromMcpkitController} with an injected DAO and custom UI dispatcher
+   * for deterministic tests or custom thread scheduling.
+   *
+   * @param dataAccess data-access gateway updating a user's saved MCP servers
+   * @param notices the shared notice channel the presenter publishes toasts to
+   * @param viewModel the shared MCP kit view model updated by the presenter
+   * @param uiDispatcher dispatcher used by the presenter to publish state updates
+   * @return the wired controller and request-failure callback
+   */
+  public static WiredController<RemoveFromMcpkitController> create(
+      RemoveFromMcpkitDataAccessInterface dataAccess,
+      NoticeViewModel notices,
+      McpkitViewModel viewModel,
+      Consumer<Runnable> uiDispatcher) {
+    return assemble(dataAccess,
+        new RemoveFromMcpkitPresenter(notices, viewModel, uiDispatcher));
+  }
 
-    private static RemoveFromMcpkitDataAccessInterface remoteDataAccess() {
-        Supplier<HttpMcpkitDataAccessObject> delegate =
-                RemoteDbClientSupplier.lazyDao("mcpkit", HttpMcpkitDataAccessObject::new);
-        return (userId, mcpId) -> delegate.get().removeFromUserMcpkit(userId, mcpId);
-    }
+  private static RemoveFromMcpkitDataAccessInterface remoteDataAccess() {
+    Supplier<HttpMcpkitDataAccessObject> delegate =
+        RemoteDbClientSupplier.lazyDao("mcpkit", HttpMcpkitDataAccessObject::new);
+    return (userId, mcpId) -> delegate.get().removeFromUserMcpkit(userId, mcpId);
+  }
 
-    private static WiredController<RemoveFromMcpkitController> assemble(
-            RemoveFromMcpkitDataAccessInterface dataAccess, RemoveFromMcpkitPresenter presenter) {
-        RemoveFromMcpkitInteractor interactor =
-                new RemoveFromMcpkitInteractor(dataAccess, presenter);
-        return new WiredController<>(
-                new RemoveFromMcpkitController(interactor),
-                presenter::prepareRequestFailureView);
-    }
+  private static WiredController<RemoveFromMcpkitController> assemble(
+      RemoveFromMcpkitDataAccessInterface dataAccess, RemoveFromMcpkitPresenter presenter) {
+    RemoveFromMcpkitInteractor interactor =
+        new RemoveFromMcpkitInteractor(dataAccess, presenter);
+    return new WiredController<>(
+        new RemoveFromMcpkitController(interactor),
+        presenter::prepareRequestFailureView);
+  }
 }

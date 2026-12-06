@@ -8,17 +8,17 @@ import javafx.scene.layout.Pane;
  */
 public interface CardContainer {
 
-    /**
-     * Returns the JavaFX pane mounted inside the scrollable viewport.
-     *
-     * @return the underlying container pane
-     */
-    Pane getView();
+  /**
+   * Returns the JavaFX pane mounted inside the scrollable viewport.
+   *
+   * @return the underlying container pane
+   */
+  Pane getView();
 
-    /**
-     * Replaces all currently displayed {@link McpCard} items in the container.
-     *
-     * @param cards the new MCP cards to render
-     */
-    void setCards(List<? extends McpCard> cards);
+  /**
+   * Replaces all currently displayed {@link McpCard} items in the container.
+   *
+   * @param cards the new MCP cards to render
+   */
+  void setCards(List<? extends McpCard> cards);
 }

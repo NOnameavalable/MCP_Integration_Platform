@@ -10,62 +10,62 @@ import java.util.Objects;
  * Access the desktop session on the JavaFX application thread. Notifications are synchronous.
  */
 public final class Session {
-    private final List<AuthStateListener> authStateListeners = new ArrayList<>();
-    private String userId;
-    private String username;
-    private String email;
+  private final List<AuthStateListener> authStateListeners = new ArrayList<>();
+  private String userId;
+  private String username;
+  private String email;
 
-    public void addAuthStateListener(AuthStateListener listener) {
-        authStateListeners.add(Objects.requireNonNull(listener));
-    }
+  public void addAuthStateListener(AuthStateListener listener) {
+    authStateListeners.add(Objects.requireNonNull(listener));
+  }
 
-    /** Records the identity returned by a successful login. */
-    public void login(String userId, String username, String email) {
-        if (userId == null || userId.isBlank()) {
-            throw new IllegalArgumentException("User ID must not be blank.");
-        }
-        if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Username must not be blank.");
-        }
-        boolean wasLoggedIn = isLoggedIn();
-        this.userId = userId;
-        this.username = username;
-        this.email = email;
-        if (!wasLoggedIn) {
-            notifyAuthStateChanged(true);
-        }
+  /** Records the identity returned by a successful login. */
+  public void login(String userId, String username, String email) {
+    if (userId == null || userId.isBlank()) {
+      throw new IllegalArgumentException("User ID must not be blank.");
     }
+    if (username == null || username.isBlank()) {
+      throw new IllegalArgumentException("Username must not be blank.");
+    }
+    boolean wasLoggedIn = isLoggedIn();
+    this.userId = userId;
+    this.username = username;
+    this.email = email;
+    if (!wasLoggedIn) {
+      notifyAuthStateChanged(true);
+    }
+  }
 
-    public void logout() {
-        if (!isLoggedIn()) {
-            return;
-        }
-        userId = null;
-        username = null;
-        email = null;
-        notifyAuthStateChanged(false);
+  public void logout() {
+    if (!isLoggedIn()) {
+      return;
     }
+    userId = null;
+    username = null;
+    email = null;
+    notifyAuthStateChanged(false);
+  }
 
-    public boolean isLoggedIn() {
-        return userId != null;
-    }
+  public boolean isLoggedIn() {
+    return userId != null;
+  }
 
-    public String getUserId() {
-        return userId;
-    }
+  public String getUserId() {
+    return userId;
+  }
 
-    public String getUsername() {
-        return username;
-    }
+  public String getUsername() {
+    return username;
+  }
 
-    /** Returns the authenticated email, or null when signed out. */
-    public String getEmail() {
-        return email;
-    }
+  /** Returns the authenticated email, or null when signed out. */
+  public String getEmail() {
+    return email;
+  }
 
-    private void notifyAuthStateChanged(boolean loggedIn) {
-        for (AuthStateListener listener : List.copyOf(authStateListeners)) {
-            listener.onAuthStateChanged(loggedIn);
-        }
+  private void notifyAuthStateChanged(boolean loggedIn) {
+    for (AuthStateListener listener : List.copyOf(authStateListeners)) {
+      listener.onAuthStateChanged(loggedIn);
     }
+  }
 }

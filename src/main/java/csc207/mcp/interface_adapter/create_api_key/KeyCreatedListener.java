@@ -6,5 +6,5 @@ package csc207.mcp.interface_adapter.create_api_key;
  */
 @FunctionalInterface
 public interface KeyCreatedListener {
-    void onCreated(String keyId, String rawKey);
+  void onCreated(String keyId, String rawKey);
 }

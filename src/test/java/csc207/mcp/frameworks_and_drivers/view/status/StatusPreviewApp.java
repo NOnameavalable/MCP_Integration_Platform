@@ -86,218 +86,218 @@ import javafx.stage.Stage;
  * blocks or sleeps keeps its page on the loading state for as long as it waits.
  */
 public final class StatusPreviewApp extends Application {
-    private static final String PREVIEW_ENDPOINT = "http://localhost:8080/mcp";
+  private static final String PREVIEW_ENDPOINT = "http://localhost:8080/mcp";
 
-    private static String scenarioName;
-    private static LoadMcpsDataAccessInterface marketDao;
-    private static ListMcpkitDataAccessInterface mcpkitDao;
+  private static String scenarioName;
+  private static LoadMcpsDataAccessInterface marketDao;
+  private static ListMcpkitDataAccessInterface mcpkitDao;
 
-    private final ExecutorService requests = Executors.newVirtualThreadPerTaskExecutor();
-    private final ExecutorService kitMutations =
-            Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
+  private final ExecutorService requests = Executors.newVirtualThreadPerTaskExecutor();
+  private final ExecutorService kitMutations =
+      Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
 
-    /**
-     * Opens the app with the given fake marketplace and MCP kit DAOs.
-     *
-     * @param name scenario name shown in the window title
-     * @param market fake marketplace DAO behind the Home page
-     * @param mcpkit fake MCP kit DAO behind the MCP kit page
-     * @param args command-line arguments passed to JavaFX
-     */
-    static void launch(String name, LoadMcpsDataAccessInterface market,
-            ListMcpkitDataAccessInterface mcpkit, String[] args) {
-        scenarioName = Objects.requireNonNull(name);
-        marketDao = Objects.requireNonNull(market);
-        mcpkitDao = Objects.requireNonNull(mcpkit);
-        // Required by JavaFX 25 for HeaderBar and StageStyle.EXTENDED.
-        System.setProperty("javafx.enablePreview", "true");
-        Application.launch(StatusPreviewApp.class, args);
+  /**
+   * Opens the app with the given fake marketplace and MCP kit DAOs.
+   *
+   * @param name scenario name shown in the window title
+   * @param market fake marketplace DAO behind the Home page
+   * @param mcpkit fake MCP kit DAO behind the MCP kit page
+   * @param args command-line arguments passed to JavaFX
+   */
+  static void launch(String name, LoadMcpsDataAccessInterface market,
+      ListMcpkitDataAccessInterface mcpkit, String[] args) {
+    scenarioName = Objects.requireNonNull(name);
+    marketDao = Objects.requireNonNull(market);
+    mcpkitDao = Objects.requireNonNull(mcpkit);
+    // Required by JavaFX 25 for HeaderBar and StageStyle.EXTENDED.
+    System.setProperty("javafx.enablePreview", "true");
+    Application.launch(StatusPreviewApp.class, args);
+  }
+
+  /**
+   * Pauses the calling request thread, so the loading state stays on screen for a moment.
+   *
+   * @param millis how long to wait
+   */
+  static void pause(long millis) {
+    try {
+      Thread.sleep(millis);
+    } catch (InterruptedException interrupted) {
+      Thread.currentThread().interrupt();
     }
+  }
 
-    /**
-     * Pauses the calling request thread, so the loading state stays on screen for a moment.
-     *
-     * @param millis how long to wait
-     */
-    static void pause(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        }
+  @Override
+  public void start(Stage stage) throws IOException {
+    loadFonts();
+    Consumer<Runnable> fx = Platform::runLater;
+    BorderPane root = new BorderPane();
+
+    // ===== Fake signed-in session & shared state =====
+    Session session = new Session();
+    session.login("preview-user", "preview", "preview@example.test");
+    MarketViewModel marketViewModel = new MarketViewModel();
+    McpkitViewModel mcpkitViewModel = new McpkitViewModel();
+    NoticeViewModel notices = new NoticeViewModel(fx);
+
+    // -- Navigation, same as Main --
+    LoginContent login = new LoginContent();
+    SignupContent signup = new SignupContent();
+    ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
+    HomeContent home = new HomeContent(expandedCardOverlay);
+    PageNavigator navigator = new PageNavigator(root.centerProperty(), session, home, login,
+        signup);
+    navigator.bind();
+    Runnable showLogin = navigator::showLogin;
+
+    // -- Auth (Login & Signup): no user can log in, and sign-up saves nowhere --
+    LoginViewModel loginModel = new LoginViewModel();
+    var loginWired = LoginFactory.create(identifier -> null, loginModel, notices, fx);
+    SignupViewModel signupModel = new SignupViewModel();
+    var signupWired = SignupFactory.create(user -> { }, signupModel, notices, fx);
+    new SignupPageBinder(signup, signupWired.controller(), signupModel,
+        signupWired.onRequestFailure(), showLogin, requests).bind();
+    new LoginPageBinder(login, loginWired.controller(), loginModel,
+        loginWired.onRequestFailure(), session, navigator::showSignup).bind();
+
+    // -- Home & Marketplace: the scenario's marketplace DAO --
+    var loadMcpsWired = LoadMcpsFactory.create(marketDao, marketViewModel, fx);
+    var addDao = noAddDao();
+    SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
+    var searchMarketController = SearchMarketFactory.create(searchMarketModel, fx);
+    new HomePageBinder(home, marketViewModel, loadMcpsWired.controller(),
+        loadMcpsWired.onRequestFailure(), searchMarketModel, searchMarketController,
+        mcpkitViewModel, dispatch -> AddToMcpkitFactory.create(
+            addDao, notices, mcpkitViewModel, dispatch),
+        session, showLogin, navigator::showSignup, requests, kitMutations).bind();
+
+    // -- MCP kit: the scenario's MCP kit DAO --
+    McpkitContent mcpkit = new McpkitContent();
+    var removeDao = noRemoveDao();
+    new McpkitPageBinder(mcpkit, mcpkitViewModel,
+        dispatch -> ListMcpkitFactory.create(mcpkitDao, mcpkitViewModel, dispatch),
+        dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
+        session, () -> navigator.show(home), requests, kitMutations).bind();
+
+    // -- MCP Gateway & API keys: keys are created and revoked nowhere --
+    McpGatewayContent gateway = new McpGatewayContent();
+    new McpGatewayPageBinder(gateway, mcpkitViewModel, PREVIEW_ENDPOINT).bind();
+    CreateApiKeyViewModel createKeyModel = new CreateApiKeyViewModel();
+    RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
+    var createKeyWired = CreateApiKeyFactory.create(apiKey -> { }, createKeyModel, notices, fx);
+    var revokeKeyWired = RevokeApiKeyFactory.create(
+        noRevokeDao(), revokeKeyModel, notices, fx);
+    new ApiKeyBinder(gateway.getApiKeyCard(), session,
+        createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
+        revokeKeyModel, createKeyWired.onRequestFailure(),
+        revokeKeyWired.onRequestFailure()).bind();
+
+    // -- Usage: no calls recorded --
+    UsageContent usage = new UsageContent();
+    CallHistoryViewModel callHistoryModel = new CallHistoryViewModel();
+    var callHistoryWired = ListCallHistoryFactory.create(noCallHistoryDao(),
+        callHistoryModel, fx, Clock.systemDefaultZone(), ZoneId.systemDefault());
+    new UsagePageBinder(usage, session, callHistoryWired.controller(),
+        callHistoryModel, callHistoryWired.onRequestFailure()).bind();
+    navigator.requireLogin(mcpkit, gateway, usage);
+
+    // ===== App shell, same as Main =====
+    Header header = new PlatformHeader();
+    ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
+        () -> navigator.show(mcpkit), () -> navigator.show(gateway),
+        () -> navigator.show(usage));
+    FixedSidebar fixed = new FixedSidebar(expandable::toggle, () -> navigator.show(home));
+    new AccountButtonBinder(fixed.getAccountButton(), session, showLogin).bind();
+    root.getStyleClass().add("root-pane");
+    root.setTop(header);
+    root.setLeft(new HBox(fixed, expandable));
+    navigator.show(home);
+
+    PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
+    List<ContentView> pages = List.of(home, login, signup, mcpkit, gateway, usage);
+    for (ContentView page : pages) {
+      page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
     }
+    expandable.visibleProperty().addListener((observable, wasVisible, isVisible) -> {
+      for (ContentView page : pages) {
+        page.pseudoClassStateChanged(sidebarVisible, isVisible);
+      }
+    });
 
-    @Override
-    public void start(Stage stage) throws IOException {
-        loadFonts();
-        Consumer<Runnable> fx = Platform::runLater;
-        BorderPane root = new BorderPane();
+    ToastStack toasts = new ToastStack();
+    new NoticeBinder(notices, toasts).bind();
 
-        // ===== Fake signed-in session & shared state =====
-        Session session = new Session();
-        session.login("preview-user", "preview", "preview@example.test");
-        MarketViewModel marketViewModel = new MarketViewModel();
-        McpkitViewModel mcpkitViewModel = new McpkitViewModel();
-        NoticeViewModel notices = new NoticeViewModel(fx);
+    StackPane sceneRoot = new StackPane(root, expandedCardOverlay, toasts);
+    Scene scene = new Scene(sceneRoot, 1000, 700);
+    scene.getStylesheets().add(Objects.requireNonNull(
+        StatusPreviewApp.class.getResource("/styles/background.css"),
+        "Missing /styles/background.css").toExternalForm());
+    expandedCardOverlay.attach(scene, stage);
 
-        // -- Navigation, same as Main --
-        LoginContent login = new LoginContent();
-        SignupContent signup = new SignupContent();
-        ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
-        HomeContent home = new HomeContent(expandedCardOverlay);
-        PageNavigator navigator = new PageNavigator(root.centerProperty(), session, home, login,
-                signup);
-        navigator.bind();
-        Runnable showLogin = navigator::showLogin;
+    stage.setTitle("Page state preview: " + scenarioName);
+    stage.setScene(scene);
+    header.configureWindow(stage);
+    stage.show();
+  }
 
-        // -- Auth (Login & Signup): no user can log in, and sign-up saves nowhere --
-        LoginViewModel loginModel = new LoginViewModel();
-        var loginWired = LoginFactory.create(identifier -> null, loginModel, notices, fx);
-        SignupViewModel signupModel = new SignupViewModel();
-        var signupWired = SignupFactory.create(user -> { }, signupModel, notices, fx);
-        new SignupPageBinder(signup, signupWired.controller(), signupModel,
-                signupWired.onRequestFailure(), showLogin, requests).bind();
-        new LoginPageBinder(login, loginWired.controller(), loginModel,
-                loginWired.onRequestFailure(), session, navigator::showSignup).bind();
+  @Override
+  public void stop() {
+    requests.shutdownNow();
+    kitMutations.shutdownNow();
+  }
 
-        // -- Home & Marketplace: the scenario's marketplace DAO --
-        var loadMcpsWired = LoadMcpsFactory.create(marketDao, marketViewModel, fx);
-        var addDao = noAddDao();
-        SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
-        var searchMarketController = SearchMarketFactory.create(searchMarketModel, fx);
-        new HomePageBinder(home, marketViewModel, loadMcpsWired.controller(),
-                loadMcpsWired.onRequestFailure(), searchMarketModel, searchMarketController,
-                mcpkitViewModel, dispatch -> AddToMcpkitFactory.create(
-                        addDao, notices, mcpkitViewModel, dispatch),
-                session, showLogin, navigator::showSignup, requests, kitMutations).bind();
-
-        // -- MCP kit: the scenario's MCP kit DAO --
-        McpkitContent mcpkit = new McpkitContent();
-        var removeDao = noRemoveDao();
-        new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                dispatch -> ListMcpkitFactory.create(mcpkitDao, mcpkitViewModel, dispatch),
-                dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
-                session, () -> navigator.show(home), requests, kitMutations).bind();
-
-        // -- MCP Gateway & API keys: keys are created and revoked nowhere --
-        McpGatewayContent gateway = new McpGatewayContent();
-        new McpGatewayPageBinder(gateway, mcpkitViewModel, PREVIEW_ENDPOINT).bind();
-        CreateApiKeyViewModel createKeyModel = new CreateApiKeyViewModel();
-        RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
-        var createKeyWired = CreateApiKeyFactory.create(apiKey -> { }, createKeyModel, notices, fx);
-        var revokeKeyWired = RevokeApiKeyFactory.create(
-                noRevokeDao(), revokeKeyModel, notices, fx);
-        new ApiKeyBinder(gateway.getApiKeyCard(), session,
-                createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
-                revokeKeyModel, createKeyWired.onRequestFailure(),
-                revokeKeyWired.onRequestFailure()).bind();
-
-        // -- Usage: no calls recorded --
-        UsageContent usage = new UsageContent();
-        CallHistoryViewModel callHistoryModel = new CallHistoryViewModel();
-        var callHistoryWired = ListCallHistoryFactory.create(noCallHistoryDao(),
-                callHistoryModel, fx, Clock.systemDefaultZone(), ZoneId.systemDefault());
-        new UsagePageBinder(usage, session, callHistoryWired.controller(),
-                callHistoryModel, callHistoryWired.onRequestFailure()).bind();
-        navigator.requireLogin(mcpkit, gateway, usage);
-
-        // ===== App shell, same as Main =====
-        Header header = new PlatformHeader();
-        ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
-                () -> navigator.show(mcpkit), () -> navigator.show(gateway),
-                () -> navigator.show(usage));
-        FixedSidebar fixed = new FixedSidebar(expandable::toggle, () -> navigator.show(home));
-        new AccountButtonBinder(fixed.getAccountButton(), session, showLogin).bind();
-        root.getStyleClass().add("root-pane");
-        root.setTop(header);
-        root.setLeft(new HBox(fixed, expandable));
-        navigator.show(home);
-
-        PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-        List<ContentView> pages = List.of(home, login, signup, mcpkit, gateway, usage);
-        for (ContentView page : pages) {
-            page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
-        }
-        expandable.visibleProperty().addListener((observable, wasVisible, isVisible) -> {
-            for (ContentView page : pages) {
-                page.pseudoClassStateChanged(sidebarVisible, isVisible);
-            }
-        });
-
-        ToastStack toasts = new ToastStack();
-        new NoticeBinder(notices, toasts).bind();
-
-        StackPane sceneRoot = new StackPane(root, expandedCardOverlay, toasts);
-        Scene scene = new Scene(sceneRoot, 1000, 700);
-        scene.getStylesheets().add(Objects.requireNonNull(
-                StatusPreviewApp.class.getResource("/styles/background.css"),
-                "Missing /styles/background.css").toExternalForm());
-        expandedCardOverlay.attach(scene, stage);
-
-        stage.setTitle("Page state preview: " + scenarioName);
-        stage.setScene(scene);
-        header.configureWindow(stage);
-        stage.show();
+  private static void loadFonts() throws IOException {
+    try (InputStream font = StatusPreviewApp.class.getResourceAsStream(
+        "/fonts/audiowide/Audiowide-Regular.ttf")) {
+      if (font == null || Font.loadFont(font, -1) == null) {
+        throw new IOException("Could not load the bundled Audiowide font");
+      }
     }
+  }
 
-    @Override
-    public void stop() {
-        requests.shutdownNow();
-        kitMutations.shutdownNow();
-    }
+  private static AddToMcpkitDataAccessInterface noAddDao() {
+    return new AddToMcpkitDataAccessInterface() {
+      @Override
+      public boolean exists(String userId, String serverId) {
+        return false;
+      }
 
-    private static void loadFonts() throws IOException {
-        try (InputStream font = StatusPreviewApp.class.getResourceAsStream(
-                "/fonts/audiowide/Audiowide-Regular.ttf")) {
-            if (font == null || Font.loadFont(font, -1) == null) {
-                throw new IOException("Could not load the bundled Audiowide font");
-            }
-        }
-    }
+      @Override
+      public List<McpServer> save(String userId, String serverId) {
+        return List.of();
+      }
+    };
+  }
 
-    private static AddToMcpkitDataAccessInterface noAddDao() {
-        return new AddToMcpkitDataAccessInterface() {
-            @Override
-            public boolean exists(String userId, String serverId) {
-                return false;
-            }
+  private static RemoveFromMcpkitDataAccessInterface noRemoveDao() {
+    return (userId, mcpId) -> new RemoveResult(false, List.of());
+  }
 
-            @Override
-            public List<McpServer> save(String userId, String serverId) {
-                return List.of();
-            }
-        };
-    }
+  private static RevokeApiKeyDataAccessInterface noRevokeDao() {
+    return new RevokeApiKeyDataAccessInterface() {
+      @Override
+      public Optional<ApiKey> findById(String keyId) {
+        return Optional.empty();
+      }
 
-    private static RemoveFromMcpkitDataAccessInterface noRemoveDao() {
-        return (userId, mcpId) -> new RemoveResult(false, List.of());
-    }
+      @Override
+      public void revoke(String keyId, String ownerUserId) {
+        // Nothing to revoke in the preview.
+      }
+    };
+  }
 
-    private static RevokeApiKeyDataAccessInterface noRevokeDao() {
-        return new RevokeApiKeyDataAccessInterface() {
-            @Override
-            public Optional<ApiKey> findById(String keyId) {
-                return Optional.empty();
-            }
+  private static ListCallHistoryDataAccessInterface noCallHistoryDao() {
+    return new ListCallHistoryDataAccessInterface() {
+      @Override
+      public List<CallRecord> getRecentCallRecords(String userId, int limit) {
+        return List.of();
+      }
 
-            @Override
-            public void revoke(String keyId, String ownerUserId) {
-                // Nothing to revoke in the preview.
-            }
-        };
-    }
-
-    private static ListCallHistoryDataAccessInterface noCallHistoryDao() {
-        return new ListCallHistoryDataAccessInterface() {
-            @Override
-            public List<CallRecord> getRecentCallRecords(String userId, int limit) {
-                return List.of();
-            }
-
-            @Override
-            public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
-                return List.of();
-            }
-        };
-    }
+      @Override
+      public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
+        return List.of();
+      }
+    };
+  }
 }

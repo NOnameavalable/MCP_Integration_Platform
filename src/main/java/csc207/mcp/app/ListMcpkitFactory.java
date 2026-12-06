@@ -15,42 +15,42 @@ import java.util.function.Supplier;
  * injected {@link ListMcpkitDataAccessInterface} for testing.
  */
 public final class ListMcpkitFactory {
-    private ListMcpkitFactory() {}
+  private ListMcpkitFactory() {}
 
-    /** Creates per-request controllers that share a lazily initialized remote DAO. */
-    public static Function<Consumer<Runnable>, WiredController<ListMcpkitController>> remoteRequests(
-            McpkitViewModel viewModel) {
-        ListMcpkitDataAccessInterface dataAccess = remoteDataAccess();
-        return uiDispatcher -> assemble(dataAccess,
-                new ListMcpkitPresenter(viewModel, uiDispatcher));
-    }
+  /** Creates per-request controllers that share a lazily initialized remote DAO. */
+  public static Function<Consumer<Runnable>, WiredController<ListMcpkitController>> remoteRequests(
+      McpkitViewModel viewModel) {
+    ListMcpkitDataAccessInterface dataAccess = remoteDataAccess();
+    return uiDispatcher -> assemble(dataAccess,
+        new ListMcpkitPresenter(viewModel, uiDispatcher));
+  }
 
-    /**
-     * Assembles a {@link ListMcpkitController} with an injected DAO and custom UI dispatcher for
-     * deterministic tests or custom thread scheduling.
-     *
-     * @param dataAccess data-access gateway supplying a user's saved MCP servers
-     * @param viewModel the shared MCP kit view model updated by the presenter
-     * @param uiDispatcher dispatcher used by the presenter to publish state updates
-     * @return the wired controller and request-failure callback
-     */
-    public static WiredController<ListMcpkitController> create(
-            ListMcpkitDataAccessInterface dataAccess,
-            McpkitViewModel viewModel,
-            Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new ListMcpkitPresenter(viewModel, uiDispatcher));
-    }
+  /**
+   * Assembles a {@link ListMcpkitController} with an injected DAO and custom UI dispatcher for
+   * deterministic tests or custom thread scheduling.
+   *
+   * @param dataAccess data-access gateway supplying a user's saved MCP servers
+   * @param viewModel the shared MCP kit view model updated by the presenter
+   * @param uiDispatcher dispatcher used by the presenter to publish state updates
+   * @return the wired controller and request-failure callback
+   */
+  public static WiredController<ListMcpkitController> create(
+      ListMcpkitDataAccessInterface dataAccess,
+      McpkitViewModel viewModel,
+      Consumer<Runnable> uiDispatcher) {
+    return assemble(dataAccess, new ListMcpkitPresenter(viewModel, uiDispatcher));
+  }
 
-    private static ListMcpkitDataAccessInterface remoteDataAccess() {
-        Supplier<HttpMcpkitDataAccessObject> delegate =
-                RemoteDbClientSupplier.lazyDao("mcpkit", HttpMcpkitDataAccessObject::new);
-        return userId -> delegate.get().getMcpkitByUserId(userId);
-    }
+  private static ListMcpkitDataAccessInterface remoteDataAccess() {
+    Supplier<HttpMcpkitDataAccessObject> delegate =
+        RemoteDbClientSupplier.lazyDao("mcpkit", HttpMcpkitDataAccessObject::new);
+    return userId -> delegate.get().getMcpkitByUserId(userId);
+  }
 
-    private static WiredController<ListMcpkitController> assemble(
-            ListMcpkitDataAccessInterface dataAccess, ListMcpkitPresenter presenter) {
-        ListMcpkitInteractor interactor = new ListMcpkitInteractor(dataAccess, presenter);
-        return new WiredController<>(
-                new ListMcpkitController(interactor), presenter::prepareRequestFailureView);
-    }
+  private static WiredController<ListMcpkitController> assemble(
+      ListMcpkitDataAccessInterface dataAccess, ListMcpkitPresenter presenter) {
+    ListMcpkitInteractor interactor = new ListMcpkitInteractor(dataAccess, presenter);
+    return new WiredController<>(
+        new ListMcpkitController(interactor), presenter::prepareRequestFailureView);
+  }
 }

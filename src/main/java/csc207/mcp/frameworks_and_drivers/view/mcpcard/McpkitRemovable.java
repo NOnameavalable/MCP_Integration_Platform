@@ -9,16 +9,16 @@ import java.util.function.Consumer;
  */
 public interface McpkitRemovable {
 
-    /**
-     * Registers the callback invoked once the user confirms removing the MCP server from their
-     * MCP kit.
-     *
-     * @param onRemoveAction optional callback receiving the removed {@link McpData}
-     */
-    void setOnRemoveAction(Consumer<McpData> onRemoveAction);
+  /**
+   * Registers the callback invoked once the user confirms removing the MCP server from their
+   * MCP kit.
+   *
+   * @param onRemoveAction optional callback receiving the removed {@link McpData}
+   */
+  void setOnRemoveAction(Consumer<McpData> onRemoveAction);
 
-    /**
-     * Resets any pending remove confirmation back to its initial state.
-     */
-    void resetConfirmState();
+  /**
+   * Resets any pending remove confirmation back to its initial state.
+   */
+  void resetConfirmState();
 }

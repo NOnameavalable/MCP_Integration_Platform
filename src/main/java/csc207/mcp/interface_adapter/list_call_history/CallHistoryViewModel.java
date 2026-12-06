@@ -5,19 +5,19 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 
 /** JavaFX-observable view model holding the Usage page's {@link CallHistoryState}. */
 public class CallHistoryViewModel {
-    private final ReadOnlyObjectWrapper<CallHistoryState> state =
-            new ReadOnlyObjectWrapper<>(this, "state", CallHistoryState.initial());
+  private final ReadOnlyObjectWrapper<CallHistoryState> state =
+      new ReadOnlyObjectWrapper<>(this, "state", CallHistoryState.initial());
 
-    /** Replaces the current state and notifies observers. */
-    public void setState(CallHistoryState newState) {
-        state.set(newState);
-    }
+  /** Replaces the current state and notifies observers. */
+  public void setState(CallHistoryState newState) {
+    state.set(newState);
+  }
 
-    public CallHistoryState getState() {
-        return state.get();
-    }
+  public CallHistoryState getState() {
+    return state.get();
+  }
 
-    public ReadOnlyObjectProperty<CallHistoryState> stateProperty() {
-        return state.getReadOnlyProperty();
-    }
+  public ReadOnlyObjectProperty<CallHistoryState> stateProperty() {
+    return state.getReadOnlyProperty();
+  }
 }

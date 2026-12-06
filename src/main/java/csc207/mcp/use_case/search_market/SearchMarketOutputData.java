@@ -6,14 +6,14 @@ import java.util.Objects;
 
 /** Immutable search results containing marketplace servers in ranked order. */
 public final class SearchMarketOutputData {
-    private final String keyword;
-    private final List<McpData> matchedMcps;
+  private final String keyword;
+  private final List<McpData> matchedMcps;
 
-    public SearchMarketOutputData(String keyword, List<McpData> matchedMcps) {
-        this.keyword = Objects.requireNonNull(keyword);
-        this.matchedMcps = List.copyOf(matchedMcps);
-    }
+  public SearchMarketOutputData(String keyword, List<McpData> matchedMcps) {
+    this.keyword = Objects.requireNonNull(keyword);
+    this.matchedMcps = List.copyOf(matchedMcps);
+  }
 
-    public String getKeyword() { return keyword; }
-    public List<McpData> getMatchedMcps() { return matchedMcps; }
+  public String getKeyword() { return keyword; }
+  public List<McpData> getMatchedMcps() { return matchedMcps; }
 }

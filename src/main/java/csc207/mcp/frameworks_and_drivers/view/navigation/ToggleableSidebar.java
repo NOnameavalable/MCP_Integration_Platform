@@ -5,8 +5,8 @@ package csc207.mcp.frameworks_and_drivers.view.navigation;
  */
 public abstract class ToggleableSidebar extends Sidebar {
 
-    /**
-     * Toggles this sidebar between its expanded and collapsed states.
-     */
-    public abstract void toggle();
+  /**
+   * Toggles this sidebar between its expanded and collapsed states.
+   */
+  public abstract void toggle();
 }

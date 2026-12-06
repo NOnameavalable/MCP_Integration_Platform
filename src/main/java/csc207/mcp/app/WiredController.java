@@ -12,8 +12,8 @@ import java.util.Objects;
  *     interactor's output boundary
  */
 public record WiredController<C>(C controller, Runnable onRequestFailure) {
-    public WiredController {
-        Objects.requireNonNull(controller, "controller must not be null");
-        Objects.requireNonNull(onRequestFailure, "onRequestFailure must not be null");
-    }
+  public WiredController {
+    Objects.requireNonNull(controller, "controller must not be null");
+    Objects.requireNonNull(onRequestFailure, "onRequestFailure must not be null");
+  }
 }

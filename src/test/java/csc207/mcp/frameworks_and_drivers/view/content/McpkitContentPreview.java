@@ -36,126 +36,126 @@ import javafx.stage.Stage;
  * without a running backend server.
  */
 public final class McpkitContentPreview {
-    private static final int DUMMY_SERVER_COUNT = 10;
+  private static final int DUMMY_SERVER_COUNT = 10;
 
-    private McpkitContentPreview() {}
+  private McpkitContentPreview() {}
 
-    /**
-     * Launches the interactive MCP kit preview window directly from an IDE or Maven classpath.
-     *
-     * @param args command-line arguments passed to JavaFX
-     */
-    public static void main(String[] args) {
-        // Required by JavaFX 25 for HeaderBar and StageStyle.EXTENDED.
-        System.setProperty("javafx.enablePreview", "true");
-        Application.launch(PreviewApp.class, args);
-    }
+  /**
+   * Launches the interactive MCP kit preview window directly from an IDE or Maven classpath.
+   *
+   * @param args command-line arguments passed to JavaFX
+   */
+  public static void main(String[] args) {
+    // Required by JavaFX 25 for HeaderBar and StageStyle.EXTENDED.
+    System.setProperty("javafx.enablePreview", "true");
+    Application.launch(PreviewApp.class, args);
+  }
 
-    /**
-     * Standalone JavaFX application hosting {@link McpkitContent} populated via
-     * {@link ListMcpkitFactory}.
-     */
-    public static final class PreviewApp extends Application {
-        @Override
-        public void start(Stage stage) throws IOException {
-            try (InputStream font = PreviewApp.class.getResourceAsStream(
-                    "/fonts/audiowide/Audiowide-Regular.ttf")) {
-                if (font == null || Font.loadFont(font, -1) == null) {
-                    throw new IOException("Could not load bundled Audiowide font");
-                }
-            }
-
-            BorderPane root = new BorderPane();
-            McpkitViewModel mcpkitViewModel = new McpkitViewModel();
-
-            ContentView login = new LoginContent();
-            ContentView gateway = new McpGatewayContent();
-            ContentView usage = new UsageContent();
-            HomeContent home = new HomeContent();
-            home.setOnLogin(() -> root.setCenter(login));
-            home.setOnSignup(() -> root.setCenter(login));
-
-            McpkitContent mcpkit = new McpkitContent();
-            Session session = new Session();
-            session.login("preview-user", "preview", "preview@example.test");
-            List<McpServer> savedMcpkit = new ArrayList<>(
-                    dummyMcpkitDao().getMcpkitByUserId("preview-user"));
-            var notices = new csc207.mcp.interface_adapter.notice.NoticeViewModel();
-            var removeDao = inMemoryRemoveDao(savedMcpkit);
-            PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                    dispatch -> ListMcpkitFactory.create(
-                            userId -> List.copyOf(savedMcpkit), mcpkitViewModel, dispatch),
-                    dispatch -> RemoveFromMcpkitFactory.create(
-                            removeDao, notices, mcpkitViewModel, dispatch),
-                    session, () -> root.setCenter(home),
-                    Runnable::run, Runnable::run);
-            mcpkitBinder.bind();
-
-            Header header = new PlatformHeader();
-            ToggleableSidebar expandable = new ExpandableSidebar(
-                    root.widthProperty(),
-                    () -> root.setCenter(mcpkit),
-                    () -> root.setCenter(gateway),
-                    () -> root.setCenter(usage));
-            Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
-
-            root.getStyleClass().add("root-pane");
-            root.setTop(header);
-            root.setLeft(new HBox(fixed, expandable));
-            root.setCenter(mcpkit);
-
-            PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, mcpkit, gateway, usage);
-            for (ContentView page : pages) {
-                page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
-            }
-            expandable.visibleProperty().addListener((obs, wasVisible, isVisible) -> {
-                for (ContentView page : pages) {
-                    page.pseudoClassStateChanged(sidebarVisible, isVisible);
-                }
-            });
-
-            Scene scene = new Scene(root, 1080, 720);
-            scene.getStylesheets().add(Objects.requireNonNull(
-                    PreviewApp.class.getResource("/styles/background.css"),
-                    "Missing /styles/background.css").toExternalForm());
-
-            stage.setScene(scene);
-            header.configureWindow(stage);
-            stage.show();
+  /**
+   * Standalone JavaFX application hosting {@link McpkitContent} populated via
+   * {@link ListMcpkitFactory}.
+   */
+  public static final class PreviewApp extends Application {
+    @Override
+    public void start(Stage stage) throws IOException {
+      try (InputStream font = PreviewApp.class.getResourceAsStream(
+          "/fonts/audiowide/Audiowide-Regular.ttf")) {
+        if (font == null || Font.loadFont(font, -1) == null) {
+          throw new IOException("Could not load bundled Audiowide font");
         }
-    }
+      }
 
-    private static ListMcpkitDataAccessInterface dummyMcpkitDao() {
-        return userId -> {
-            List<McpServer> servers = new ArrayList<>(DUMMY_SERVER_COUNT);
-            for (int index = 1; index <= DUMMY_SERVER_COUNT; index++) {
-                int toolCount = (index % 6) + 2;
-                McpServer server = new McpServer(
-                        "MCP Server " + index,
-                        "Sample MCP integration server #" + index
-                                + " exposing " + toolCount
-                                + " tools for testing the MCP kit split view.",
-                        "mcp-" + index,
-                        "https://mcp-" + index + ".example.com/mcp");
-                for (int toolIndex = 1; toolIndex <= toolCount; toolIndex++) {
-                    server.addTool(new Tool(
-                            "tool_" + index + "_" + toolIndex,
-                            "Executes sample action " + toolIndex
-                                    + " on MCP server " + index + ".",
-                            "{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}}}"));
-                }
-                servers.add(server);
-            }
-            return servers;
-        };
-    }
+      BorderPane root = new BorderPane();
+      McpkitViewModel mcpkitViewModel = new McpkitViewModel();
 
-    private static RemoveFromMcpkitDataAccessInterface inMemoryRemoveDao(
-            List<McpServer> savedMcpkit) {
-        return (userId, mcpId) -> {
-            boolean removed = savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
-            return new RemoveResult(removed, savedMcpkit);
-        };
+      ContentView login = new LoginContent();
+      ContentView gateway = new McpGatewayContent();
+      ContentView usage = new UsageContent();
+      HomeContent home = new HomeContent();
+      home.setOnLogin(() -> root.setCenter(login));
+      home.setOnSignup(() -> root.setCenter(login));
+
+      McpkitContent mcpkit = new McpkitContent();
+      Session session = new Session();
+      session.login("preview-user", "preview", "preview@example.test");
+      List<McpServer> savedMcpkit = new ArrayList<>(
+          dummyMcpkitDao().getMcpkitByUserId("preview-user"));
+      var notices = new csc207.mcp.interface_adapter.notice.NoticeViewModel();
+      var removeDao = inMemoryRemoveDao(savedMcpkit);
+      PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
+          dispatch -> ListMcpkitFactory.create(
+              userId -> List.copyOf(savedMcpkit), mcpkitViewModel, dispatch),
+          dispatch -> RemoveFromMcpkitFactory.create(
+              removeDao, notices, mcpkitViewModel, dispatch),
+          session, () -> root.setCenter(home),
+          Runnable::run, Runnable::run);
+      mcpkitBinder.bind();
+
+      Header header = new PlatformHeader();
+      ToggleableSidebar expandable = new ExpandableSidebar(
+          root.widthProperty(),
+          () -> root.setCenter(mcpkit),
+          () -> root.setCenter(gateway),
+          () -> root.setCenter(usage));
+      Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
+
+      root.getStyleClass().add("root-pane");
+      root.setTop(header);
+      root.setLeft(new HBox(fixed, expandable));
+      root.setCenter(mcpkit);
+
+      PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
+      List<ContentView> pages = List.of(home, login, mcpkit, gateway, usage);
+      for (ContentView page : pages) {
+        page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
+      }
+      expandable.visibleProperty().addListener((obs, wasVisible, isVisible) -> {
+        for (ContentView page : pages) {
+          page.pseudoClassStateChanged(sidebarVisible, isVisible);
+        }
+      });
+
+      Scene scene = new Scene(root, 1080, 720);
+      scene.getStylesheets().add(Objects.requireNonNull(
+          PreviewApp.class.getResource("/styles/background.css"),
+          "Missing /styles/background.css").toExternalForm());
+
+      stage.setScene(scene);
+      header.configureWindow(stage);
+      stage.show();
     }
+  }
+
+  private static ListMcpkitDataAccessInterface dummyMcpkitDao() {
+    return userId -> {
+      List<McpServer> servers = new ArrayList<>(DUMMY_SERVER_COUNT);
+      for (int index = 1; index <= DUMMY_SERVER_COUNT; index++) {
+        int toolCount = (index % 6) + 2;
+        McpServer server = new McpServer(
+            "MCP Server " + index,
+            "Sample MCP integration server #" + index
+                + " exposing " + toolCount
+                + " tools for testing the MCP kit split view.",
+            "mcp-" + index,
+            "https://mcp-" + index + ".example.com/mcp");
+        for (int toolIndex = 1; toolIndex <= toolCount; toolIndex++) {
+          server.addTool(new Tool(
+              "tool_" + index + "_" + toolIndex,
+              "Executes sample action " + toolIndex
+                  + " on MCP server " + index + ".",
+              "{\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\"},\"limit\":{\"type\":\"integer\"}}}"));
+        }
+        servers.add(server);
+      }
+      return servers;
+    };
+  }
+
+  private static RemoveFromMcpkitDataAccessInterface inMemoryRemoveDao(
+      List<McpServer> savedMcpkit) {
+    return (userId, mcpId) -> {
+      boolean removed = savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
+      return new RemoveResult(removed, savedMcpkit);
+    };
+  }
 }

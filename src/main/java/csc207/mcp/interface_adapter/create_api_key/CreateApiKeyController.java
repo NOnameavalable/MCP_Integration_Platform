@@ -6,7 +6,7 @@ import java.util.Objects;
 
 /** The application supplies the authenticated user ID from login state. */
 public final class CreateApiKeyController {
-    private final CreateApiKeyInputBoundary useCase;
-    public CreateApiKeyController(CreateApiKeyInputBoundary useCase) { this.useCase = Objects.requireNonNull(useCase); }
-    public void execute(String userId) { useCase.execute(new CreateApiKeyInputData(userId)); }
+  private final CreateApiKeyInputBoundary useCase;
+  public CreateApiKeyController(CreateApiKeyInputBoundary useCase) { this.useCase = Objects.requireNonNull(useCase); }
+  public void execute(String userId) { useCase.execute(new CreateApiKeyInputData(userId)); }
 }

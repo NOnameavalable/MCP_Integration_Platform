@@ -6,32 +6,32 @@ import java.util.Objects;
 
 /** Removes one server from the current user's MCP kit. */
 public class RemoveFromMcpkitInteractor implements RemoveFromMcpkitInputBoundary {
-    private final RemoveFromMcpkitDataAccessInterface dataAccess;
-    private final RemoveFromMcpkitOutputBoundary presenter;
+  private final RemoveFromMcpkitDataAccessInterface dataAccess;
+  private final RemoveFromMcpkitOutputBoundary presenter;
 
-    public RemoveFromMcpkitInteractor(RemoveFromMcpkitDataAccessInterface dataAccess,
-            RemoveFromMcpkitOutputBoundary presenter) {
-        this.dataAccess = Objects.requireNonNull(dataAccess);
-        this.presenter = Objects.requireNonNull(presenter);
-    }
+  public RemoveFromMcpkitInteractor(RemoveFromMcpkitDataAccessInterface dataAccess,
+      RemoveFromMcpkitOutputBoundary presenter) {
+    this.dataAccess = Objects.requireNonNull(dataAccess);
+    this.presenter = Objects.requireNonNull(presenter);
+  }
 
-    @Override
-    public void removeFromMcpkit(RemoveFromMcpkitInputData inputData) {
-        if (inputData == null || inputData.getUserId() == null || inputData.getUserId().isBlank()) {
-            presenter.prepareFailView(RemoveFromMcpkitFailure.NOT_LOGGED_IN);
-            return;
-        }
-        RemoveResult result;
-        try {
-            result = dataAccess.removeFromUserMcpkit(inputData.getUserId(), inputData.getMcpId());
-        } catch (DataAccessException failure) {
-            presenter.prepareFailView(RemoveFromMcpkitFailure.from(failure.kind()));
-            return;
-        } catch (IllegalStateException failure) {
-            presenter.prepareFailView(RemoveFromMcpkitFailure.UNEXPECTED);
-            return;
-        }
-        presenter.prepareSuccessView(new RemoveFromMcpkitOutputData(
-                result.removed(), inputData.getMcpId(), McpDataMapper.fromAll(result.mcpkit())));
+  @Override
+  public void removeFromMcpkit(RemoveFromMcpkitInputData inputData) {
+    if (inputData == null || inputData.getUserId() == null || inputData.getUserId().isBlank()) {
+      presenter.prepareFailView(RemoveFromMcpkitFailure.NOT_LOGGED_IN);
+      return;
     }
+    RemoveResult result;
+    try {
+      result = dataAccess.removeFromUserMcpkit(inputData.getUserId(), inputData.getMcpId());
+    } catch (DataAccessException failure) {
+      presenter.prepareFailView(RemoveFromMcpkitFailure.from(failure.kind()));
+      return;
+    } catch (IllegalStateException failure) {
+      presenter.prepareFailView(RemoveFromMcpkitFailure.UNEXPECTED);
+      return;
+    }
+    presenter.prepareSuccessView(new RemoveFromMcpkitOutputData(
+        result.removed(), inputData.getMcpId(), McpDataMapper.fromAll(result.mcpkit())));
+  }
 }

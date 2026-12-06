@@ -19,64 +19,64 @@ import java.util.function.Consumer;
  * Failures are shown as toasts through the shared {@link NoticeViewModel}.
  */
 public final class CreateApiKeyPresenter implements CreateApiKeyOutputBoundary {
-    private final CreateApiKeyViewModel viewModel;
-    private final NoticeViewModel notices;
-    private final Consumer<Runnable> uiDispatcher;
+  private final CreateApiKeyViewModel viewModel;
+  private final NoticeViewModel notices;
+  private final Consumer<Runnable> uiDispatcher;
 
-    /** Requires a running JavaFX application when results are presented. */
-    public CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, NoticeViewModel notices) {
-        this(viewModel, notices, CreateApiKeyPresenter::dispatchToJavaFx);
-    }
+  /** Requires a running JavaFX application when results are presented. */
+  public CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, NoticeViewModel notices) {
+    this(viewModel, notices, CreateApiKeyPresenter::dispatchToJavaFx);
+  }
 
-    /** Allows deterministic dispatch in tests without starting the JavaFX toolkit. */
-    public CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, NoticeViewModel notices,
-            Consumer<Runnable> uiDispatcher) {
-        this.viewModel = Objects.requireNonNull(viewModel);
-        this.notices = Objects.requireNonNull(notices);
-        this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
-    }
+  /** Allows deterministic dispatch in tests without starting the JavaFX toolkit. */
+  public CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, NoticeViewModel notices,
+      Consumer<Runnable> uiDispatcher) {
+    this.viewModel = Objects.requireNonNull(viewModel);
+    this.notices = Objects.requireNonNull(notices);
+    this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
+  }
 
-    @Override
-    public void prepareSuccessView(CreateApiKeyOutputData output) {
-        Objects.requireNonNull(output);
-        uiDispatcher.accept(() -> {
-            viewModel.showSuccess(output.getKeyId(),
-                    output.getDisplayPrefix(), output.getCreatedAt(), output.getRawKey());
-            notices.publish(Notice.success("API key created",
-                    "Save the secret before closing the dialog."));
-        });
-    }
+  @Override
+  public void prepareSuccessView(CreateApiKeyOutputData output) {
+    Objects.requireNonNull(output);
+    uiDispatcher.accept(() -> {
+      viewModel.showSuccess(output.getKeyId(),
+          output.getDisplayPrefix(), output.getCreatedAt(), output.getRawKey());
+      notices.publish(Notice.success("API key created",
+          "Save the secret before closing the dialog."));
+    });
+  }
 
-    @Override
-    public void prepareFailView(CreateApiKeyFailure failure) {
-        Objects.requireNonNull(failure);
-        showAsToast(switch (failure) {
-            case NOT_LOGGED_IN -> Notice.error("Please log in", "Log in to create an API key.");
-            case SERVER_UNREACHABLE -> CommonNotices.serverUnreachable();
-            case NOT_CONFIGURED -> CommonNotices.notConfigured();
-            case UNEXPECTED -> CommonNotices.unexpected();
-        });
-    }
+  @Override
+  public void prepareFailView(CreateApiKeyFailure failure) {
+    Objects.requireNonNull(failure);
+    showAsToast(switch (failure) {
+      case NOT_LOGGED_IN -> Notice.error("Please log in", "Log in to create an API key.");
+      case SERVER_UNREACHABLE -> CommonNotices.serverUnreachable();
+      case NOT_CONFIGURED -> CommonNotices.notConfigured();
+      case UNEXPECTED -> CommonNotices.unexpected();
+    });
+  }
 
-    /**
-     * Fallback for an exception that escaped the interactor; network and configuration failures
-     * are reported through {@link #prepareFailView}, so what is left is a bug.
-     */
-    public void prepareRequestFailureView() {
-        showAsToast(CommonNotices.unexpected());
-    }
+  /**
+   * Fallback for an exception that escaped the interactor; network and configuration failures
+   * are reported through {@link #prepareFailView}, so what is left is a bug.
+   */
+  public void prepareRequestFailureView() {
+    showAsToast(CommonNotices.unexpected());
+  }
 
-    /** Resets the page with no inline error, so it leaves its busy state, then shows a toast. */
-    private void showAsToast(Notice notice) {
-        uiDispatcher.accept(() -> viewModel.showFailure(""));
-        notices.publish(notice);
-    }
+  /** Resets the page with no inline error, so it leaves its busy state, then shows a toast. */
+  private void showAsToast(Notice notice) {
+    uiDispatcher.accept(() -> viewModel.showFailure(""));
+    notices.publish(notice);
+  }
 
-    private static void dispatchToJavaFx(Runnable action) {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
-        } else {
-            Platform.runLater(action);
-        }
+  private static void dispatchToJavaFx(Runnable action) {
+    if (Platform.isFxApplicationThread()) {
+      action.run();
+    } else {
+      Platform.runLater(action);
     }
+  }
 }

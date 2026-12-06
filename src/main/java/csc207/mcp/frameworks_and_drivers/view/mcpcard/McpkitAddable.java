@@ -9,24 +9,24 @@ import java.util.function.Consumer;
  */
 public interface McpkitAddable {
 
-    /**
-     * Updates the visual MCP kit membership state of this view.
-     *
-     * @param added {@code true} if the server is currently in the user's MCP kit
-     */
-    void setAdded(boolean added);
+  /**
+   * Updates the visual MCP kit membership state of this view.
+   *
+   * @param added {@code true} if the server is currently in the user's MCP kit
+   */
+  void setAdded(boolean added);
 
-    /**
-     * Returns whether this view's MCP server is currently marked as added to the MCP kit.
-     *
-     * @return {@code true} if added, {@code false} otherwise
-     */
-    boolean isAdded();
+  /**
+   * Returns whether this view's MCP server is currently marked as added to the MCP kit.
+   *
+   * @return {@code true} if added, {@code false} otherwise
+   */
+  boolean isAdded();
 
-    /**
-     * Sets or clears the callback invoked when the user triggers the add-to-MCP kit action.
-     *
-     * @param onAddAction callback receiving the target {@link McpData}, or {@code null} to clear
-     */
-    void setOnAddAction(Consumer<McpData> onAddAction);
+  /**
+   * Sets or clears the callback invoked when the user triggers the add-to-MCP kit action.
+   *
+   * @param onAddAction callback receiving the target {@link McpData}, or {@code null} to clear
+   */
+  void setOnAddAction(Consumer<McpData> onAddAction);
 }

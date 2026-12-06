@@ -7,14 +7,14 @@ import csc207.mcp.use_case.list_mcpkit.ListMcpkitInputData;
  * Controller for the list-mcpkit use case.
  */
 public class ListMcpkitController {
-    private final ListMcpkitInputBoundary interactor;
+  private final ListMcpkitInputBoundary interactor;
 
-    public ListMcpkitController(ListMcpkitInputBoundary interactor) {
-        this.interactor = interactor;
-    }
+  public ListMcpkitController(ListMcpkitInputBoundary interactor) {
+    this.interactor = interactor;
+  }
 
-    public void execute(String userId) {
-        ListMcpkitInputData inputdata = new ListMcpkitInputData(userId);
-        interactor.listMcpkit(inputdata);
-    }
+  public void execute(String userId) {
+    ListMcpkitInputData inputdata = new ListMcpkitInputData(userId);
+    interactor.listMcpkit(inputdata);
+  }
 }

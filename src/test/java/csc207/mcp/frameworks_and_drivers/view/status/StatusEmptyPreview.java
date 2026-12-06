@@ -10,24 +10,24 @@ import java.util.List;
  * the sidebar) then show their empty state; typing into the Home search box shows no matches.
  */
 public final class StatusEmptyPreview {
-    private static final long DELAY_MILLIS = 1200;
+  private static final long DELAY_MILLIS = 1200;
 
-    private StatusEmptyPreview() {}
+  private StatusEmptyPreview() {}
 
-    /**
-     * Launches the preview window.
-     *
-     * @param args command-line arguments passed to JavaFX
-     */
-    public static void main(String[] args) {
-        LoadMcpsDataAccessInterface market = () -> {
-            StatusPreviewApp.pause(DELAY_MILLIS);
-            return List.of();
-        };
-        ListMcpkitDataAccessInterface mcpkit = userId -> {
-            StatusPreviewApp.pause(DELAY_MILLIS);
-            return List.of();
-        };
-        StatusPreviewApp.launch("Empty", market, mcpkit, args);
-    }
+  /**
+   * Launches the preview window.
+   *
+   * @param args command-line arguments passed to JavaFX
+   */
+  public static void main(String[] args) {
+    LoadMcpsDataAccessInterface market = () -> {
+      StatusPreviewApp.pause(DELAY_MILLIS);
+      return List.of();
+    };
+    ListMcpkitDataAccessInterface mcpkit = userId -> {
+      StatusPreviewApp.pause(DELAY_MILLIS);
+      return List.of();
+    };
+    StatusPreviewApp.launch("Empty", market, mcpkit, args);
+  }
 }
