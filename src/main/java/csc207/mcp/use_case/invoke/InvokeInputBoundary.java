@@ -1,20 +1,21 @@
 package csc207.mcp.use_case.invoke;
 
 /**
- * Input boundary for gateway authentication, tool listing, and tool execution. Results go to the
- * output boundary the interactor was created with.
+ * Input boundary for the gateway's {@code Invoke} use case. Every operation receives the raw API
+ * key and checks it first, so a request cannot reach a user's tools without an active key. Results
+ * go to the output boundary the interactor was created with.
  */
 public interface InvokeInputBoundary {
 
     /**
-     * Looks up {@code apiKey} once. If it belongs to an active key, the presenter receives the
-     * {@link AuthenticatedCaller} that later calls use instead of the raw key.
+     * Checks {@code apiKey} for a request that needs no tool data, such as a protocol handshake.
+     * The presenter receives {@code prepareAuthorized} or {@code prepareUnauthorized}.
      */
-    void authenticate(String apiKey);
+    void authorize(String apiKey);
 
-    /** Lists all tools in the authenticated caller's mcpkit. */
-    void listTools(AuthenticatedCaller caller);
+    /** Lists all tools in the mcpkit of the user who owns {@code apiKey}. */
+    void listTools(String apiKey);
 
-    /** Looks up the server owning the requested tool in the user's mcpkit and executes it. */
+    /** Finds the server owning the requested tool in the key owner's mcpkit and executes it. */
     void callTool(InvokeInputData inputData);
 }

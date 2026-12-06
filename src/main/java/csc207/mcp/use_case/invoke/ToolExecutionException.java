@@ -1,23 +1,27 @@
 package csc207.mcp.use_case.invoke;
 
+import java.util.Objects;
+
 /**
  * Unchecked exception thrown when invoking a downstream MCP tool fails at the transport,
  * handshake, protocol, or timeout level.
  */
 public class ToolExecutionException extends RuntimeException {
-    private final String statusCode;
+    private final ToolFailure failure;
 
-    public ToolExecutionException(String message, String statuscode) {
+    /** Creates an exception for {@code failure} with a log message. */
+    public ToolExecutionException(String message, ToolFailure failure) {
         super(message);
-        this.statusCode = statuscode;
+        this.failure = Objects.requireNonNull(failure, "failure must not be null");
     }
 
-    public ToolExecutionException(String message, String statusCode, Throwable cause) {
+    /** Creates an exception for {@code failure} with a log message and the underlying cause. */
+    public ToolExecutionException(String message, ToolFailure failure, Throwable cause) {
         super(message, cause);
-        this.statusCode = statusCode;
+        this.failure = Objects.requireNonNull(failure, "failure must not be null");
     }
 
-    public String getStatusCode() {
-        return this.statusCode;
+    public ToolFailure getFailure() {
+        return failure;
     }
 }

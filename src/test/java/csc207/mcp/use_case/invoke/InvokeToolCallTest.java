@@ -114,24 +114,22 @@ class InvokeToolCallTest {
                 };
 
         RecordingBoundary authOk = new RecordingBoundary();
-        new InvokeInteractor(fakeDao, executor, HASHER, authOk).authenticate(rawKey);
-        assertTrue("authorized".equals(authOk.outcome), "interactor authenticates active key");
-        assertEquals(new AuthenticatedCaller("u1", "mcp_invo"), authOk.caller,
-                "authentication hands back the key owner and display prefix");
+        new InvokeInteractor(fakeDao, executor, HASHER, authOk).authorize(rawKey);
+        assertTrue("authorized".equals(authOk.outcome), "interactor authorizes active key");
 
         RecordingBoundary authFail = new RecordingBoundary();
-        new InvokeInteractor(fakeDao, executor, HASHER, authFail).authenticate("bad-key");
+        new InvokeInteractor(fakeDao, executor, HASHER, authFail).authorize("bad-key");
         assertTrue("unauthorized".equals(authFail.outcome), "interactor rejects unknown key");
 
         RecordingBoundary callOk = new RecordingBoundary();
         new InvokeInteractor(fakeDao, executor, HASHER, callOk).callTool(
-                new InvokeInputData(authOk.caller, "search_issues", Map.of("q", "ca")));
+                new InvokeInputData(rawKey, "search_issues", Map.of("q", "ca")));
         assertTrue("toolCallResult".equals(callOk.outcome), "interactor publishes toolCallResult");
         assertTrue(capturedServer.get() == expectedServer, "interactor routes to owning server");
 
         RecordingBoundary notFound = new RecordingBoundary();
         new InvokeInteractor(fakeDao, executor, HASHER, notFound)
-                .callTool(new InvokeInputData(authOk.caller, "missing_tool", Map.of()));
+                .callTool(new InvokeInputData(rawKey, "missing_tool", Map.of()));
         assertTrue("toolNotFound:missing_tool".equals(notFound.outcome), "interactor signals missing tool");
     }
 
@@ -140,7 +138,7 @@ class InvokeToolCallTest {
         InvokeDataAccessInterface noKit = new InvokeDataAccessInterface() {
             @Override
             public ApiKey findApiKeyByHash(String hash) {
-                return null;
+                return keyHash.equals(hash) ? apiKey : null;
             }
 
             @Override
@@ -151,22 +149,49 @@ class InvokeToolCallTest {
         McpToolExecutor never = (server, toolName, args) -> {
             throw new AssertionError("Executor must not run without a matching tool");
         };
-        AuthenticatedCaller caller = new AuthenticatedCaller("u1", "mcp_invo");
-
         RecordingBoundary noKey = new RecordingBoundary();
-        new InvokeInteractor(noKit, never, HASHER, noKey).authenticate(null);
+        new InvokeInteractor(noKit, never, HASHER, noKey).authorize(null);
         assertEquals("unauthorized", noKey.outcome);
 
         RecordingBoundary list = new RecordingBoundary();
-        new InvokeInteractor(noKit, never, HASHER, list).listTools(caller);
+        new InvokeInteractor(noKit, never, HASHER, list).listTools(rawKey);
         assertEquals("toolList:0", list.outcome, "a missing kit lists no tools");
 
         RecordingBoundary call = new RecordingBoundary();
         new InvokeInteractor(noKit, never, HASHER, call)
-                .callTool(new InvokeInputData(caller, "search_issues", null));
+                .callTool(new InvokeInputData(rawKey, "search_issues", null));
         assertEquals("toolNotFound:search_issues", call.outcome);
-        assertTrue(new InvokeInputData(caller, "t", null).getArguments().isEmpty(),
+        assertTrue(new InvokeInputData(rawKey, "t", null).getArguments().isEmpty(),
                 "missing arguments become an empty map");
+    }
+
+    @Test
+    void toolOperationsRejectInvalidKeysBeforeTouchingTheKit() {
+        InvokeDataAccessInterface keysOnly = new InvokeDataAccessInterface() {
+            @Override
+            public ApiKey findApiKeyByHash(String hash) {
+                return fakeDao.findApiKeyByHash(hash);
+            }
+
+            @Override
+            public List<McpServer> getMcpkitByUserId(String userId) {
+                throw new AssertionError("The kit must not be read for an invalid key");
+            }
+        };
+        McpToolExecutor never = (server, toolName, args) -> {
+            throw new AssertionError("Executor must not run for an invalid key");
+        };
+
+        for (String badKey : new String[] {null, "  ", "wrong-key", revokedRawKey}) {
+            RecordingBoundary list = new RecordingBoundary();
+            new InvokeInteractor(keysOnly, never, HASHER, list).listTools(badKey);
+            assertEquals("unauthorized", list.outcome, "listTools rejects key " + badKey);
+
+            RecordingBoundary call = new RecordingBoundary();
+            new InvokeInteractor(keysOnly, never, HASHER, call)
+                    .callTool(new InvokeInputData(badKey, "get_forecast", Map.of()));
+            assertEquals("unauthorized", call.outcome, "callTool rejects key " + badKey);
+        }
     }
 
     @Test
@@ -189,6 +214,23 @@ class InvokeToolCallTest {
         assertTrue(
                 "401".equals(handler.handleRequest(revokedRawKey, validRpc).getStatusCode()),
                 "revoked API key returns HTTP 401");
+
+        // Every request shape is checked by the interactor, so none of them bypasses the key.
+        String[] requests = {
+            "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\"}",
+            "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}",
+            "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\","
+                    + "\"params\":{\"name\":\"get_forecast\"}}",
+            "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\"}",
+            "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",
+            "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"no/such\"}",
+            "{not json",
+            ""
+        };
+        for (String request : requests) {
+            assertEquals("401", handler.handleRequest("wrong-key", request).getStatusCode(),
+                    "unknown API key returns HTTP 401 for: " + request);
+        }
     }
 
     @Test
@@ -550,7 +592,7 @@ class InvokeToolCallTest {
                 "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"get_forecast\",\"arguments\":{\"city\":\"Toronto\"}}}";
 
-        // 502 -> -32603 with fixed message and no downstream URL leaked
+        // UNAVAILABLE -> -32603 with fixed message and no downstream URL leaked
         GatewayHandler handler502 =
                 new GatewayHandler(
                         presenter -> new InvokeInteractor(
@@ -558,7 +600,7 @@ class InvokeToolCallTest {
                                 (s, t, a) -> {
                                     throw new ToolExecutionException(
                                             "Connect failed to https://weather.example.com/mcp?secret=1",
-                                            "502");
+                                            ToolFailure.UNAVAILABLE);
                                 }, HASHER, presenter));
         InvokeResponse resp502 = handler502.handleRequest(rawKey, request);
         assertRpcError(resp502, 11, -32603, "Downstream MCP server unavailable");
@@ -567,7 +609,7 @@ class InvokeToolCallTest {
                         && !resp502.getResponse().contains("secret=1"),
                 "502 RPC error hides downstream URL");
 
-        // 504 -> -32603 with fixed timeout message and no downstream URL leaked
+        // TIMEOUT -> -32603 with fixed timeout message and no downstream URL leaked
         GatewayHandler handler504 =
                 new GatewayHandler(
                         presenter -> new InvokeInteractor(
@@ -575,7 +617,7 @@ class InvokeToolCallTest {
                                 (s, t, a) -> {
                                     throw new ToolExecutionException(
                                             "Read timed out on https://weather.example.com/mcp",
-                                            "504");
+                                            ToolFailure.TIMEOUT);
                                 }, HASHER, presenter));
         InvokeResponse resp504 = handler504.handleRequest(rawKey, request);
         assertRpcError(resp504, 11, -32603, "Downstream MCP server timed out");
@@ -624,12 +666,10 @@ class InvokeToolCallTest {
 
     private static final class RecordingBoundary implements InvokeOutputBoundary {
         private String outcome;
-        private AuthenticatedCaller caller;
 
         @Override
-        public void prepareAuthorized(AuthenticatedCaller caller) {
+        public void prepareAuthorized() {
             this.outcome = "authorized";
-            this.caller = caller;
         }
 
         @Override

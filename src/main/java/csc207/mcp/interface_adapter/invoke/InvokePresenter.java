@@ -1,6 +1,5 @@
 package csc207.mcp.interface_adapter.invoke;
 
-import csc207.mcp.use_case.invoke.AuthenticatedCaller;
 import csc207.mcp.use_case.invoke.InvokeOutputBoundary;
 import csc207.mcp.use_case.invoke.ToolCallResult;
 import csc207.mcp.use_case.mcp_data.McpData;
@@ -11,6 +10,10 @@ import org.json.JSONObject;
 /**
  * Formats {@code Invoke} domain outcomes and MCP protocol responses into HTTP status codes and
  * JSON-RPC 2.0 envelopes.
+ *
+ * <p>For a request that needs no tool data, the gateway prepares the protocol reply first and then
+ * asks the interactor to check the API key; {@link #prepareUnauthorized} replaces that reply with
+ * a 401 if the key is not valid.
  */
 public class InvokePresenter implements InvokeOutputBoundary {
     public static final int RPC_PARSE_ERROR = -32700;
@@ -22,7 +25,6 @@ public class InvokePresenter implements InvokeOutputBoundary {
     static final String DOWNSTREAM_UNAVAILABLE_MESSAGE = "Downstream MCP server unavailable";
     static final String DOWNSTREAM_TIMEOUT_MESSAGE = "Downstream MCP server timed out";
 
-    private AuthenticatedCaller caller;
     private Object requestId;
     private InvokeResponse response;
 
@@ -30,19 +32,17 @@ public class InvokePresenter implements InvokeOutputBoundary {
         this.requestId = requestId;
     }
 
-    /** Returns the caller resolved by authentication, or {@code null} if it did not succeed. */
-    AuthenticatedCaller getCaller() {
-        return caller;
-    }
-
+    /**
+     * Keeps the reply the gateway prepared for a request that needs no tool data, such as
+     * {@code initialize} or {@code ping}.
+     */
     @Override
-    public void prepareAuthorized(AuthenticatedCaller caller) {
-        this.caller = caller;
+    public void prepareAuthorized() {
+        // The protocol reply is already in place; a valid key leaves it unchanged.
     }
 
     @Override
     public void prepareUnauthorized(String message) {
-        this.caller = null;
         this.response = new InvokeResponse("401", message);
     }
 
