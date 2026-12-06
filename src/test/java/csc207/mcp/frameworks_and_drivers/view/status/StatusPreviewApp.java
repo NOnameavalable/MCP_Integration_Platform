@@ -187,7 +187,7 @@ public final class StatusPreviewApp extends Application {
         var createKeyWired = CreateApiKeyFactory.create(apiKey -> { }, createKeyModel, notices, fx);
         var revokeKeyWired = RevokeApiKeyFactory.create(
                 noRevokeDao(), revokeKeyModel, notices, fx);
-        new ApiKeyBinder(gateway.getApiKeyCard(), session, showLogin,
+        new ApiKeyBinder(gateway.getApiKeyCard(), session,
                 createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
                 revokeKeyModel, createKeyWired.onRequestFailure(),
                 revokeKeyWired.onRequestFailure()).bind();

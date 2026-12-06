@@ -149,7 +149,7 @@ public class Main extends Application {
         RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
         var createKeyWired = CreateApiKeyFactory.create(createKeyModel, notices);
         var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel, notices);
-        PageBinder apiKeyBinder = new ApiKeyBinder(gateway.getApiKeyCard(), session, showLogin,
+        PageBinder apiKeyBinder = new ApiKeyBinder(gateway.getApiKeyCard(), session,
                 createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
                 revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure(),
                 virtualRequests);

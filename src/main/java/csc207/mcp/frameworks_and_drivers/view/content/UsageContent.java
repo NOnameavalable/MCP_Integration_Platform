@@ -3,7 +3,9 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
 import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
+import csc207.mcp.frameworks_and_drivers.view.component.StatTile;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
+import csc207.mcp.use_case.list_call_history.UsageRange;
 import java.util.List;
 import java.util.Objects;
 import javafx.geometry.Pos;
@@ -28,10 +30,8 @@ public final class UsageContent extends ContentView {
     private static final double[] COLUMN_PERCENTS = {16, 18, 27, 16, 11, 12};
 
     private final ScrollingPage page;
-    private final Label successValue = new Label("—");
-    private final Label latencyValue = new Label("—");
-    private final Label successCaption = new Label();
-    private final Label latencyCaption = new Label();
+    private final StatTile successTile = new StatTile("usage-stat-success", "SUCCESS RATE");
+    private final StatTile latencyTile = new StatTile("usage-stat-latency", "AVG LATENCY");
     private final Label usageCount = new Label("—");
     private final Label usageCaption = new Label();
     private final UsageChart usageChart = new UsageChart();
@@ -79,11 +79,13 @@ public final class UsageContent extends ContentView {
     }
 
     private Node statsRow() {
-        successValue.setId("usage-stat-success");
-        latencyValue.setId("usage-stat-latency");
-        return new HBox(14,
-                statTile("SUCCESS RATE", successValue, successCaption),
-                statTile("AVG LATENCY", latencyValue, latencyCaption));
+        // The two tiles share the row equally.
+        for (StatTile tile : List.of(successTile, latencyTile)) {
+            tile.setMinWidth(0);
+            tile.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(tile, Priority.ALWAYS);
+        }
+        return new HBox(14, successTile, latencyTile);
     }
 
     private Node usageCard() {
@@ -203,11 +205,12 @@ public final class UsageContent extends ContentView {
 
     /** Draws the statistics and chart of the selected range from the last history shown. */
     private void renderRange() {
-        CallHistoryState.RangeUsage usage = shownState.usage(dailyToggle.isSelected());
-        successValue.setText(usage.successRate());
-        latencyValue.setText(usage.averageLatency());
-        successCaption.setText(usage.statCaption());
-        latencyCaption.setText(usage.statCaption());
+        CallHistoryState.RangeUsage usage = shownState.usage(
+                dailyToggle.isSelected() ? UsageRange.DAILY : UsageRange.HOURLY);
+        successTile.setValue(usage.successRate());
+        latencyTile.setValue(usage.averageLatency());
+        successTile.setCaption(usage.statCaption());
+        latencyTile.setCaption(usage.statCaption());
         usageCount.setText(usage.callCount());
         usageCaption.setText(usage.usageCaption());
         usageChart.setData(usage.bars(), usage.chartMax());
@@ -253,21 +256,6 @@ public final class UsageContent extends ContentView {
         box.setAlignment(Pos.CENTER_LEFT);
         box.setMinWidth(0);
         return box;
-    }
-
-    /** Builds one of the two statistic tiles, which share the row equally. */
-    private static VBox statTile(String title, Label value, Label caption) {
-        Label heading = new Label(title);
-        heading.getStyleClass().add("stat-title");
-        value.getStyleClass().add("stat-value");
-        caption.getStyleClass().add("stat-caption");
-        caption.setWrapText(true);
-        VBox tile = new VBox(heading, value, caption);
-        tile.getStyleClass().addAll("card", "stat");
-        tile.setMinWidth(0);
-        tile.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(tile, Priority.ALWAYS);
-        return tile;
     }
 
     private static HBox legendItem(String text, String swatchClass) {

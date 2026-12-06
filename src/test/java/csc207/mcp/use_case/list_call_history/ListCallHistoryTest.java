@@ -121,8 +121,8 @@ class ListCallHistoryTest {
         assertTrue("4".equals(state.hourly().callCount())
                         && "11".equals(state.daily().callCount()),
                 "both ranges are summarized from that one read");
-        assertSame(state.daily(), state.usage(true), "usage(true) is the daily range");
-        assertSame(state.hourly(), state.usage(false), "usage(false) is the hourly range");
+        assertSame(state.daily(), state.usage(UsageRange.DAILY), "DAILY is the daily range");
+        assertSame(state.hourly(), state.usage(UsageRange.HOURLY), "HOURLY is the hourly range");
     }
 
     @Test

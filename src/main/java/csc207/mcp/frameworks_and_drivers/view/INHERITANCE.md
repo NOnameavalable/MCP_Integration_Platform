@@ -31,6 +31,7 @@ Region (JavaFX)
     │       └── content.McpkitContent
     ├── VBox (JavaFX)
     │   ├── component.ScrollingPage
+    │   ├── component.StatTile
     │   ├── content.ApiKeyCard
     │   ├── mcpcard.McpCard (abstract)
     │   │   ├── mcpcard.MarketMcpCard

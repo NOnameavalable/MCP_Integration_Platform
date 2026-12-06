@@ -64,7 +64,9 @@ public final class AccountButton extends StackPane {
     public void showSignedIn(String username, String email) {
         signedIn = true;
         String name = Objects.requireNonNullElse(username, "").strip();
-        String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
+        // Take a whole code point, so a name starting with an emoji keeps it intact.
+        String initial = name.isEmpty() ? "?"
+                : Character.toString(name.codePointAt(0)).toUpperCase();
         avatar.setText(initial);
         menuAvatar.setText(initial);
         menuName.setText(name);

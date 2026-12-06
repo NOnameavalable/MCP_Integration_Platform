@@ -53,8 +53,7 @@ public class ListCallHistoryInteractor implements ListCallHistoryInputBoundary {
         List<Instant> hourlyStarts = slotStarts(UsageRange.HOURLY);
         List<Instant> dailyStarts = slotStarts(UsageRange.DAILY);
         // One read covers both ranges: the last 24 hours lie within the last 7 days.
-        Instant since = hourlyStarts.get(0).isBefore(dailyStarts.get(0))
-                ? hourlyStarts.get(0) : dailyStarts.get(0);
+        Instant since = dailyStarts.get(0);
         List<CallRecord> records = dataAccess.getRecentCallRecords(userId, HISTORY_LIMIT);
         List<HourlyUsage> usage = dataAccess.getHourlyUsage(userId, since);
         if (records == null || usage == null) {

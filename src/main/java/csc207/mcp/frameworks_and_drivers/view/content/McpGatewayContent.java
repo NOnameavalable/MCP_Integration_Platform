@@ -4,6 +4,7 @@ import csc207.mcp.frameworks_and_drivers.view.component.CopyButton;
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
 import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
+import csc207.mcp.frameworks_and_drivers.view.component.StatTile;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -30,8 +31,7 @@ public final class McpGatewayContent extends ContentView {
     private final TextArea jsonSnippet = snippetArea(9);
     private final Button copyClaudeCode = new CopyButton(claudeCodeSnippet::getText);
     private final Button copyJson = new CopyButton(jsonSnippet::getText);
-    private final Label toolsValue = new Label("—");
-    private final Label toolsCaption = new Label("in your MCP kit");
+    private final StatTile toolsTile = new StatTile("gateway-stat-tools", "TOOLS AVAILABLE");
     private final ApiKeyCard apiKeyCard = new ApiKeyCard();
 
     /** Builds a standalone page; actions do nothing until callbacks are bound. */
@@ -41,10 +41,11 @@ public final class McpGatewayContent extends ContentView {
         page = new ScrollingPage(new PageHeader("MCP Gateway",
                 "One endpoint for every MCP in your MCP kit. "
                         + "Point any MCP client here with your API key."),
-                endpointCard(), apiKeyCard, toolsTile(), connectCard());
+                endpointCard(), apiKeyCard, toolsTile, connectCard());
         page.setId("gateway-page");
         setFillingBodyContent(page);
 
+        toolsTile.setCaption("in your MCP kit");
         setEndpoint(null);
     }
 
@@ -68,18 +69,6 @@ public final class McpGatewayContent extends ContentView {
         VBox card = new VBox(title, endpointRow, auth);
         card.getStyleClass().add("card");
         return card;
-    }
-
-    private Node toolsTile() {
-        toolsValue.setId("gateway-stat-tools");
-        Label title = new Label("TOOLS AVAILABLE");
-        title.getStyleClass().add("stat-title");
-        toolsValue.getStyleClass().add("stat-value");
-        toolsCaption.getStyleClass().add("stat-caption");
-        toolsCaption.setWrapText(true);
-        VBox tile = new VBox(title, toolsValue, toolsCaption);
-        tile.getStyleClass().addAll("card", "stat");
-        return tile;
     }
 
     private Node connectCard() {
@@ -124,8 +113,8 @@ public final class McpGatewayContent extends ContentView {
 
     /** Shows how many MCP servers and tools the gateway currently exposes to the user. */
     public void showMcpkitSummary(int mcpCount, int toolCount) {
-        toolsValue.setText(Integer.toString(toolCount));
-        toolsCaption.setText("from " + mcpCount + (mcpCount == 1 ? " MCP" : " MCPs")
+        toolsTile.setValue(Integer.toString(toolCount));
+        toolsTile.setCaption("from " + mcpCount + (mcpCount == 1 ? " MCP" : " MCPs")
                 + " in your MCP kit");
     }
 

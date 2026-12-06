@@ -8,8 +8,8 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * Connects the Usage page to the session and call history loading. History reloads on log-in,
- * whenever the page is opened, and on Refresh. Each load covers both usage ranges, so switching
+ * Connects the Usage page to the session and call history loading. History loads whenever the
+ * page is opened and on Refresh; the navigator only opens the page for a signed-in user. Each load covers both usage ranges, so switching
  * between them is handled by the page and loads nothing.
  */
 public final class UsagePageBinder extends AsyncPageBinder {
@@ -33,7 +33,7 @@ public final class UsagePageBinder extends AsyncPageBinder {
   public UsagePageBinder(UsageContent view, Session session,
       ListCallHistoryController historyController, CallHistoryViewModel historyModel,
       Runnable onRequestFailure, Executor executor) {
-    super(executor, onRequestFailure);
+    super(executor);
     this.view = Objects.requireNonNull(view);
     this.session = Objects.requireNonNull(session);
     this.historyController = Objects.requireNonNull(historyController);
@@ -49,15 +49,6 @@ public final class UsagePageBinder extends AsyncPageBinder {
     historyModel.stateProperty().addListener((observable, before, state) ->
         view.showHistory(state));
     view.showHistory(historyModel.getState());
-
-    session.addAuthStateListener(this::handleAuthStateChanged);
-    handleAuthStateChanged(session.isLoggedIn());
-  }
-
-  private void handleAuthStateChanged(boolean loggedIn) {
-    if (loggedIn) {
-      loadHistory();
-    }
   }
 
   /**

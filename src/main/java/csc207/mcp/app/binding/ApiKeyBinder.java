@@ -16,7 +16,6 @@ import java.util.concurrent.Executor;
 public final class ApiKeyBinder extends AsyncPageBinder {
     private final ApiKeyCard view;
     private final Session session;
-    private final Runnable showLogin;
     private final CreateApiKeyController create;
     private final RevokeApiKeyController revoke;
     private final CreateApiKeyViewModel creation;
@@ -24,23 +23,22 @@ public final class ApiKeyBinder extends AsyncPageBinder {
     private final Runnable onRevokeFailure;
 
     /** Creates the production binder using a virtual thread for each request. */
-    public ApiKeyBinder(ApiKeyCard view, Session session, Runnable showLogin,
+    public ApiKeyBinder(ApiKeyCard view, Session session,
             CreateApiKeyController create, RevokeApiKeyController revoke,
             CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation,
             Runnable onCreateFailure, Runnable onRevokeFailure) {
-        this(view, session, showLogin, create, revoke, creation, revocation,
+        this(view, session, create, revoke, creation, revocation,
                 onCreateFailure, onRevokeFailure, virtualExecutor("api-key-request"));
     }
 
     /** Allows deterministic background execution in tests. */
-    public ApiKeyBinder(ApiKeyCard view, Session session, Runnable showLogin,
+    public ApiKeyBinder(ApiKeyCard view, Session session,
             CreateApiKeyController create, RevokeApiKeyController revoke,
             CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation,
             Runnable onCreateFailure, Runnable onRevokeFailure, Executor executor) {
         super(executor, onCreateFailure);
         this.view = Objects.requireNonNull(view);
         this.session = Objects.requireNonNull(session);
-        this.showLogin = Objects.requireNonNull(showLogin);
         this.create = Objects.requireNonNull(create);
         this.revoke = Objects.requireNonNull(revoke);
         this.creation = Objects.requireNonNull(creation);
@@ -73,7 +71,6 @@ public final class ApiKeyBinder extends AsyncPageBinder {
         view.setOnCreateKey(() -> {
             String owner = session.getUserId();
             if (owner == null) {
-                showLogin.run();
                 return;
             }
             view.showMessage("");
@@ -83,7 +80,6 @@ public final class ApiKeyBinder extends AsyncPageBinder {
         view.setOnRevokeKey(id -> {
             String owner = session.getUserId();
             if (owner == null) {
-                showLogin.run();
                 return;
             }
             view.showMessage("");

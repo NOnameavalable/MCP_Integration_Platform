@@ -135,11 +135,16 @@ class UsageContentTest {
     assertTrue(loads.get() == 0, "nothing is loaded while nobody is signed in");
 
 
-    // Log in with an empty history.
-    fx(() -> session.login("u1", "alice", "alice@example.test"));
+    // Log in with an empty history; the navigator then opens the page again.
+    fx(() -> {
+      session.login("u1", "alice", "alice@example.test");
+      assertTrue(loads.get() == 0, "logging in alone loads nothing");
+      root.setCenter(null);
+      root.setCenter(view);
+    });
     settle();
     fx(() -> {
-      assertTrue(loads.get() == 1, "logging in loads the history once");
+      assertTrue(loads.get() == 1, "opening the page after logging in loads the history once");
       assertTrue(shown("history-empty"), "empty history message is shown");
       assertTrue("0".equals(text("count")), "zero calls");
       assertTrue(((UsageChart) node("chart")).barCount() == 24, "hourly chart has 24 bars");
@@ -319,11 +324,11 @@ class UsageContentTest {
       new UsagePageBinder(view, session, wired.controller(), model,
           wired.onRequestFailure(), queued::add).bind();
       showStage(root);
-      root.setCenter(view);
       session.login("u1", "alice", "alice@example.test");
+      root.setCenter(view);
     });
     fx(() -> {
-      assertEquals(1, queued.size(), "logging in starts one request");
+      assertEquals(1, queued.size(), "opening the page starts one request");
       Button refresh = (Button) node("refresh");
       assertTrue(refresh.isDisabled() && "Refreshing…".equals(refresh.getText()),
           "refresh is disabled while the request runs");

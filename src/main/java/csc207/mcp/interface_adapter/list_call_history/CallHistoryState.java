@@ -1,5 +1,6 @@
 package csc207.mcp.interface_adapter.list_call_history;
 
+import csc207.mcp.use_case.list_call_history.UsageRange;
 import java.util.List;
 
 /**
@@ -43,9 +44,12 @@ public record CallHistoryState(boolean loaded, String errorMessage, List<Row> ro
         return !errorMessage.isEmpty();
     }
 
-    /** Returns the daily usage when {@code daily} is true, otherwise the hourly usage. */
-    public RangeUsage usage(boolean daily) {
-        return daily ? this.daily : hourly;
+    /** Returns the usage of {@code range}. */
+    public RangeUsage usage(UsageRange range) {
+        return switch (range) {
+            case HOURLY -> hourly;
+            case DAILY -> daily;
+        };
     }
 
     /**

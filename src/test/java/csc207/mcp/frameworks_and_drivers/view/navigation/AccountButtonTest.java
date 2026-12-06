@@ -99,6 +99,12 @@ class AccountButtonTest {
     });
   }
 
+  @Test
+  void aNameStartingWithAnEmojiKeepsTheWholeEmoji() throws Exception {
+    fx(() -> session.login("u2", "😀bob", ""));
+    fx(() -> assertEquals("😀", ((Label) button().getGraphic()).getText()));
+  }
+
   private Button button() {
     return (Button) sidebar.getAccountButton().getChildren().getFirst();
   }
