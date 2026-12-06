@@ -112,6 +112,30 @@ class ApiKeyManagementTest {
         }
     }
     @Test
+    void revocationReportsUnexpectedFailureWhenLookupReturnsNull() {
+        Revoked result = new Revoked();
+        RevokeApiKeyDataAccessInterface malformedDao = new RevokeApiKeyDataAccessInterface() {
+            @Override
+            public Optional<ApiKey> findById(String id) {
+                assertEquals("k1", id);
+                return null;
+            }
+
+            @Override
+            public void revoke(String id, String owner) {
+                throw new AssertionError("Revocation must not run after a malformed lookup");
+            }
+        };
+
+        new RevokeApiKeyInteractor(malformedDao, result)
+                .execute(new RevokeApiKeyInputData("u1", "k1"));
+
+        assertEquals(1, result.failures);
+        assertEquals(RevokeApiKeyFailure.UNEXPECTED, result.error);
+        assertEquals(0, result.successes);
+    }
+
+    @Test
     void presentation() {
         List<Runnable> queue = new ArrayList<>(); AtomicInteger displayed = new AtomicInteger();
         CreateApiKeyViewModel created = new CreateApiKeyViewModel(); AtomicInteger events = new AtomicInteger();
