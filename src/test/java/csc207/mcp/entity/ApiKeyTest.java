@@ -35,6 +35,10 @@ class ApiKeyTest {
         key.markUsed(CREATED.plusSeconds(5));
         assertEquals(CREATED.plusSeconds(10), key.getLastUsedAt(),
                 "latest use never moves backwards");
+        key.markUsed(CREATED.plusSeconds(10));
+        assertEquals(CREATED.plusSeconds(10), key.getLastUsedAt(), "the same time is a no-op");
+        key.markUsed(CREATED.plusSeconds(15));
+        assertEquals(CREATED.plusSeconds(15), key.getLastUsedAt(), "a later use moves it forward");
         assertThrows(IllegalArgumentException.class, () -> key.revoke(CREATED.plusSeconds(9)));
         assertTrue(key.isActive(), "failed revocation leaves active state");
         key.revoke(CREATED.plusSeconds(20));
@@ -43,7 +47,7 @@ class ApiKeyTest {
         assertEquals(CREATED.plusSeconds(20), key.getRevokedAt(),
                 "repeat revocation retains first time");
         assertThrows(IllegalStateException.class, () -> key.markUsed(CREATED.plusSeconds(40)));
-        assertEquals(CREATED.plusSeconds(10), key.getLastUsedAt(),
+        assertEquals(CREATED.plusSeconds(15), key.getLastUsedAt(),
                 "rejected use leaves history unchanged");
     }
 

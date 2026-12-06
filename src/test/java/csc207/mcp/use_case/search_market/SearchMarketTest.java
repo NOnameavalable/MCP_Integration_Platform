@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.SearchMarketFactory;
 import csc207.mcp.interface_adapter.search_market.SearchMarketController;
+import csc207.mcp.interface_adapter.search_market.SearchMarketPresenter;
 import csc207.mcp.interface_adapter.search_market.SearchMarketViewModel;
 import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
@@ -64,6 +65,29 @@ class SearchMarketTest {
         controller.execute(null, NAMES);
         assertFalse(model.isSuccessful());
         assertFalse(model.getErrorMessage().isEmpty(), "Missing keyword reports failure");
+    }
+
+    @Test
+    void missingRequestReportsFailure() {
+        controller.execute("web", NAMES);
+        interactorScoringWith((name, keyword) -> 1.0).excute(null);
+        assertFalse(model.isSuccessful());
+    }
+
+    @Test
+    void scorerFailureReportsFailure() {
+        controller.execute("web", NAMES);
+        interactorScoringWith((name, keyword) -> {
+            throw new IllegalStateException("scorer broke");
+        }).excute(new SearchMarketInputData("web", NAMES));
+        assertFalse(model.isSuccessful());
+        assertEquals("Unable to search marketplace servers. Please try again.",
+                model.getErrorMessage());
+    }
+
+    /** Builds the interactor directly, to swap in a scorer, reporting to the shared model. */
+    private SearchMarketInteractor interactorScoringWith(NameScorer scorer) {
+        return new SearchMarketInteractor(new SearchMarketPresenter(model, Runnable::run), scorer);
     }
 
     private static McpData mcp(String id, String name) {

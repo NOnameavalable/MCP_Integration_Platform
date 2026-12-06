@@ -5,7 +5,9 @@ import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteDatabaseManage
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteInvokeDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.data_access_object.SqliteMcpkitDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.mcp_sdk.McpSdkToolExecutor;
+import csc207.mcp.frameworks_and_drivers.security.SecureApiKeyCredentials;
 import csc207.mcp.interface_adapter.invoke.GatewayHandler;
+import csc207.mcp.use_case.invoke.ApiKeyHasher;
 import csc207.mcp.use_case.invoke.CallRecordDataAccessInterface;
 import csc207.mcp.use_case.invoke.InvokeDataAccessInterface;
 import csc207.mcp.use_case.invoke.InvokeInteractor;
@@ -14,6 +16,9 @@ import java.util.Objects;
 
 /** Assembles the cloud {@code Invoke} use case into a {@link GatewayHandler}. */
 public final class InvokeFactory {
+    /** Uses the same encoding that stored the key when it was created. */
+    private static final ApiKeyHasher KEY_HASHER = new SecureApiKeyCredentials()::hashSecret;
+
     private InvokeFactory() {}
 
     /** Creates a production {@link GatewayHandler} backed by SQLite and MCP SDK execution. */
@@ -40,6 +45,6 @@ public final class InvokeFactory {
         Objects.requireNonNull(callRecords, "callRecords must not be null");
         // One interactor per request, each reporting to that request's presenter.
         return new GatewayHandler(presenter ->
-                new InvokeInteractor(dataAccess, toolExecutor, callRecords, presenter));
+                new InvokeInteractor(dataAccess, toolExecutor, KEY_HASHER, callRecords, presenter));
     }
 }

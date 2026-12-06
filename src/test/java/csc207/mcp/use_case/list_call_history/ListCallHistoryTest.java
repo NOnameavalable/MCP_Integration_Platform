@@ -2,6 +2,7 @@ package csc207.mcp.use_case.list_call_history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.ListCallHistoryFactory;
@@ -10,6 +11,7 @@ import csc207.mcp.entity.CallRecord;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryController;
+import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryPresenter;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -28,11 +30,15 @@ import org.junit.jupiter.params.provider.EnumSource;
 class ListCallHistoryTest {
     private static final Instant NOW = Instant.parse("2026-12-04T14:30:00Z");
 
-    /** In-memory DAO that remembers what it was asked for. */
+    /**
+     * In-memory DAO that remembers what it was asked for. It returns every usage hour, even ones
+     * outside the window, so the tests check that the interactor ignores them itself.
+     */
     private static final class FakeDao implements ListCallHistoryDataAccessInterface {
         final List<CallRecord> records = new ArrayList<>();
         final List<HourlyUsage> usage = new ArrayList<>();
         boolean returnNull;
+        boolean usageNull;
         int requestedLimit;
         Instant requestedSince;
 
@@ -45,13 +51,10 @@ class ListCallHistoryTest {
         @Override
         public List<HourlyUsage> getHourlyUsage(String userId, Instant since) {
             requestedSince = since;
-            List<HourlyUsage> result = new ArrayList<>();
-            for (HourlyUsage hour : usage) {
-                if (!hour.hourStart().isBefore(since)) {
-                    result.add(hour);
-                }
+            if (usageNull) {
+                return null;
             }
-            return result;
+            return List.copyOf(usage);
         }
     }
 
@@ -69,7 +72,10 @@ class ListCallHistoryTest {
         controller = wired.controller();
     }
 
-    /** Recent calls and usage: two hours today, one yesterday, one six days ago, one too old. */
+    /**
+     * Recent calls and usage: two hours today, one yesterday, one six days ago, one too old, and
+     * one after now that every range must ignore.
+     */
     private void seedHistory() {
         dao.records.add(record("get_forecast", 1_500, CallRecord.Outcome.TIMEOUT,
                 "2026-12-04T14:03:27Z"));
@@ -82,6 +88,7 @@ class ListCallHistoryTest {
         dao.usage.add(usage("2026-12-03T10:00:00Z", 2, 2, 400));
         dao.usage.add(usage("2026-12-04T13:00:00Z", 1, 1, 200));
         dao.usage.add(usage("2026-12-04T14:00:00Z", 3, 2, 3_000));
+        dao.usage.add(usage("2026-12-05T10:00:00Z", 7, 7, 700));
     }
 
     @Test
@@ -229,11 +236,37 @@ class ListCallHistoryTest {
     }
 
     @Test
+    void missingRequestOrUserIsRejectedWithoutDataAccess() {
+        for (ListCallHistoryInputData input : new ListCallHistoryInputData[] {
+                null, new ListCallHistoryInputData(null)}) {
+            CallHistoryViewModel fresh = new CallHistoryViewModel();
+            new ListCallHistoryInteractor(dao,
+                    new ListCallHistoryPresenter(fresh, Runnable::run, ZoneOffset.UTC))
+                    .listCallHistory(input);
+            assertTrue(fresh.getState().hasError());
+        }
+        assertNull(dao.requestedSince, "nothing is read without a user");
+    }
+
+    @Test
+    void resultsTreatMissingListsAsEmpty() {
+        UsageSummary noSlots = new UsageSummary(UsageRange.DAILY, null, 0, 0, 0);
+        assertTrue(noSlots.slots().isEmpty());
+        assertTrue(new ListCallHistoryOutputData(null, noSlots, noSlots).getCalls().isEmpty());
+    }
+
+    @Test
     void nullHistoryIsReportedAsFailure() {
         dao.returnNull = true;
         load(controller, "u1");
         assertTrue(model.getState().hasError() && !model.getState().loaded(),
                 "null history is reported as a failure");
+
+        dao.returnNull = false;
+        dao.usageNull = true;
+        load(controller, "u1");
+        assertTrue(model.getState().hasError() && !model.getState().loaded(),
+                "null usage is reported as a failure");
     }
 
     /** Requests {@code userId}'s history through the controller. */

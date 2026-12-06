@@ -61,6 +61,11 @@ class ListMcpkitTest {
     }
 
     @Test
+    void outputTreatsAMissingListAsEmpty() {
+        assertTrue(new ListMcpkitOutputData(null, true, "x").getMcpkitList().isEmpty());
+    }
+
+    @Test
     void missingKitIsReportedAsFailure() {
         interactor.listMcpkit(new ListMcpkitInputData("nobody"));
         assertFalse(output.isSuccess(), "a null answer from the DAO is a failure");

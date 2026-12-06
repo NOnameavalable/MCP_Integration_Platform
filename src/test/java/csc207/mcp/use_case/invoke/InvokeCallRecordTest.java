@@ -10,11 +10,8 @@ import csc207.mcp.entity.CallRecord;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.use_case.mcp_data.McpData;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +19,9 @@ import org.junit.jupiter.api.Test;
 
 /** Checks that {@link InvokeInteractor} records every routed tool call and only those. */
 class InvokeCallRecordTest {
+    /** Stand-in for the real SHA-256 hasher; SecureApiKeyCredentials has its own tests. */
+    private static final ApiKeyHasher HASHER = key -> "hash:" + key;
+
     private static final String RAW_KEY = "mcp_record_test_key";
 
     private final List<CallRecord> saved = new ArrayList<>();
@@ -32,7 +32,7 @@ class InvokeCallRecordTest {
         McpServer server = new McpServer("Weather", "Weather MCP", "m-weather",
                 "https://weather.example.com/mcp");
         server.addTool(new Tool("get_forecast", "Get forecast", Tool.DEFAULT_INPUT_SCHEMA));
-        ApiKey key = new ApiKey("k1", "u1", sha256Hash(RAW_KEY), "mcp_reco",
+        ApiKey key = new ApiKey("k1", "u1", HASHER.hash(RAW_KEY), "mcp_reco",
                 Instant.parse("2026-01-01T00:00:00Z"));
         dao = new InvokeDataAccessInterface() {
             @Override
@@ -142,16 +142,10 @@ class InvokeCallRecordTest {
     private static RecordingPresenter call(InvokeDataAccessInterface dao, McpToolExecutor executor,
             CallRecordDataAccessInterface recorder, String tool) {
         RecordingPresenter presenter = new RecordingPresenter();
-        InvokeInteractor interactor = new InvokeInteractor(dao, executor, recorder, presenter);
+        InvokeInteractor interactor = new InvokeInteractor(dao, executor, HASHER, recorder, presenter);
         interactor.authenticate(RAW_KEY);
         interactor.callTool(new InvokeInputData(presenter.caller, tool, Map.of()));
         return presenter;
-    }
-
-    private static String sha256Hash(String raw) throws Exception {
-        byte[] digest = MessageDigest.getInstance("SHA-256")
-                .digest(raw.getBytes(StandardCharsets.UTF_8));
-        return "sha256$" + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
     private static final class RecordingPresenter implements InvokeOutputBoundary {

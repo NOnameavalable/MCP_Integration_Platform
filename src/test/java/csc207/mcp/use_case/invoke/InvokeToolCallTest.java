@@ -9,10 +9,7 @@ import csc207.mcp.entity.Tool;
 import csc207.mcp.interface_adapter.invoke.GatewayHandler;
 import csc207.mcp.interface_adapter.invoke.InvokeResponse;
 import csc207.mcp.use_case.mcp_data.McpData;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -28,6 +25,9 @@ import org.junit.jupiter.api.Test;
  * formatting.
  */
 class InvokeToolCallTest {
+    /** Stand-in for the real SHA-256 hasher; SecureApiKeyCredentials has its own tests. */
+    private static final ApiKeyHasher HASHER = key -> "hash:" + key;
+
     private final String rawKey = "mcp_invoke_test_key";
     private final String revokedRawKey = "mcp_revoked_test_key";
     private String keyHash;
@@ -38,11 +38,11 @@ class InvokeToolCallTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        keyHash = sha256Hash(rawKey);
+        keyHash = HASHER.hash(rawKey);
         apiKey =
                 new ApiKey("k1", "u1", keyHash, "mcp_invo", Instant.parse("2026-01-01T00:00:00Z"));
 
-        String revokedHash = sha256Hash(revokedRawKey);
+        String revokedHash = HASHER.hash(revokedRawKey);
         ApiKey revokedKey =
                 new ApiKey(
                         "k2",
@@ -114,25 +114,59 @@ class InvokeToolCallTest {
                 };
 
         RecordingBoundary authOk = new RecordingBoundary();
-        new InvokeInteractor(fakeDao, executor, authOk).authenticate(rawKey);
+        new InvokeInteractor(fakeDao, executor, HASHER, authOk).authenticate(rawKey);
         assertTrue("authorized".equals(authOk.outcome), "interactor authenticates active key");
         assertEquals(new AuthenticatedCaller("u1", "mcp_invo"), authOk.caller,
                 "authentication hands back the key owner and display prefix");
 
         RecordingBoundary authFail = new RecordingBoundary();
-        new InvokeInteractor(fakeDao, executor, authFail).authenticate("bad-key");
+        new InvokeInteractor(fakeDao, executor, HASHER, authFail).authenticate("bad-key");
         assertTrue("unauthorized".equals(authFail.outcome), "interactor rejects unknown key");
 
         RecordingBoundary callOk = new RecordingBoundary();
-        new InvokeInteractor(fakeDao, executor, callOk).callTool(
+        new InvokeInteractor(fakeDao, executor, HASHER, callOk).callTool(
                 new InvokeInputData(authOk.caller, "search_issues", Map.of("q", "ca")));
         assertTrue("toolCallResult".equals(callOk.outcome), "interactor publishes toolCallResult");
         assertTrue(capturedServer.get() == expectedServer, "interactor routes to owning server");
 
         RecordingBoundary notFound = new RecordingBoundary();
-        new InvokeInteractor(fakeDao, executor, notFound)
+        new InvokeInteractor(fakeDao, executor, HASHER, notFound)
                 .callTool(new InvokeInputData(authOk.caller, "missing_tool", Map.of()));
         assertTrue("toolNotFound:missing_tool".equals(notFound.outcome), "interactor signals missing tool");
+    }
+
+    @Test
+    void missingKeyOrKitFindsNothing() {
+        InvokeDataAccessInterface noKit = new InvokeDataAccessInterface() {
+            @Override
+            public ApiKey findApiKeyByHash(String hash) {
+                return null;
+            }
+
+            @Override
+            public List<McpServer> getMcpkitByUserId(String userId) {
+                return null;
+            }
+        };
+        McpToolExecutor never = (server, toolName, args) -> {
+            throw new AssertionError("Executor must not run without a matching tool");
+        };
+        AuthenticatedCaller caller = new AuthenticatedCaller("u1", "mcp_invo");
+
+        RecordingBoundary noKey = new RecordingBoundary();
+        new InvokeInteractor(noKit, never, HASHER, noKey).authenticate(null);
+        assertEquals("unauthorized", noKey.outcome);
+
+        RecordingBoundary list = new RecordingBoundary();
+        new InvokeInteractor(noKit, never, HASHER, list).listTools(caller);
+        assertEquals("toolList:0", list.outcome, "a missing kit lists no tools");
+
+        RecordingBoundary call = new RecordingBoundary();
+        new InvokeInteractor(noKit, never, HASHER, call)
+                .callTool(new InvokeInputData(caller, "search_issues", null));
+        assertEquals("toolNotFound:search_issues", call.outcome);
+        assertTrue(new InvokeInputData(caller, "t", null).getArguments().isEmpty(),
+                "missing arguments become an empty map");
     }
 
     @Test
@@ -143,7 +177,7 @@ class InvokeToolCallTest {
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("Executor must not run for bad key");
-                                }, presenter));
+                                }, HASHER, presenter));
         String validRpc = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
 
         assertTrue(
@@ -165,7 +199,7 @@ class InvokeToolCallTest {
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("Executor must not run on parse error");
-                                }, presenter));
+                                }, HASHER, presenter));
 
         for (String malformed : List.of("{not valid json", "", "   ", "{\"id\":1} trailing")) {
             InvokeResponse resp = handler.handleRequest(rawKey, malformed);
@@ -182,7 +216,7 @@ class InvokeToolCallTest {
                                 (s, t, a) -> {
                                     throw new AssertionError(
                                             "Executor must not run on invalid request");
-                                }, presenter));
+                                }, HASHER, presenter));
 
         // Missing jsonrpc version
         assertRpcError(
@@ -241,7 +275,7 @@ class InvokeToolCallTest {
                                 (s, t, a) -> {
                                     called.set(true);
                                     return new ToolCallResult("{\"content\":[]}");
-                                }, presenter));
+                                }, HASHER, presenter));
 
         // Missing params object -> -32602 Invalid params
         assertRpcError(
@@ -300,7 +334,7 @@ class InvokeToolCallTest {
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("initialize must not invoke executor");
-                                }, presenter));
+                                }, HASHER, presenter));
         String req =
                 "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\","
                         + "\"params\":{\"protocolVersion\":\"2024-11-05\"}}";
@@ -349,7 +383,7 @@ class InvokeToolCallTest {
                                 (s, t, a) -> {
                                     executorCalled.set(true);
                                     throw new AssertionError("Notifications must not invoke executor");
-                                }, presenter));
+                                }, HASHER, presenter));
 
         for (String notificationMethod :
                 List.of("notifications/initialized", "notifications/cancelled")) {
@@ -372,7 +406,7 @@ class InvokeToolCallTest {
                                 fakeDao,
                                 (s, t, a) -> {
                                     throw new AssertionError("ping must not invoke executor");
-                                }, presenter));
+                                }, HASHER, presenter));
         InvokeResponse resp =
                 handler.handleRequest(
                         rawKey, "{\"jsonrpc\":\"2.0\",\"id\":\"ping-7\",\"method\":\"ping\"}");
@@ -392,7 +426,7 @@ class InvokeToolCallTest {
                                 (s, t, a) -> {
                                     throw new AssertionError(
                                             "unknown method must not invoke executor");
-                                }, presenter));
+                                }, HASHER, presenter));
         InvokeResponse resp =
                 handler.handleRequest(
                         rawKey, "{\"jsonrpc\":\"2.0\",\"id\":77,\"method\":\"resources/list\"}");
@@ -424,7 +458,7 @@ class InvokeToolCallTest {
                     return new ToolCallResult(downstreamResultJson);
                 };
 
-        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, HASHER, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"search_issues\",\"arguments\":{\"q\":\"bug\"}}}";
@@ -456,7 +490,7 @@ class InvokeToolCallTest {
                     return new ToolCallResult("{\"content\":[{\"type\":\"text\",\"text\":\"pong\"}]}");
                 };
 
-        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, HASHER, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"shared_ping\"}}";
@@ -478,7 +512,7 @@ class InvokeToolCallTest {
                     return new ToolCallResult("{\"content\":[]}");
                 };
 
-        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, HASHER, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"not_in_mcpkit\",\"arguments\":{}}}";
@@ -495,7 +529,7 @@ class InvokeToolCallTest {
         McpToolExecutor fakeExecutor =
                 (server, toolName, arguments) -> new ToolCallResult(errorResultJson);
 
-        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, presenter));
+        GatewayHandler handler = new GatewayHandler(presenter -> new InvokeInteractor(fakeDao, fakeExecutor, HASHER, presenter));
         String request =
                 "{\"jsonrpc\":\"2.0\",\"id\":\"req-err\",\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"get_forecast\",\"arguments\":{\"city\":\"\"}}}";
@@ -525,7 +559,7 @@ class InvokeToolCallTest {
                                     throw new ToolExecutionException(
                                             "Connect failed to https://weather.example.com/mcp?secret=1",
                                             "502");
-                                }, presenter));
+                                }, HASHER, presenter));
         InvokeResponse resp502 = handler502.handleRequest(rawKey, request);
         assertRpcError(resp502, 11, -32603, "Downstream MCP server unavailable");
         assertTrue(
@@ -542,7 +576,7 @@ class InvokeToolCallTest {
                                     throw new ToolExecutionException(
                                             "Read timed out on https://weather.example.com/mcp",
                                             "504");
-                                }, presenter));
+                                }, HASHER, presenter));
         InvokeResponse resp504 = handler504.handleRequest(rawKey, request);
         assertRpcError(resp504, 11, -32603, "Downstream MCP server timed out");
         assertTrue(
@@ -557,7 +591,7 @@ class InvokeToolCallTest {
                                 (s, t, a) -> {
                                     throw new IllegalStateException(
                                             "sensitive internal stack message");
-                                }, presenter));
+                                }, HASHER, presenter));
         InvokeResponse respCrash = handlerCrash.handleRequest(rawKey, request);
         assertRpcError(respCrash, 11, -32603, "Internal error");
         assertTrue(
@@ -586,12 +620,6 @@ class InvokeToolCallTest {
                     msg.contains(expectedMsgSubstring),
                     "JSON-RPC error message contains '" + expectedMsgSubstring + "', got: " + msg);
         }
-    }
-
-    private static String sha256Hash(String rawKey) throws Exception {
-        byte[] digest =
-                MessageDigest.getInstance("SHA-256").digest(rawKey.getBytes(StandardCharsets.UTF_8));
-        return "sha256$" + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
     private static final class RecordingBoundary implements InvokeOutputBoundary {

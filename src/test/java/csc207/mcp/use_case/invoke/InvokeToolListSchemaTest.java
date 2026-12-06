@@ -8,10 +8,7 @@ import csc207.mcp.entity.Tool;
 import csc207.mcp.interface_adapter.invoke.GatewayHandler;
 import csc207.mcp.interface_adapter.invoke.InvokeResponse;
 import csc207.mcp.use_case.mcp_data.McpData;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -25,6 +22,9 @@ import org.junit.jupiter.api.Test;
  * {@link GatewayHandler} serializes each tool's {@code inputSchema} as a JSON object.
  */
 class InvokeToolListSchemaTest {
+    /** Stand-in for the real SHA-256 hasher; SecureApiKeyCredentials has its own tests. */
+    private static final ApiKeyHasher HASHER = key -> "hash:" + key;
+
     private static final String RAW_KEY = "mcp_test_secret_key";
     private static final String WEATHER_SCHEMA =
             "{\"type\":\"object\",\"properties\":"
@@ -35,9 +35,7 @@ class InvokeToolListSchemaTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        byte[] digest =
-                MessageDigest.getInstance("SHA-256").digest(RAW_KEY.getBytes(StandardCharsets.UTF_8));
-        String keyHash = "sha256$" + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+        String keyHash = HASHER.hash(RAW_KEY);
         ApiKey apiKey =
                 new ApiKey("k1", "u1", keyHash, "mcp_test", Instant.parse("2026-01-01T00:00:00Z"));
 
@@ -63,7 +61,7 @@ class InvokeToolListSchemaTest {
                     throw new AssertionError("tools/list must not invoke toolExecutor");
                 };
 
-        interactors = presenter -> new InvokeInteractor(fakeDao, unusedExecutor, presenter);
+        interactors = presenter -> new InvokeInteractor(fakeDao, unusedExecutor, HASHER, presenter);
     }
 
     @Test

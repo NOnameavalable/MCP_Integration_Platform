@@ -120,6 +120,16 @@ class LoginTest {
         new LoginInteractor(dao, emptyPassword, (password, hash) -> true)
                 .excute(new LoginInputData("alice", ""));
         assertEquals(LoginFailure.MISSING_PASSWORD, emptyPassword.error);
+
+        Result nullIdentifier = new Result();
+        new LoginInteractor(dao, nullIdentifier, (password, hash) -> true)
+                .excute(new LoginInputData(null, "secret"));
+        assertEquals(LoginFailure.MISSING_IDENTIFIER, nullIdentifier.error);
+
+        Result nullPassword = new Result();
+        new LoginInteractor(dao, nullPassword, (password, hash) -> true)
+                .excute(new LoginInputData("alice", null));
+        assertEquals(LoginFailure.MISSING_PASSWORD, nullPassword.error);
         assertEquals(0, lookups.get(), "no lookup for an incomplete form");
     }
 
