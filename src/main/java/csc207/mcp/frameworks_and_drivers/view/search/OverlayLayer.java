@@ -7,15 +7,10 @@ import javafx.beans.binding.DoubleBinding;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.value.ObservableDoubleValue;
 import javafx.geometry.HPos;
-import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
-import javafx.scene.text.TextAlignment;
-import javafx.scene.text.TextFlow;
 
 /**
  * Transparent top overlay in the Home view that positions the {@link SearchBar} and signed-out
@@ -38,13 +33,10 @@ public final class OverlayLayer extends Pane {
   private static final double SEARCH_BUTTON_GAP = 12;
   private static final double SLOGAN_GAP = 22;
   private static final double SLOGAN_FADE_DISTANCE = 90;
-  static final String SLOGAN_LEAD = "Make ";
-  static final String SLOGAN_HIGHLIGHT = "AI";
-  static final String SLOGAN_TRAIL = " Great Again";
 
   private final SearchBar searchBar = new SearchBar();
   private final HBox authControls = new HBox(4);
-  private final VBox slogan = new VBox(6);
+  private final HomeSlogan slogan = new HomeSlogan();
   private final Button loginButton = new Button("Log in");
   private final Button signupButton = new Button("Sign up");
   private final DoubleBinding expandedHeight;
@@ -95,18 +87,6 @@ public final class OverlayLayer extends Pane {
     authControls.setPickOnBounds(false);
     authControls.getChildren().addAll(loginButton, signupButton);
 
-    Text lead = new Text(SLOGAN_LEAD);
-    Text highlight = new Text(SLOGAN_HIGHLIGHT);
-    Text trail = new Text(SLOGAN_TRAIL);
-    lead.getStyleClass().add("home-slogan-text");
-    highlight.getStyleClass().addAll("home-slogan-text", "home-slogan-highlight");
-    trail.getStyleClass().add("home-slogan-text");
-    TextFlow sloganTitle = new TextFlow(lead, highlight, trail);
-    sloganTitle.setTextAlignment(TextAlignment.CENTER);
-    sloganTitle.getStyleClass().add("home-slogan");
-    sloganTitle.setAccessibleText(SLOGAN_LEAD + SLOGAN_HIGHLIGHT + SLOGAN_TRAIL);
-    slogan.getChildren().add(sloganTitle);
-    slogan.setAlignment(Pos.CENTER);
     // Decorative only: let clicks and scrolls fall through to the cards underneath.
     slogan.setMouseTransparent(true);
 
