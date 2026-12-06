@@ -69,7 +69,8 @@ import javafx.stage.Stage;
 public class Main extends Application {
     // ===== 1. Shared State & Infrastructure =====
     private final Session session = new Session();
-    private final ExecutorService virtualRequests = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService virtualRequests = Executors.newSingleThreadExecutor(
+            Thread.ofVirtual().name("desktop-requests").factory());
     private final ExecutorService mcpkitMutations = Executors.newSingleThreadExecutor(
             Thread.ofVirtual().name("mcpkit-mutations").factory());
     private final ExecutorService loadMcpkitWorker = Executors.newSingleThreadExecutor(
