@@ -36,6 +36,7 @@ public final class MarketMcpCard extends McpCard implements McpkitAddable {
   public MarketMcpCard(McpData mcpData, Consumer<McpData> onAddAction) {
     super(mcpData);
     this.onAddAction = onAddAction;
+    getStyleClass().add("market-mcp-card");
 
     Label spaceHint = new Label("Space");
     spaceHint.getStyleClass().add("mcp-card-space-hint");

@@ -6,10 +6,15 @@
     -fx-border-width: 1;
     -fx-border-radius: 14;
     -fx-padding: 18 20 16 20;
+}
+
+/* MCP kit cards draw their own animated selection shadow in McpkitMcpCard, so the static
+   shadows and hover border stay on marketplace cards only. */
+.market-mcp-card {
     -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.04), 8, 0, 0, 2);
 }
 
-.mcp-card:hover {
+.market-mcp-card:hover {
     -fx-border-color: #D0D5DD;
     -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.09), 16, 0, 0, 5);
 }
@@ -24,11 +29,6 @@
     -fx-padding: 2 8 2 8;
     -fx-alignment: center;
     -fx-translate-y: 3;
-}
-
-.mcp-card:selected {
-    -fx-border-color: #18181B;
-    -fx-effect: dropshadow(gaussian, rgba(24, 24, 27, 0.09), 14, 0, 0, 4);
 }
 
 .mcp-card-title {
