@@ -1,60 +1,42 @@
 package csc207.mcp.use_case.list_call_history;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
- * A user's recent gateway calls, newest first, plus usage over the selected range: one slot per
- * hour or day, oldest first, and statistics computed over the whole range.
+ * A user's recent gateway calls, newest first, plus their usage over both ranges, so the Usage
+ * page can switch between the last 24 hours and the last 7 days without loading again.
  */
 public class ListCallHistoryOutputData {
     private final List<CallRecordData> calls;
-    private final UsageRange range;
-    private final List<UsageSlot> slots;
-    private final int callCount;
-    private final int successCount;
-    private final long averageDurationMillis;
+    private final UsageSummary hourly;
+    private final UsageSummary daily;
 
     /**
      * Creates the output.
      *
      * @param calls recent calls, newest first
-     * @param range the range the slots and statistics cover
-     * @param slots every hour or day of the range, oldest first, empty ones included
-     * @param callCount calls in the range
-     * @param successCount calls in the range that succeeded
-     * @param averageDurationMillis mean duration of calls in the range, or 0 when there are none
+     * @param hourly usage over the last 24 hours, one slot per hour
+     * @param daily usage over the last 7 days, one slot per day
      */
-    public ListCallHistoryOutputData(List<CallRecordData> calls, UsageRange range, List<UsageSlot> slots, int callCount, int successCount,
-            long averageDurationMillis) {
+    public ListCallHistoryOutputData(List<CallRecordData> calls, UsageSummary hourly,
+            UsageSummary daily) {
         this.calls = calls == null ? List.of() : List.copyOf(calls);
-        this.range = range;
-        this.slots = slots == null ? List.of() : List.copyOf(slots);
-        this.callCount = callCount;
-        this.successCount = successCount;
-        this.averageDurationMillis = averageDurationMillis;
+        this.hourly = Objects.requireNonNull(hourly);
+        this.daily = Objects.requireNonNull(daily);
     }
 
     public List<CallRecordData> getCalls() {
         return calls;
     }
 
-    public UsageRange getRange() {
-        return range;
+    /** Returns usage over the last 24 hours, one slot per hour. */
+    public UsageSummary getHourly() {
+        return hourly;
     }
 
-    public List<UsageSlot> getSlots() {
-        return slots;
-    }
-
-    public int getCallCount() {
-        return callCount;
-    }
-
-    public int getSuccessCount() {
-        return successCount;
-    }
-
-    public long getAverageDurationMillis() {
-        return averageDurationMillis;
+    /** Returns usage over the last 7 days, one slot per day. */
+    public UsageSummary getDaily() {
+        return daily;
     }
 }

@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Loads a user's most recent gateway calls and their usage over the last 24 hours or 7 days.
+ * Loads a user's most recent gateway calls and their usage over both the last 24 hours and the
+ * last 7 days, so switching between the two needs no second request.
  */
 public class ListCallHistoryInteractor implements ListCallHistoryInputBoundary {
     /** How many recent calls the history table shows. */
@@ -49,21 +50,28 @@ public class ListCallHistoryInteractor implements ListCallHistoryInputBoundary {
             return;
         }
         String userId = inputData.getUserId();
-        UsageRange range = inputData.getRange();
-
-        List<Instant> starts = slotStarts(range);
+        List<Instant> hourlyStarts = slotStarts(UsageRange.HOURLY);
+        List<Instant> dailyStarts = slotStarts(UsageRange.DAILY);
+        // One read covers both ranges: the last 24 hours lie within the last 7 days.
+        Instant since = dailyStarts.get(0);
         List<CallRecord> records = dataAccess.getRecentCallRecords(userId, HISTORY_LIMIT);
-        List<HourlyUsage> usage = dataAccess.getHourlyUsage(userId, starts.get(0));
+        List<HourlyUsage> usage = dataAccess.getHourlyUsage(userId, since);
         if (records == null || usage == null) {
             presenter.prepareFailView("Unable to load your call history.");
             return;
         }
-
         List<CallRecordData> calls = new ArrayList<>(records.size());
         for (CallRecord record : records) {
             calls.add(CallRecordData.from(record));
         }
+        presenter.prepareSuccessView(new ListCallHistoryOutputData(calls,
+                summarize(UsageRange.HOURLY, hourlyStarts, usage),
+                summarize(UsageRange.DAILY, dailyStarts, usage)));
+    }
 
+    /** Adds up the hours of {@code usage} that fall into the slots starting at {@code starts}. */
+    private UsageSummary summarize(UsageRange range, List<Instant> starts,
+            List<HourlyUsage> usage) {
         int[] success = new int[starts.size()];
         int[] failure = new int[starts.size()];
         int callCount = 0;
@@ -85,8 +93,7 @@ public class ListCallHistoryInteractor implements ListCallHistoryInputBoundary {
             slots.add(new UsageSlot(starts.get(i), success[i], failure[i]));
         }
         long average = callCount == 0 ? 0 : Math.round((double) totalMillis / callCount);
-        presenter.prepareSuccessView(new ListCallHistoryOutputData(
-                calls, range, slots, callCount, successCount, average));
+        return new UsageSummary(range, slots, callCount, successCount, average);
     }
 
     /** Returns the start of every slot in {@code range}, oldest first. */

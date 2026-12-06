@@ -27,12 +27,12 @@ final class UsageChart extends Region {
     private int max = CallHistoryState.MIN_CHART_MAX;
 
     UsageChart() {
-        getStyleClass().add("gateway-chart");
+        getStyleClass().add("usage-chart");
         for (int i = 0; i < 3; i++) {
             Region line = new Region();
-            line.getStyleClass().add("gateway-chart-grid");
+            line.getStyleClass().add("usage-chart-grid");
             Label label = new Label();
-            label.getStyleClass().add("gateway-chart-axis");
+            label.getStyleClass().add("usage-chart-axis");
             gridLines.add(line);
             axisLabels.add(label);
             getChildren().addAll(line, label);
@@ -117,17 +117,17 @@ final class UsageChart extends Region {
         Column(CallHistoryState.Bar bar) {
             this.bar = bar;
             boolean onlySuccess = bar.failed() == 0;
-            success.getStyleClass().addAll("gateway-chart-success",
-                    onlySuccess ? "gateway-chart-top" : "gateway-chart-bottom");
-            failed.getStyleClass().addAll("gateway-chart-failed", "gateway-chart-top");
+            success.getStyleClass().addAll("usage-chart-success",
+                    onlySuccess ? "usage-chart-top" : "usage-chart-bottom");
+            failed.getStyleClass().addAll("usage-chart-failed", "usage-chart-top");
             success.setVisible(bar.success() > 0);
             failed.setVisible(bar.failed() > 0);
-            hover.getStyleClass().add("gateway-chart-hover");
+            hover.getStyleClass().add("usage-chart-hover");
             Tooltip tooltip = new Tooltip(bar.tooltip());
             tooltip.setShowDelay(Duration.millis(100));
             Tooltip.install(hover, tooltip);
             label = new Label(bar.label());
-            label.getStyleClass().add("gateway-chart-axis");
+            label.getStyleClass().add("usage-chart-axis");
             label.setVisible(!bar.label().isEmpty());
         }
     }

@@ -1,10 +1,14 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.frameworks_and_drivers.view.component.CopyButton;
+import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
+import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
+import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
+import csc207.mcp.frameworks_and_drivers.view.component.StatTile;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
@@ -19,38 +23,32 @@ import javafx.scene.layout.VBox;
  */
 public final class McpGatewayContent extends ContentView {
     private static final String KEY_PLACEHOLDER = "<your-api-key>";
+    /** Shown in place of the endpoint until the server address is configured. */
+    private static final String ENDPOINT_PLACEHOLDER = "https://<gateway-host>/mcp";
 
-    private final Button login = new Button("Log in");
-    private final VBox signedOutPane = DashboardLayout.signedOutPane("MCP Gateway",
-            "Log in to see your gateway endpoint and how to connect an MCP client.", login,
-            "gateway-");
-    private final ScrollPane signedInPane;
+    private final ScrollingPage page;
     private final TextField endpointField = new TextField();
-    private final Button copyEndpoint = new Button("Copy");
+    private final Button copyEndpoint = new CopyButton(endpointField::getText);
     private final TextArea claudeCodeSnippet = snippetArea(1);
     private final TextArea jsonSnippet = snippetArea(9);
-    private final Button copyClaudeCode = new Button("Copy");
-    private final Button copyJson = new Button("Copy");
-    private final Label toolsValue = new Label("—");
-    private final Label toolsCaption = new Label("in your MCP kit");
+    private final Button copyClaudeCode = new CopyButton(claudeCodeSnippet::getText);
+    private final Button copyJson = new CopyButton(jsonSnippet::getText);
+    private final StatTile toolsTile = new StatTile("gateway-stat-tools", "TOOLS AVAILABLE");
     private final ApiKeyCard apiKeyCard = new ApiKeyCard();
 
     /** Builds a standalone page; actions do nothing until callbacks are bound. */
     public McpGatewayContent() {
-        getStyleClass().add("gateway-content");
-        DashboardLayout.addStylesheet(this);
+        DashboardStyles.addTo(this);
 
-        signedInPane = DashboardLayout.scrollingPage("gateway-signed-in",
-                DashboardLayout.header("MCP Gateway", "One endpoint for every MCP in your MCP kit. "
-                        + "Point any MCP client here with your API key.", null),
-                endpointCard(), apiKeyCard, toolsTile(), connectCard());
-        VBox root = new VBox(signedOutPane, signedInPane);
-        VBox.setVgrow(signedInPane, Priority.ALWAYS);
-        VBox.setVgrow(signedOutPane, Priority.ALWAYS);
-        setFillingBodyContent(root);
+        page = new ScrollingPage(new PageHeader("MCP Gateway",
+                "One endpoint for every MCP in your MCP kit. "
+                        + "Point any MCP client here with your API key."),
+                endpointCard(), apiKeyCard, toolsTile, connectCard());
+        page.setId("gateway-page");
+        setFillingBodyContent(page);
 
+        toolsTile.setCaption("in your MCP kit");
         setEndpoint(null);
-        setLoggedIn(false);
     }
 
     // ====== Sections ======
@@ -59,51 +57,46 @@ public final class McpGatewayContent extends ContentView {
         endpointField.setEditable(false);
         endpointField.setFocusTraversable(false);
         endpointField.setId("gateway-endpoint");
-        endpointField.getStyleClass().add("gateway-code-field");
+        endpointField.getStyleClass().add("code-field");
         HBox.setHgrow(endpointField, Priority.ALWAYS);
         copyEndpoint.setId("gateway-copy-endpoint");
-        DashboardLayout.wireCopy(copyEndpoint, endpointField::getText);
         HBox endpointRow = new HBox(10, endpointField, copyEndpoint);
         endpointRow.setAlignment(Pos.CENTER_LEFT);
         Label auth = new Label("Authenticate with the header  Authorization: Bearer "
                 + KEY_PLACEHOLDER + ". Create a key in API keys below.");
-        auth.getStyleClass().add("gateway-muted");
+        auth.getStyleClass().add("muted");
         auth.setWrapText(true);
-        return DashboardLayout.card("Endpoint", null, endpointRow, auth);
-    }
-
-    private Node toolsTile() {
-        toolsValue.setId("gateway-stat-tools");
-        return new HBox(DashboardLayout.statTile("Tools available", toolsValue, toolsCaption));
+        Label title = new Label("Endpoint");
+        title.getStyleClass().add("card-title");
+        VBox card = new VBox(title, endpointRow, auth);
+        card.getStyleClass().add("card");
+        return card;
     }
 
     private Node connectCard() {
-        DashboardLayout.wireCopy(copyClaudeCode, claudeCodeSnippet::getText);
-        DashboardLayout.wireCopy(copyJson, jsonSnippet::getText);
         claudeCodeSnippet.setId("gateway-snippet-claude-code");
         jsonSnippet.setId("gateway-snippet-json");
         Label note = new Label("Replace " + KEY_PLACEHOLDER
                 + " with a key from API keys above. Every tool in your MCP kit "
                 + "is exposed through this one server. See your calls on the Usage page.");
-        note.getStyleClass().add("gateway-muted");
+        note.getStyleClass().add("muted");
         note.setWrapText(true);
-        return DashboardLayout.card("Connect a client", null,
+        Label title = new Label("Connect a client");
+        title.getStyleClass().add("card-title");
+        VBox card = new VBox(title,
                 snippet("Claude Code", claudeCodeSnippet, copyClaudeCode),
                 snippet("Other clients (mcp.json)", jsonSnippet, copyJson),
                 note);
+        card.getStyleClass().add("card");
+        return card;
     }
 
     // ====== Public API ======
 
-    /** Shows either the signed-in page or the log-in prompt. */
-    public void setLoggedIn(boolean loggedIn) {
-        DashboardLayout.showSignedIn(signedInPane, signedOutPane, loggedIn);
-    }
-
     /** Shows the public MCP endpoint, or a hint when the desktop client has no gateway URL. */
     public void setEndpoint(String endpoint) {
         boolean endpointConfigured = endpoint != null && !endpoint.isBlank();
-        String url = endpointConfigured ? endpoint : "https://<gateway-host>/mcp";
+        String url = endpointConfigured ? endpoint : ENDPOINT_PLACEHOLDER;
         endpointField.setText(endpointConfigured ? endpoint : "Gateway URL is not configured");
         copyEndpoint.setDisable(!endpointConfigured);
         apiKeyCard.setEndpoint(endpoint);
@@ -122,8 +115,8 @@ public final class McpGatewayContent extends ContentView {
 
     /** Shows how many MCP servers and tools the gateway currently exposes to the user. */
     public void showMcpkitSummary(int mcpCount, int toolCount) {
-        toolsValue.setText(Integer.toString(toolCount));
-        toolsCaption.setText("from " + mcpCount + (mcpCount == 1 ? " MCP" : " MCPs")
+        toolsTile.setValue(Integer.toString(toolCount));
+        toolsTile.setCaption("from " + mcpCount + (mcpCount == 1 ? " MCP" : " MCPs")
                 + " in your MCP kit");
     }
 
@@ -138,26 +131,16 @@ public final class McpGatewayContent extends ContentView {
      */
     static String claudeCodeCommand(String endpoint, String apiKey) {
         String url = endpoint == null || endpoint.isBlank()
-                ? "https://<gateway-host>/mcp" : endpoint;
+                ? ENDPOINT_PLACEHOLDER : endpoint;
         return "claude mcp add --transport http mcp-relay " + url
                 + " --header \"Authorization: Bearer " + apiKey + "\"";
-    }
-
-    /** Binds the log-in button shown to signed-out users. */
-    public void setOnLogin(Runnable callback) {
-        login.setDisable(callback == null);
-        login.setOnAction(event -> {
-            if (callback != null) {
-                callback.run();
-            }
-        });
     }
 
     // ====== Rendering Helpers ======
 
     private static VBox snippet(String title, TextArea area, Button copy) {
         Label label = new Label(title);
-        label.getStyleClass().add("gateway-snippet-title");
+        label.getStyleClass().add("snippet-title");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox top = new HBox(8, label, spacer, copy);
@@ -171,7 +154,7 @@ public final class McpGatewayContent extends ContentView {
         area.setFocusTraversable(false);
         area.setWrapText(rows == 1);
         area.setPrefRowCount(rows == 1 ? 2 : rows);
-        area.getStyleClass().add("gateway-snippet");
+        area.getStyleClass().add("snippet");
         return area;
     }
 }

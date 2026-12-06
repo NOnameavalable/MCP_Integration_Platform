@@ -1,5 +1,7 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
+import csc207.mcp.frameworks_and_drivers.view.component.CopyButton;
+import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import java.time.Instant;
 import java.util.function.Consumer;
 import javafx.geometry.Pos;
@@ -35,11 +37,11 @@ public final class ApiKeyCard extends VBox {
     public ApiKeyCard() {
         Label help = new Label("Create a key to connect a client to this gateway. The full key "
                 + "is shown only once, so save it when it appears.");
-        help.getStyleClass().add("gateway-muted");
+        help.getStyleClass().add("muted");
         help.setWrapText(true);
 
         create.setId("api-key-create");
-        create.getStyleClass().addAll("gateway-button", "gateway-primary");
+        create.getStyleClass().addAll("btn", "btn-primary");
         create.setOnAction(event -> {
             if (onCreate != null && !busy) {
                 onCreate.run();
@@ -48,23 +50,25 @@ public final class ApiKeyCard extends VBox {
 
         keyId.setId("api-key-id");
         keyId.setPromptText("Paste the Key ID to revoke");
-        keyId.getStyleClass().add("gateway-code-field");
+        keyId.getStyleClass().add("code-field");
         keyId.textProperty().addListener((observable, before, after) -> updateActions());
         HBox.setHgrow(keyId, Priority.ALWAYS);
         revoke.setId("api-key-revoke");
-        revoke.getStyleClass().addAll("gateway-button", "gateway-danger");
+        revoke.getStyleClass().addAll("btn", "btn-danger");
         revoke.setOnAction(event -> confirmRevoke());
         HBox revokeRow = new HBox(10, keyId, revoke);
         revokeRow.setAlignment(Pos.CENTER_LEFT);
 
         metadata.setId("api-key-metadata");
-        metadata.getStyleClass().add("gateway-muted");
+        metadata.getStyleClass().add("muted");
         metadata.setWrapText(true);
         message.setId("api-key-message");
         message.setWrapText(true);
 
-        getChildren().add(DashboardLayout.card("API keys", null,
-                help, create, revokeRow, metadata, message));
+        Label title = new Label("API keys");
+        title.getStyleClass().add("card-title");
+        getChildren().addAll(title, help, create, revokeRow, metadata, message);
+        getStyleClass().add("card");
         setId("api-key-card");
         setEndpoint(null);
         updateActions();
@@ -132,7 +136,7 @@ public final class ApiKeyCard extends VBox {
         if (getScene() != null) {
             dialog.initOwner(getScene().getWindow());
         }
-        DashboardLayout.addStylesheet(dialog.getDialogPane());
+        DashboardStyles.addTo(dialog.getDialogPane());
         TextField secret = readOnlyField(rawKey);
         TextField identifier = readOnlyField(id);
         TextArea command = new TextArea(McpGatewayContent.claudeCodeCommand(endpoint, rawKey));
@@ -140,10 +144,9 @@ public final class ApiKeyCard extends VBox {
         command.setEditable(false);
         command.setWrapText(true);
         command.setPrefRowCount(3);
-        command.getStyleClass().add("gateway-snippet");
-        Button copyCommand = new Button("Copy");
+        command.getStyleClass().add("snippet");
+        Button copyCommand = new CopyButton(command::getText);
         copyCommand.setId("api-key-dialog-copy-command");
-        DashboardLayout.wireCopy(copyCommand, command::getText);
 
         Label note = new Label("Save your API key now. You cannot view it again. "
                 + "Keep the Key ID if you may want to revoke the key later.");
@@ -187,20 +190,20 @@ public final class ApiKeyCard extends VBox {
     private static TextField readOnlyField(String text) {
         TextField field = new TextField(text);
         field.setEditable(false);
-        field.getStyleClass().add("gateway-code-field");
+        field.getStyleClass().add("code-field");
         return field;
     }
 
     private static VBox field(String title, TextField input) {
         Label label = new Label(title);
-        label.getStyleClass().add("gateway-snippet-title");
+        label.getStyleClass().add("snippet-title");
         label.setLabelFor(input);
         return new VBox(6, label, input);
     }
 
     private static VBox commandField(TextArea command, Button copy) {
         Label label = new Label("Claude Code");
-        label.getStyleClass().add("gateway-snippet-title");
+        label.getStyleClass().add("snippet-title");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox top = new HBox(8, label, spacer, copy);

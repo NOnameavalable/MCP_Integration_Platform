@@ -1,174 +1,56 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
-import java.util.Objects;
-import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
-import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 
-/**
- * Passive registration form using the shared {@link ContentView} panel.
- */
-public final class SignupContent extends ContentView {
-  private final TextField username = new TextField();
-  private final TextField email = new TextField();
-  private final PasswordField password = new PasswordField();
-  private final PasswordField repeatPassword = new PasswordField();
-  private final Button submit = new Button("Create account");
-  private final BooleanProperty busy = new SimpleBooleanProperty(false);
-  private final ObjectProperty<SubmitHandler> onSubmit = new SimpleObjectProperty<>();
-  private final ObjectProperty<Runnable> onLogin = new SimpleObjectProperty<>();
+/** Passive registration form: username, email, password, and its confirmation. */
+public final class SignupContent extends AuthFormContent {
+    private final TextField username = new TextField();
+    private final TextField email = new TextField();
+    private final PasswordField password = new PasswordField();
+    private final PasswordField repeatPassword = new PasswordField();
 
-  /**
-   * Constructs a standalone signup form with submission disabled until a callback is supplied.
-   */
-  public SignupContent() {
-    getStylesheets().add(Objects.requireNonNull(
-        getClass().getResource("/styles/signup.css")).toExternalForm());
-
-    Label title = new Label("Create your account");
-    title.getStyleClass().add("signup-title");
-    Label subtitle = new Label("Your MCP kit. Your keys. One place.");
-    subtitle.getStyleClass().add("signup-subtitle");
-    subtitle.setWrapText(true);
-    username.setId("signup-username");
-    email.setId("signup-email");
-    password.setId("signup-password");
-    repeatPassword.setId("signup-repeat-password");
-    username.setPromptText("Choose a username");
-    email.setPromptText("you@example.com");
-    password.setPromptText("Enter a password");
-    repeatPassword.setPromptText("Enter your password again");
-
-    submit.setId("signup-submit");
-    submit.getStyleClass().addAll("overlay-auth-button", "overlay-signup-button");
-    submit.setMaxWidth(Double.MAX_VALUE);
-    submit.setMinHeight(44);
-    submit.disableProperty().bind(busy.or(onSubmit.isNull()));
-    submit.textProperty().bind(javafx.beans.binding.Bindings.when(busy)
-        .then("Creating account…").otherwise("Create account"));
-    submit.setOnAction(event -> submit());
-    repeatPassword.setOnAction(event -> submit());
-
-    Button login = new Button("Log in");
-    login.setId("signup-login");
-    login.getStyleClass().addAll("overlay-auth-button", "overlay-login-button");
-    login.disableProperty().bind(busy.or(onLogin.isNull()));
-    login.setOnAction(event -> {
-      if (busy.get() || onLogin.get() == null) {
-        return;
-      }
-      clearPasswords();
-      onLogin.get().run();
-    });
-    HBox loginRow = new HBox(4, new Label("Already have an account?"), login);
-    loginRow.setAlignment(Pos.CENTER);
-    ProgressIndicator progress = new ProgressIndicator();
-    progress.setMaxSize(20, 20);
-    progress.visibleProperty().bind(busy);
-    progress.managedProperty().bind(busy);
-    HBox progressRow = new HBox(progress);
-    progressRow.setAlignment(Pos.CENTER);
-
-    progressRow.managedProperty().bind(busy);
-    VBox form = new VBox(8, title, subtitle,
-        field("Username", username), field("Email", email),
-        field("Password", password), field("Confirm password", repeatPassword),
-        submit, progressRow, loginRow);
-    form.getStyleClass().add("signup-form");
-    form.setMaxWidth(420);
-    VBox wrapper = new VBox(form);
-    wrapper.setAlignment(Pos.CENTER);
-    wrapper.getStyleClass().add("signup-wrapper");
-    ScrollPane scroll = new ScrollPane(wrapper);
-    scroll.setFitToWidth(true);
-    scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    scroll.getStyleClass().add("signup-scroll");
-    scroll.setMinSize(0, 0);
-    setFillingBodyContent(scroll);
-
-    for (TextField field : new TextField[] {username, email, password, repeatPassword}) {
-      field.disableProperty().bind(busy);
+    /** Builds a standalone signup form with submission disabled until a callback is supplied. */
+    public SignupContent() {
+        super("signup", "Create your account", "Your MCP kit. Your keys. One place.",
+                "Create account", "Creating account…", "Already have an account?", "Log in");
+        addField("signup-username", "Username", "Choose a username", username);
+        addField("signup-email", "Email", "you@example.com", email);
+        addField("signup-password", "Password", "Enter a password", password);
+        addField("signup-repeat-password", "Confirm password", "Enter your password again",
+                repeatPassword);
     }
-    // Leaving through the sidebar must not leave password fields populated.
-    parentProperty().addListener((observable, oldParent, newParent) -> {
-      if (newParent == null) {
-        clearPasswords();
-      }
-    });
-  }
 
-  private VBox field(String text, TextField input) {
-    Label label = new Label(text);
-    label.setLabelFor(input);
-    label.getStyleClass().add("signup-field-label");
-    input.getStyleClass().add("signup-input");
-    input.setMaxWidth(Double.MAX_VALUE);
-    return new VBox(6, label, input);
-  }
-
-  private void submit() {
-    if (busy.get() || onSubmit.get() == null) {
-      return;
-    }
-    onSubmit.get().submit(username.getText(), email.getText(), password.getText(),
-        repeatPassword.getText());
-  }
-
-  /**
-   * Supplies the callback receiving the four input values without business validation.
-   *
-   * @param callback submission callback, or null to disable submission
-   */
-  public void setOnSubmit(SubmitHandler callback) {
-    onSubmit.set(callback);
-  }
-
-  /**
-   * Supplies navigation to the login page.
-   *
-   * @param callback navigation callback, or null to disable navigation
-   */
-  public void setOnLogin(Runnable callback) {
-    onLogin.set(callback);
-  }
-
-  /**
-   * Updates input availability, progress visibility, and the submission button label.
-   *
-   * @param value whether a registration request is in progress
-   */
-  public void setBusy(boolean value) {
-    busy.set(value);
-  }
-
-
-  /** Clears both password inputs. */
-  public void clearPasswords() {
-    password.clear();
-    repeatPassword.clear();
-  }
-
-  /** Receives a snapshot of the signup form inputs on the JavaFX application thread. */
-  @FunctionalInterface
-  public interface SubmitHandler {
     /**
-     * Handles a submission without retaining or modifying the form controls.
+     * Supplies the callback receiving the four input values without business validation.
      *
-     * @param username entered username
-     * @param email entered email address
-     * @param password entered password
-     * @param repeatPassword entered password confirmation
+     * @param callback submission callback, or null to disable submission
      */
-    void submit(String username, String email, String password, String repeatPassword);
-  }
+    public void setOnSubmit(SubmitHandler callback) {
+        setSubmitAction(callback == null ? null : () -> callback.submit(username.getText(),
+                email.getText(), password.getText(), repeatPassword.getText()));
+    }
+
+    /**
+     * Supplies navigation to the login page.
+     *
+     * @param callback navigation callback, or null to disable navigation
+     */
+    public void setOnLogin(Runnable callback) {
+        setSwitchAction(callback);
+    }
+
+    /** Receives a snapshot of the signup form inputs on the JavaFX application thread. */
+    @FunctionalInterface
+    public interface SubmitHandler {
+        /**
+         * Handles a submission without retaining or modifying the form controls.
+         *
+         * @param username entered username
+         * @param email entered email address
+         * @param password entered password
+         * @param repeatPassword entered password confirmation
+         */
+        void submit(String username, String email, String password, String repeatPassword);
+    }
 }

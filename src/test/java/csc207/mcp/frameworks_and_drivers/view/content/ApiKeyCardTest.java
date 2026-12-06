@@ -101,7 +101,7 @@ class ApiKeyCardTest {
                         revokes.incrementAndGet();
                     }
                 }, revocation, notices, Platform::runLater);
-                new ApiKeyBinder(view, session, () -> { }, create.controller(),
+                new ApiKeyBinder(view, session, create.controller(),
                         revoke.controller(), creation, revocation, create.onRequestFailure(),
                         revoke.onRequestFailure(), task -> {
                             if (reject.get()) {

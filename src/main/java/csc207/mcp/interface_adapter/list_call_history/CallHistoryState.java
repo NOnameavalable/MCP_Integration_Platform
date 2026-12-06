@@ -3,59 +3,75 @@ package csc207.mcp.interface_adapter.list_call_history;
 import java.util.List;
 
 /**
- * Immutable, display-ready snapshot of the Usage page's call history. Whether a request is
- * running is page state kept by the page binder, not part of this snapshot.
+ * Immutable, display-ready snapshot of the Usage page's call history. It holds both ranges, so
+ * the page can switch between them without loading again; which range is shown is the page's own
+ * state. Whether a request is running is kept by the page binder, not in this snapshot.
  *
  * @param loaded whether the history has been loaded successfully at least once
- * @param daily whether the shown usage covers the last 7 days rather than the last 24 hours
  * @param errorMessage why the last load failed, or an empty string
  * @param rows recent calls, newest first, already formatted for display
- * @param callCount number of calls in the shown range, or {@code "—"} before the first load
- * @param usageCaption text after the call count, for example {@code "calls in the last 7 days"}
- * @param successRate success rate text such as {@code "92%"}, or {@code "—"} with no calls
- * @param averageLatency average latency text such as {@code "840 ms"}, or {@code "—"}
- * @param statCaption caption under the statistics, for example {@code "over the last 24 hours"}
- * @param bars usage chart bars, oldest first
- * @param chartMax value at the top of the chart's axis; always even and at least 4
+ * @param hourly usage over the last 24 hours
+ * @param daily usage over the last 7 days
  */
-public record CallHistoryState(boolean loaded, boolean daily,
-        String errorMessage, List<Row> rows, String callCount, String usageCaption,
-        String successRate, String averageLatency, String statCaption, List<Bar> bars,
-        int chartMax) {
-
+public record CallHistoryState(boolean loaded, String errorMessage, List<Row> rows,
+        RangeUsage hourly, RangeUsage daily) {
     /** Text shown in place of a statistic that has no data. */
     public static final String NO_VALUE = "—";
-
     /** Smallest axis maximum, so an empty chart still has a scale. */
     public static final int MIN_CHART_MAX = 4;
 
-    /** Copies the lists so the snapshot cannot change. */
+    /** Copies the rows so the snapshot cannot change and fills in empty ranges. */
     public CallHistoryState {
         errorMessage = errorMessage == null ? "" : errorMessage;
         rows = rows == null ? List.of() : List.copyOf(rows);
-        callCount = callCount == null ? NO_VALUE : callCount;
-        usageCaption = usageCaption == null ? "" : usageCaption;
-        statCaption = statCaption == null ? "" : statCaption;
-        bars = bars == null ? List.of() : List.copyOf(bars);
-        chartMax = Math.max(chartMax, MIN_CHART_MAX);
+        hourly = hourly == null ? RangeUsage.empty("last 24 hours") : hourly;
+        daily = daily == null ? RangeUsage.empty("last 7 days") : daily;
     }
 
     /** Returns the state before anything has been loaded. */
     public static CallHistoryState initial() {
-        return new CallHistoryState(false, false, "", List.of(), NO_VALUE,
-                "calls in the last 24 hours", NO_VALUE, NO_VALUE, "over the last 24 hours",
-                List.of(), MIN_CHART_MAX);
+        return new CallHistoryState(false, "", List.of(), null, null);
     }
 
-    /** Returns a copy with {@code message} as the error, keeping the data and range shown. */
+    /** Returns a copy with {@code message} as the error, keeping the data shown. */
     public CallHistoryState withError(String message) {
-        return new CallHistoryState(loaded, daily, message, rows, callCount,
-                usageCaption, successRate, averageLatency, statCaption, bars, chartMax);
+        return new CallHistoryState(loaded, message, rows, hourly, daily);
     }
 
     /** Returns whether the last load failed. */
     public boolean hasError() {
         return !errorMessage.isEmpty();
+    }
+
+    /**
+     * Statistics and chart of one range, formatted for display.
+     *
+     * @param callCount number of calls in the range, or {@code "—"} before the first load
+     * @param usageCaption text after the call count, for example {@code "calls in the last 7 days"}
+     * @param successRate success rate text such as {@code "92%"}, or {@code "—"} with no calls
+     * @param averageLatency average latency text such as {@code "840 ms"}, or {@code "—"}
+     * @param statCaption caption under the statistics, for example {@code "over the last 24 hours"}
+     * @param bars usage chart bars, oldest first
+     * @param chartMax value at the top of the chart's axis; always even and at least 4
+     */
+    public record RangeUsage(String callCount, String usageCaption, String successRate,
+            String averageLatency, String statCaption, List<Bar> bars, int chartMax) {
+        /** Copies the bars and fills in missing text. */
+        public RangeUsage {
+            callCount = callCount == null ? NO_VALUE : callCount;
+            usageCaption = usageCaption == null ? "" : usageCaption;
+            successRate = successRate == null ? NO_VALUE : successRate;
+            averageLatency = averageLatency == null ? NO_VALUE : averageLatency;
+            statCaption = statCaption == null ? "" : statCaption;
+            bars = bars == null ? List.of() : List.copyOf(bars);
+            chartMax = Math.max(chartMax, MIN_CHART_MAX);
+        }
+
+        /** Returns a range with no data yet, captioned with {@code period}. */
+        static RangeUsage empty(String period) {
+            return new RangeUsage(NO_VALUE, "calls in the " + period, NO_VALUE, NO_VALUE,
+                    "over the " + period, List.of(), MIN_CHART_MAX);
+        }
     }
 
     /**
