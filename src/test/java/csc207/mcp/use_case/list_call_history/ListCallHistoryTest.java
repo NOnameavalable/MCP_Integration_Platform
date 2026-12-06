@@ -2,6 +2,7 @@ package csc207.mcp.use_case.list_call_history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.ListCallHistoryFactory;
@@ -90,32 +91,46 @@ class ListCallHistoryTest {
     }
 
     @Test
-    void emptyHistoryHasNoStatisticsButFullHourlyBars() {
-        load(model, controller, "u1", UsageRange.HOURLY);
+    void emptyHistoryHasNoStatisticsButFullBars() {
+        load(controller, "u1");
         CallHistoryState state = model.getState();
+        CallHistoryState.RangeUsage hourly = state.hourly();
         assertTrue(state.loaded() && state.rows().isEmpty(), "empty history is loaded");
-        assertTrue("0".equals(state.callCount()) && !state.daily(),
-                "empty hourly history has zero calls and is not loading");
-        assertTrue(CallHistoryState.NO_VALUE.equals(state.successRate())
-                        && CallHistoryState.NO_VALUE.equals(state.averageLatency()),
+        assertEquals("0", hourly.callCount(), "empty hourly history has zero calls");
+        assertTrue(CallHistoryState.NO_VALUE.equals(hourly.successRate())
+                        && CallHistoryState.NO_VALUE.equals(hourly.averageLatency()),
                 "empty history shows no success rate or latency");
         assertEquals(ListCallHistoryInteractor.HISTORY_LIMIT, dao.requestedLimit,
                 "interactor asks for the history limit");
-        assertTrue(state.bars().size() == 24 && state.chartMax() == 4,
+        assertTrue(hourly.bars().size() == 24 && hourly.chartMax() == 4,
                 "hourly range has 24 bars and a minimum axis of 4");
-        assertTrue("calls in the last 24 hours".equals(state.usageCaption())
-                        && "over the last 24 hours".equals(state.statCaption()),
+        assertTrue("calls in the last 24 hours".equals(hourly.usageCaption())
+                        && "over the last 24 hours".equals(hourly.statCaption()),
                 "hourly captions name the range");
-        assertEquals(Instant.parse("2026-12-03T15:00:00Z"), dao.requestedSince,
-                "hourly usage starts 23 hours before the current hour");
+        assertTrue(state.daily().bars().size() == 7 && "0".equals(state.daily().callCount()),
+                "the same load fills the 7 daily bars");
+    }
+
+    @Test
+    void oneReadCoversBothRanges() {
+        seedHistory();
+        load(controller, "u1");
+        assertEquals(Instant.parse("2026-11-28T00:00:00Z"), dao.requestedSince,
+                "usage is read once, from midnight six days ago");
+        CallHistoryState state = model.getState();
+        assertTrue("4".equals(state.hourly().callCount())
+                        && "11".equals(state.daily().callCount()),
+                "both ranges are summarized from that one read");
+        assertSame(state.daily(), state.usage(true), "usage(true) is the daily range");
+        assertSame(state.hourly(), state.usage(false), "usage(false) is the hourly range");
     }
 
     @Test
     void hourlyRangeSummarizesTheLast24Hours() {
         seedHistory();
-        load(model, controller, "u1", UsageRange.HOURLY);
-        CallHistoryState state = model.getState();
-        assertEquals(3, state.rows().size(), "recent calls are listed");
+        load(controller, "u1");
+        CallHistoryState.RangeUsage state = model.getState().hourly();
+        assertEquals(3, model.getState().rows().size(), "recent calls are listed");
         assertEquals("4", state.callCount(), "hourly statistics count only the last 24 hours");
         assertEquals("75%", state.successRate(), "hourly success rate is 3 of 4");
         assertEquals("800 ms", state.averageLatency(), "hourly latency is (3000+200)/4");
@@ -135,7 +150,7 @@ class ListCallHistoryTest {
     @Test
     void rowsAreFormattedForDisplay() {
         seedHistory();
-        load(model, controller, "u1", UsageRange.HOURLY);
+        load(controller, "u1");
         CallHistoryState state = model.getState();
         CallHistoryState.Row first = state.rows().get(0);
         assertEquals("Dec 4, 14:03:27", first.time(), "time is formatted in the given zone");
@@ -152,13 +167,10 @@ class ListCallHistoryTest {
     @Test
     void dailyRangeSummarizesTheLast7Days() {
         seedHistory();
-        load(model, controller, "u1", UsageRange.DAILY);
-        CallHistoryState state = model.getState();
-        assertEquals(Instant.parse("2026-11-28T00:00:00Z"), dao.requestedSince,
-                "daily usage starts at midnight six days ago");
+        load(controller, "u1");
+        CallHistoryState.RangeUsage state = model.getState().daily();
         assertEquals(7, state.bars().size(), "daily range has 7 bars");
-        assertTrue("11".equals(state.callCount()) && state.daily(),
-                "daily statistics cover the last 7 days");
+        assertEquals("11", state.callCount(), "daily statistics cover the last 7 days");
         assertEquals("82%", state.successRate(), "daily success rate is 9 of 11");
         assertEquals("418 ms", state.averageLatency(), "daily latency is 4600/11 rounded");
         assertTrue("Today".equals(state.bars().get(6).label())
@@ -182,23 +194,25 @@ class ListCallHistoryTest {
         ListCallHistoryController torontoController = ListCallHistoryFactory.create(dao, model,
                 Runnable::run, Clock.fixed(Instant.parse("2026-12-04T03:00:00Z"), ZoneOffset.UTC),
                 toronto).controller();
-        load(model, torontoController, "u1", UsageRange.DAILY);
-        CallHistoryState state = model.getState();
+        load(torontoController, "u1");
+        CallHistoryState.RangeUsage state = model.getState().daily();
         assertTrue(state.bars().get(6).success() == 1
                         && "Dec 2".equals(state.bars().get(5).label()),
                 "a call at 21:00 Toronto time counts toward that local day");
     }
 
     @Test
-    void requestFailureKeepsTheLastDataAndRange() {
+    void requestFailureKeepsTheLastData() {
         seedHistory();
-        load(model, controller, "u1", UsageRange.DAILY);
+        load(controller, "u1");
         wired.onRequestFailure().run();
         CallHistoryState state = model.getState();
-        assertTrue(state.hasError() && state.rows().size() == 3 && state.bars().size() == 7,
-                "request failure keeps the last loaded rows and bars");
-        assertTrue(state.daily(), "request failure keeps the range");
-        load(model, controller, "u1", UsageRange.DAILY);
+        assertTrue(state.hasError() && state.rows().size() == 3,
+                "request failure keeps the last loaded rows");
+        assertTrue("4".equals(state.hourly().callCount())
+                        && state.daily().bars().size() == 7,
+                "request failure keeps both ranges");
+        load(controller, "u1");
         assertFalse(model.getState().hasError(), "a successful reload clears the error");
     }
 
@@ -213,22 +227,21 @@ class ListCallHistoryTest {
 
     @Test
     void blankUserIdIsRejected() {
-        load(model, controller, "  ", UsageRange.HOURLY);
+        load(controller, "  ");
         assertTrue(model.getState().hasError(), "blank user id is rejected");
     }
 
     @Test
     void nullHistoryIsReportedAsFailure() {
         dao.returnNull = true;
-        load(model, controller, "u1", UsageRange.HOURLY);
+        load(controller, "u1");
         assertTrue(model.getState().hasError() && !model.getState().loaded(),
                 "null history is reported as a failure");
     }
 
-    /** Requests {@code userId}'s history over {@code range} through the controller. */
-    private static void load(CallHistoryViewModel model, ListCallHistoryController controller,
-            String userId, UsageRange range) {
-        controller.execute(userId, range == UsageRange.DAILY);
+    /** Requests {@code userId}'s history through the controller. */
+    private static void load(ListCallHistoryController controller, String userId) {
+        controller.execute(userId);
     }
 
     private static CallRecord record(String tool, long millis, CallRecord.Outcome outcome,

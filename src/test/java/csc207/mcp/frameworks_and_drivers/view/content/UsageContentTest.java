@@ -223,41 +223,55 @@ class UsageContentTest {
           "refresh button resets after a retry");
     });
 
-    // Switching to daily reloads with the 7-day range.
-    fx(() -> ((ToggleButton) node("range-daily")).fire());
+    // Switching to daily shows the 7 days from the same load, without a request.
+    int[] loadsBeforeSwitch = new int[1];
+    fx(() -> {
+      loadsBeforeSwitch[0] = loads.get();
+      ((ToggleButton) node("range-daily")).fire();
+    });
     settle();
     fx(() -> {
-      assertTrue(sinces.get(sinces.size() - 1).equals(Instant.parse("2026-11-28T00:00:00Z")),
-          "daily range asks for usage since six days ago");
+      assertEquals(loadsBeforeSwitch[0], loads.get(), "switching the range loads nothing");
+      assertTrue(sinces.stream().allMatch(Instant.parse("2026-11-28T00:00:00Z")::equals),
+          "every load asks for usage since six days ago, which covers both ranges");
       assertTrue(((UsageChart) node("chart")).barCount() == 7, "daily chart has 7 bars");
       assertTrue("49".equals(text("count")), "daily count covers the 7 days");
       assertTrue(text("caption").contains("last 7 days"), "caption follows the range");
-      int before = loads.get();
       ((ToggleButton) node("range-daily")).fire();
-      assertTrue(((ToggleButton) node("range-daily")).isSelected() && loads.get() == before,
-          "clicking the selected range keeps it selected without reloading");
+      assertTrue(((ToggleButton) node("range-daily")).isSelected(),
+          "clicking the selected range keeps it selected");
     });
-    settle();
 
     // Refresh keeps the daily range.
     fx(() -> ((Button) node("refresh")).fire());
     settle();
-    fx(() -> assertTrue(((UsageChart) node("chart")).barCount() == 7
-        && sinces.get(sinces.size() - 1).equals(Instant.parse("2026-11-28T00:00:00Z")),
-        "refresh reloads the range currently shown"));
-
-    // A failed switch moves the toggle back to the range the data still shows.
-    failNext.set(true);
-    fx(() -> ((ToggleButton) node("range-hourly")).fire());
-    settle();
     fx(() -> {
-      assertTrue(shown("history-message"), "a failed range switch shows an error");
+      assertEquals(loadsBeforeSwitch[0] + 1, loads.get(), "refresh loads again");
       assertTrue(((ToggleButton) node("range-daily")).isSelected()
           && ((UsageChart) node("chart")).barCount() == 7,
-          "a failed range switch keeps the daily toggle and chart");
+          "refresh keeps the range the user picked");
+    });
+
+    // Switching back shows the 24-hour figures again.
+    fx(() -> ((ToggleButton) node("range-hourly")).fire());
+    fx(() -> {
+      assertTrue(((UsageChart) node("chart")).barCount() == 24, "hourly chart has 24 bars");
+      assertTrue("21".equals(text("count")), "hourly count is shown again");
+      assertTrue(text("caption").contains("last 24 hours"), "caption follows the range");
+    });
+
+    // A failed refresh keeps both ranges, so switching still works.
+    failNext.set(true);
+    fx(() -> ((Button) node("refresh")).fire());
+    settle();
+    fx(() -> {
+      assertTrue(shown("history-message"), "a failed refresh shows an error");
+      assertTrue("21".equals(text("count")), "a failed refresh keeps the hourly figures");
+      ((ToggleButton) node("range-daily")).fire();
+      assertTrue("49".equals(text("count")), "a failed refresh keeps the daily figures");
       Button button = (Button) node("refresh");
       assertTrue("Refresh".equals(button.getText()) && !button.isDisabled(),
-          "a failed range switch re-enables the controls");
+          "a failed refresh re-enables the button");
     });
 
     // A request the executor rejects still shows an error and re-enables the controls.
@@ -296,7 +310,7 @@ class UsageContentTest {
   }
 
   @Test
-  void controlsStayDisabledWhileARequestIsRunning() throws Exception {
+  void refreshStaysDisabledWhileARequestIsRunning() throws Exception {
     CallHistoryViewModel model = new CallHistoryViewModel();
     ListCallHistoryDataAccessInterface dao = new ListCallHistoryDataAccessInterface() {
       @Override
@@ -328,8 +342,9 @@ class UsageContentTest {
       Button refresh = (Button) node("refresh");
       assertTrue(refresh.isDisabled() && "Refreshing…".equals(refresh.getText()),
           "refresh is disabled while the request runs");
-      assertTrue(node("range-hourly").isDisabled() && node("range-daily").isDisabled(),
-          "the range toggle is disabled while the request runs");
+      assertTrue(!node("range-hourly").isDisabled() && !node("range-daily").isDisabled(),
+          "the range toggle stays usable, since switching loads nothing");
+      ((ToggleButton) node("range-daily")).fire();
       root.setCenter(null);
       root.setCenter(view);
     });
@@ -341,7 +356,8 @@ class UsageContentTest {
       Button refresh = (Button) node("refresh");
       assertTrue(!refresh.isDisabled() && "Refresh".equals(refresh.getText()),
           "refresh is enabled again after the answer arrives");
-      assertTrue(!node("range-daily").isDisabled(), "the range toggle is enabled again");
+      assertTrue(((UsageChart) node("chart")).barCount() == 7,
+          "the answer is drawn in the range picked while it was loading");
       assertEquals("0", text("count"), "the answer is shown");
     });
   }

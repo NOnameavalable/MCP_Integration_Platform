@@ -52,6 +52,13 @@
 }
 
 /* ====== Account Button (bottom of the fixed sidebar) ====== */
+/* The rail's gradient is light at the bottom, where the shared hover gray would read as a darker
+   patch. A translucent white keeps the hover a lighter square, like the buttons at the top. */
+#account-button .sidebar-button:hover,
+#account-button .sidebar-button:focus-visible {
+    -fx-background-color: rgba(255, 255, 255, 0.6);
+}
+
 .account-avatar {
     -fx-min-width: 22;
     -fx-min-height: 22;

@@ -9,7 +9,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Connects the Usage page to the session and call history loading. History reloads on log-in,
- * whenever the page is opened, on Refresh, and when the usage range changes.
+ * whenever the page is opened, and on Refresh. Each load covers both usage ranges, so switching
+ * between them is handled by the page and loads nothing.
  */
 public final class UsagePageBinder extends AsyncPageBinder {
   private final UsageContent view;
@@ -45,9 +46,8 @@ public final class UsagePageBinder extends AsyncPageBinder {
   @Override
   public void bind() {
     view.setOnLogin(showLogin);
-    view.setOnRefresh(this::reloadHistory);
-    view.setOnShown(this::reloadHistory);
-    view.setOnRangeSelected(this::loadHistory);
+    view.setOnRefresh(this::loadHistory);
+    view.setOnShown(this::loadHistory);
 
     historyModel.stateProperty().addListener((observable, before, state) ->
         view.showHistory(state));
@@ -60,32 +60,24 @@ public final class UsagePageBinder extends AsyncPageBinder {
   private void handleAuthStateChanged(boolean loggedIn) {
     view.setLoggedIn(loggedIn);
     if (loggedIn) {
-      reloadHistory();
+      loadHistory();
     }
   }
 
-  /** Reloads the range currently shown. */
-  private void reloadHistory() {
-    loadHistory(historyModel.getState().daily());
-  }
-
   /**
-   * Starts loading the given range unless a request is already running, so answers cannot
-   * arrive out of order. The page's controls stay disabled until the answer is on screen.
+   * Starts loading the history unless a request is already running, so answers cannot arrive out
+   * of order. Refresh stays disabled until the answer is on screen.
    */
-  private void loadHistory(boolean daily) {
+  private void loadHistory() {
     String userId = session.getUserId();
     if (userId == null || userId.isBlank() || requestRunning) {
       return;
     }
     requestRunning = true;
     view.setRefreshing(true);
-    runAsync(() -> historyController.execute(userId, daily), onRequestFailure, () -> {
+    runAsync(() -> historyController.execute(userId), onRequestFailure, () -> {
       requestRunning = false;
       view.setRefreshing(false);
-      // Re-render so the range toggle matches the data even when a failed switch left the
-      // state unchanged and no change event fired.
-      view.showHistory(historyModel.getState());
     });
   }
 }

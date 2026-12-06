@@ -6,6 +6,7 @@ import csc207.mcp.use_case.list_call_history.ListCallHistoryOutputBoundary;
 import csc207.mcp.use_case.list_call_history.ListCallHistoryOutputData;
 import csc207.mcp.use_case.list_call_history.UsageRange;
 import csc207.mcp.use_case.list_call_history.UsageSlot;
+import csc207.mcp.use_case.list_call_history.UsageSummary;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -62,24 +63,30 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
                     statusLabel(call.outcome()),
                     call.outcome().isSuccess()));
         }
-        int count = outputData.getCallCount();
-        UsageRange range = outputData.getRange();
+        publish(new CallHistoryState(true, "", rows, rangeUsage(outputData.getHourly()),
+                rangeUsage(outputData.getDaily())));
+    }
+
+    /** Formats the statistics and chart bars of one range. */
+    private CallHistoryState.RangeUsage rangeUsage(UsageSummary summary) {
+        int count = summary.callCount();
+        UsageRange range = summary.range();
         String period = periodLabel(range);
         String successRate = count == 0 ? CallHistoryState.NO_VALUE
-                : Math.round(100.0 * outputData.getSuccessCount() / count) + "%";
+                : Math.round(100.0 * summary.successCount() / count) + "%";
         String latency = count == 0 ? CallHistoryState.NO_VALUE
-                : formatLatency(outputData.getAverageDurationMillis());
+                : formatLatency(summary.averageDurationMillis());
         List<CallHistoryState.Bar> bars = new ArrayList<>();
         int peak = 0;
-        List<UsageSlot> slots = outputData.getSlots();
+        List<UsageSlot> slots = summary.slots();
         for (int i = 0; i < slots.size(); i++) {
             UsageSlot slot = slots.get(i);
             bars.add(bar(range, slot, i == slots.size() - 1));
             peak = Math.max(peak, slot.callCount());
         }
-        publish(new CallHistoryState(true, range == UsageRange.DAILY, "", rows,
-                Integer.toString(count), (count == 1 ? "call" : "calls") + " in the " + period,
-                successRate, latency, "over the " + period, bars, chartMax(peak)));
+        return new CallHistoryState.RangeUsage(Integer.toString(count),
+                (count == 1 ? "call" : "calls") + " in the " + period, successRate, latency,
+                "over the " + period, bars, chartMax(peak));
     }
 
     private CallHistoryState.Bar bar(UsageRange range, UsageSlot slot, boolean current) {

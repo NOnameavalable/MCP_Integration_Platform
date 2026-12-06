@@ -7,7 +7,6 @@ import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -51,9 +50,8 @@ public final class UsageContent extends ContentView {
     private final Button refresh = new Button("Refresh");
     private Runnable onRefresh;
     private Runnable onShown;
-    private Consumer<Boolean> onRangeSelected;
-    /** Set while the page changes the toggle selection itself, so no request is started. */
-    private boolean syncingRange;
+    /** The last history shown; switching the range re-renders it without loading again. */
+    private CallHistoryState shownState = CallHistoryState.initial();
 
     /** Builds a standalone page; actions do nothing until callbacks are bound. */
     public UsageContent() {
@@ -109,13 +107,12 @@ public final class UsageContent extends ContentView {
         }
         rangeGroup.selectedToggleProperty().addListener((observable, before, selected) -> {
             if (selected == null) {
-                // Clicking the selected segment again keeps it selected without reloading.
-                selectRange(before == dailyToggle);
+                // Clicking the selected segment again keeps it selected.
+                rangeGroup.selectToggle(before);
                 return;
             }
-            if (!syncingRange && onRangeSelected != null) {
-                onRangeSelected.accept(selected == dailyToggle);
-            }
+            // Both ranges are already loaded, so switching only changes what is drawn.
+            renderRange();
         });
         HBox segmented = new HBox(hourlyToggle, dailyToggle);
         segmented.getStyleClass().add("segmented");
@@ -180,19 +177,14 @@ public final class UsageContent extends ContentView {
         signedOutPane.setManaged(!loggedIn);
     }
 
-    /** Renders statistics, the usage chart, and recent calls from {@code state}. */
+    /**
+     * Renders statistics, the usage chart, and recent calls from {@code state}, using the range
+     * the user has selected.
+     */
     public void showHistory(CallHistoryState state) {
-        Objects.requireNonNull(state);
+        shownState = Objects.requireNonNull(state);
         boolean loaded = state.loaded();
-        // The toggle matches the data shown, which also moves it back when a range switch failed.
-        selectRange(state.daily());
-        successValue.setText(state.successRate());
-        latencyValue.setText(state.averageLatency());
-        successCaption.setText(state.statCaption());
-        latencyCaption.setText(state.statCaption());
-        usageCount.setText(state.callCount());
-        usageCaption.setText(state.usageCaption());
-        usageChart.setData(state.bars(), state.chartMax());
+        renderRange();
         historyCaption.setText(state.rows().isEmpty() ? "" : "Newest first");
 
         historyMessage.setText(state.errorMessage());
@@ -206,27 +198,17 @@ public final class UsageContent extends ContentView {
     }
 
     /**
-     * Disables Refresh and the range toggle while a request is running, so only one runs at a
-     * time, and enables them again once it has finished.
+     * Disables Refresh while a request is running, so only one runs at a time, and enables it
+     * again once it has finished. The range toggle stays usable, since switching loads nothing.
      */
     public void setRefreshing(boolean refreshing) {
         refresh.setDisable(refreshing);
         refresh.setText(refreshing ? "Refreshing…" : "Refresh");
-        hourlyToggle.setDisable(refreshing);
-        dailyToggle.setDisable(refreshing);
     }
 
     /** Binds the refresh button. */
     public void setOnRefresh(Runnable callback) {
         onRefresh = callback;
-    }
-
-    /**
-     * Runs {@code callback} when the user picks a usage range: {@code true} for daily (last 7
-     * days), {@code false} for hourly (last 24 hours).
-     */
-    public void setOnRangeSelected(Consumer<Boolean> callback) {
-        onRangeSelected = callback;
     }
 
     /** Runs {@code callback} each time the page is placed in the window. */
@@ -241,17 +223,16 @@ public final class UsageContent extends ContentView {
 
     // ====== Rendering Helpers ======
 
-    private void selectRange(boolean daily) {
-        ToggleButton target = daily ? dailyToggle : hourlyToggle;
-        if (rangeGroup.getSelectedToggle() == target) {
-            return;
-        }
-        syncingRange = true;
-        try {
-            rangeGroup.selectToggle(target);
-        } finally {
-            syncingRange = false;
-        }
+    /** Draws the statistics and chart of the selected range from the last history shown. */
+    private void renderRange() {
+        CallHistoryState.RangeUsage usage = shownState.usage(dailyToggle.isSelected());
+        successValue.setText(usage.successRate());
+        latencyValue.setText(usage.averageLatency());
+        successCaption.setText(usage.statCaption());
+        latencyCaption.setText(usage.statCaption());
+        usageCount.setText(usage.callCount());
+        usageCaption.setText(usage.usageCaption());
+        usageChart.setData(usage.bars(), usage.chartMax());
     }
 
     private void renderRows(List<CallHistoryState.Row> rows) {
