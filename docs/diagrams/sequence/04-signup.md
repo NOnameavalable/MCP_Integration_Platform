@@ -1,3 +1,8 @@
+# Use Case 4: Signup — Sequence Diagram
+
+[Back to README](../../../README.md#use-cases) · [Class diagram](../uml/04-signup.md)
+
+```mermaid
 sequenceDiagram
 actor User
 participant View as SignupContent
@@ -43,3 +48,4 @@ alt Successful signup
 else Failed signup
  Presenter->>Notices: Publish error toast
 end
+```

@@ -1,4 +1,6 @@
-# Revoke API key sequence
+# Use Case 7: Revoke API Key — Sequence Diagram
+
+[Back to README](../../../README.md#use-cases) · [Class diagram](../uml/07-revoke-api-key.md)
 
 ```mermaid
 sequenceDiagram
@@ -52,5 +54,3 @@ else User confirms
  end
 end
 ```
-
-[Back to README](../../README.md#design-diagrams)

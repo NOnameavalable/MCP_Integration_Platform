@@ -1,3 +1,8 @@
+# Use Case 6: Create API Key — Sequence Diagram
+
+[Back to README](../../../README.md#use-cases) · [Class diagram](../uml/06-create-api-key.md)
+
+```mermaid
 sequenceDiagram
 actor User
 participant View as ApiKeyCard
@@ -40,3 +45,4 @@ else Preparation or saving fails
  Binder->>View: Finish progress
  Presenter-->>User: Error toast
 end
+```
