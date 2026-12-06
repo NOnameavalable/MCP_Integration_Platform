@@ -38,6 +38,11 @@ class AddToMcpkitTest {
     }
 
     @Test
+    void outputTreatsAMissingListAsEmpty() {
+        assertTrue(new AddToMcpkitOutputData(null).getMcpkitList().isEmpty());
+    }
+
+    @Test
     void failures() {
         for (AddToMcpkitInputData input : new AddToMcpkitInputData[]{null,
                 new AddToMcpkitInputData(null, "m1"), new AddToMcpkitInputData(" ", "m1")}) {
@@ -59,7 +64,7 @@ class AddToMcpkitTest {
             for (DataAccessException.Kind kind : DataAccessException.Kind.values()) {
                 Dao dao = new Dao();
                 dao.failAt = failAt;
-                dao.failKind = kind;
+                dao.failure = new DataAccessException(kind, "internal database details");
                 Result result = new Result();
                 new AddToMcpkitInteractor(dao, result).excute(new AddToMcpkitInputData("u1", "m1"));
                 assertTrue(result.failures == 1 && result.successes == 0 && !dao.saved,
@@ -67,6 +72,12 @@ class AddToMcpkitTest {
                 assertEquals(AddToMcpkitFailure.from(kind), result.error, failAt + " " + kind);
                 assertEquals(failAt.equals("save") ? 1 : 0, dao.saves, "lookup failure does not save");
             }
+            Dao dao = new Dao();
+            dao.failAt = failAt;
+            dao.failure = new IllegalStateException("unexpected state");
+            Result result = new Result();
+            new AddToMcpkitInteractor(dao, result).excute(new AddToMcpkitInputData("u1", "m1"));
+            assertEquals(AddToMcpkitFailure.UNEXPECTED, result.error, failAt + " illegal state");
         }
         for (AddToMcpkitInputData input : List.of(new AddToMcpkitInputData("missing", "m1"),
                 new AddToMcpkitInputData("u1", "missing"))) {
@@ -137,7 +148,7 @@ class AddToMcpkitTest {
         private int saves;
         private int lookups;
         private String failAt = "";
-        private DataAccessException.Kind failKind = DataAccessException.Kind.UNEXPECTED;
+        private RuntimeException failure;
 
         @Override
         public boolean exists(String userId, String serverId) {
@@ -164,7 +175,7 @@ class AddToMcpkitTest {
 
         private void failIf(String operation) {
             if (failAt.equals(operation)) {
-                throw new DataAccessException(failKind, "internal database details");
+                throw failure;
             }
         }
     }

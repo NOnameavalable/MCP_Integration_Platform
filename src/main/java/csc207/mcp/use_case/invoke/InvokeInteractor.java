@@ -6,13 +6,9 @@ import csc207.mcp.entity.McpServer;
 import csc207.mcp.entity.Tool;
 import csc207.mcp.use_case.mcp_data.McpData;
 import csc207.mcp.use_case.mcp_data.McpDataMapper;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 
@@ -26,20 +22,23 @@ public class InvokeInteractor implements InvokeInputBoundary {
 
     private final InvokeDataAccessInterface dataAccess;
     private final McpToolExecutor toolExecutor;
+    private final ApiKeyHasher keyHasher;
     private final CallRecordDataAccessInterface callRecordDataAccess;
     private final InvokeOutputBoundary presenter;
 
     /** Creates an interactor that does not record call history. */
     public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor,
-            InvokeOutputBoundary presenter) {
-        this(dataAccess, toolExecutor, record -> { }, presenter);
+            ApiKeyHasher keyHasher, InvokeOutputBoundary presenter) {
+        this(dataAccess, toolExecutor, keyHasher, record -> { }, presenter);
     }
 
     /** Creates an interactor that records every routed tool call through {@code callRecords}. */
     public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor,
-            CallRecordDataAccessInterface callRecords, InvokeOutputBoundary presenter) {
+            ApiKeyHasher keyHasher, CallRecordDataAccessInterface callRecords,
+            InvokeOutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.toolExecutor = toolExecutor;
+        this.keyHasher = Objects.requireNonNull(keyHasher, "keyHasher must not be null");
         this.callRecordDataAccess = Objects.requireNonNull(callRecords, "callRecords must not be null");
         this.presenter = Objects.requireNonNull(presenter, "presenter must not be null");
     }
@@ -131,23 +130,12 @@ public class InvokeInteractor implements InvokeInputBoundary {
             presenter.prepareUnauthorized("Invalid API Key");
             return null;
         }
-        ApiKey apiKey = dataAccess.findApiKeyByHash(hashApiKey(key));
+        ApiKey apiKey = dataAccess.findApiKeyByHash(keyHasher.hash(key));
         if (apiKey == null || !apiKey.isActive()) {
             presenter.prepareUnauthorized("Invalid API Key");
             return null;
         }
         return apiKey;
-    }
-
-    private String hashApiKey(String key) {
-        try {
-            byte[] digest =
-                    MessageDigest.getInstance("SHA-256")
-                            .digest(key.getBytes(StandardCharsets.UTF_8));
-            return "sha256$" + Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
     }
 
     /**

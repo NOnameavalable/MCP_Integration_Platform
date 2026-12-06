@@ -84,26 +84,45 @@ class RemoveFromMcpkitTest {
     }
 
     @Test
-    void blankUserIsNotLoggedIn() {
-        interactor.removeFromMcpkit(new RemoveFromMcpkitInputData(" ", "m1"));
-        assertEquals(RemoveFromMcpkitFailure.NOT_LOGGED_IN, failure);
+    void resultsTreatAMissingListAsEmpty() {
+        assertTrue(new RemoveResult(false, null).mcpkit().isEmpty());
+        assertTrue(new RemoveFromMcpkitOutputData(false, "m1", null).getMcpkitList().isEmpty());
+    }
+
+    @Test
+    void missingUserIsNotLoggedIn() {
+        for (RemoveFromMcpkitInputData input : new RemoveFromMcpkitInputData[] {
+                null, new RemoveFromMcpkitInputData(null, "m1"),
+                new RemoveFromMcpkitInputData(" ", "m1")}) {
+            failure = null;
+            interactor.removeFromMcpkit(input);
+            assertEquals(RemoveFromMcpkitFailure.NOT_LOGGED_IN, failure);
+        }
         assertTrue(dao.calls.isEmpty(), "no data access without a user");
     }
 
     @Test
     void dataAccessFailuresAreReportedByKind() {
         for (DataAccessException.Kind kind : DataAccessException.Kind.values()) {
-            failure = null;
-            output = null;
-            new RemoveFromMcpkitInteractor((userId, mcpId) -> {
-                throw new DataAccessException(kind, "test");
-            }, new RemoveFromMcpkitOutputBoundary() {
-                @Override public void prepareSuccessView(RemoveFromMcpkitOutputData data) { output = data; }
-                @Override public void prepareFailView(RemoveFromMcpkitFailure reason) { failure = reason; }
-            }).removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "m1"));
-            assertEquals(RemoveFromMcpkitFailure.from(kind), failure, "kind " + kind);
-            assertEquals(null, output);
+            assertEquals(RemoveFromMcpkitFailure.from(kind),
+                    failureFrom(new DataAccessException(kind, "test")), "kind " + kind);
         }
+        assertEquals(RemoveFromMcpkitFailure.UNEXPECTED,
+                failureFrom(new IllegalStateException("broken")));
+    }
+
+    /** Runs one removal against a data source that throws {@code thrown}. */
+    private RemoveFromMcpkitFailure failureFrom(RuntimeException thrown) {
+        failure = null;
+        output = null;
+        new RemoveFromMcpkitInteractor((userId, mcpId) -> {
+            throw thrown;
+        }, new RemoveFromMcpkitOutputBoundary() {
+            @Override public void prepareSuccessView(RemoveFromMcpkitOutputData data) { output = data; }
+            @Override public void prepareFailView(RemoveFromMcpkitFailure reason) { failure = reason; }
+        }).removeFromMcpkit(new RemoveFromMcpkitInputData("u1", "m1"));
+        assertEquals(null, output);
+        return failure;
     }
 
     @Test
