@@ -23,6 +23,8 @@ import javafx.scene.layout.VBox;
  */
 public final class McpGatewayContent extends ContentView {
     private static final String KEY_PLACEHOLDER = "<your-api-key>";
+    /** Shown in place of the endpoint until the server address is configured. */
+    private static final String ENDPOINT_PLACEHOLDER = "https://<gateway-host>/mcp";
 
     private final ScrollingPage page;
     private final TextField endpointField = new TextField();
@@ -94,7 +96,7 @@ public final class McpGatewayContent extends ContentView {
     /** Shows the public MCP endpoint, or a hint when the desktop client has no gateway URL. */
     public void setEndpoint(String endpoint) {
         boolean endpointConfigured = endpoint != null && !endpoint.isBlank();
-        String url = endpointConfigured ? endpoint : "https://<gateway-host>/mcp";
+        String url = endpointConfigured ? endpoint : ENDPOINT_PLACEHOLDER;
         endpointField.setText(endpointConfigured ? endpoint : "Gateway URL is not configured");
         copyEndpoint.setDisable(!endpointConfigured);
         apiKeyCard.setEndpoint(endpoint);
@@ -129,7 +131,7 @@ public final class McpGatewayContent extends ContentView {
      */
     static String claudeCodeCommand(String endpoint, String apiKey) {
         String url = endpoint == null || endpoint.isBlank()
-                ? "https://<gateway-host>/mcp" : endpoint;
+                ? ENDPOINT_PLACEHOLDER : endpoint;
         return "claude mcp add --transport http mcp-relay " + url
                 + " --header \"Authorization: Bearer " + apiKey + "\"";
     }
