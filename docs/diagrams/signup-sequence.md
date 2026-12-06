@@ -12,6 +12,7 @@ participant DAO as HttpUserDataAccessObject
 participant Server as UserDbHttpHandler / SQLite DAO
 participant Presenter as SignupPresenter
 participant VM as SignupViewModel
+participant Notices as NoticeViewModel
 User->>View: Submit username, email, password, confirmation
 View->>Binder: Registered submit callback
 Binder->>View: Set busy
@@ -19,7 +20,7 @@ Binder->>Controller: execute(...) on background worker
 Controller->>UC: execute(SignupInputData)
 UC->>UC: Validate inputs
 alt Invalid input
- UC->>Presenter: prepareFailView(message)
+ UC->>Presenter: prepareFailView(failure)
 else Valid input
  UC->>Hash: hash(password)
  Hash-->>UC: passwordHash
@@ -33,15 +34,17 @@ else Valid input
  else Conflict or storage failure
   Server-->>DAO: Failure
   DAO-->>UC: Exception
-  UC->>Presenter: prepareFailView(message)
+  UC->>Presenter: prepareFailView(failure)
  end
 end
 Presenter->>VM: Publish result on JavaFX thread
 VM-->>Binder: State listener
-Binder->>View: Clear passwords and busy state, display result
-opt Successful signup
+Binder->>View: Clear passwords and busy state
+alt Successful signup
  Binder->>Binder: Navigate to login
- Binder->>View: Show welcome confirmation with username
+ Presenter->>Notices: Publish account-created toast
+else Failed signup
+ Presenter->>Notices: Publish error toast
 end
 ```
 
