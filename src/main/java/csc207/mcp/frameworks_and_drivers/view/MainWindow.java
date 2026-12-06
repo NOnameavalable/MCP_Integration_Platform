@@ -132,10 +132,14 @@ public class MainWindow {
   }
 
   private static void loadFonts() throws IOException {
-    try (InputStream font = MainWindow.class.getResourceAsStream(
-        "/fonts/audiowide/Audiowide-Regular.ttf")) {
+    loadFont("/fonts/audiowide/Audiowide-Regular.ttf", "Audiowide");
+    loadFont("/fonts/inter/Inter-Regular.ttf", "Inter");
+  }
+
+  private static void loadFont(String path, String name) throws IOException {
+    try (InputStream font = MainWindow.class.getResourceAsStream(path)) {
       if (font == null || Font.loadFont(font, -1) == null) {
-        throw new IOException("Could not load the bundled Audiowide font");
+        throw new IOException("Could not load the bundled " + name + " font");
       }
     }
   }
