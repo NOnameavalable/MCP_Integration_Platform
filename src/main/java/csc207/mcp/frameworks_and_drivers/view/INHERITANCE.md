@@ -3,9 +3,6 @@
 Each branch connects a superclass to a direct subclass. Types marked JavaFX come from the framework. All other classes live under `view` and its subpackages (`component`, `content`, `navigation`, `mcpcard`, `search`).
 
 ```text
-Application (JavaFX)
-└── Main
-
 Region (JavaFX)
 ├── Control (JavaFX)
 │   └── Labeled (JavaFX)
@@ -46,3 +43,5 @@ Region (JavaFX)
     │           └── navigation.ExpandableSidebar
     └── search.OverlayLayer
 ```
+
+`MainWindow`, in `view` itself, does not extend any JavaFX class: it builds the window from the classes above (header, sidebars, pages, overlay, toasts) and shows it on a `Stage`. The JavaFX `Application` subclass is `app.DesktopApp`. It is outside `view` because it wires the use cases, and no class in `view` may depend on `app`.
