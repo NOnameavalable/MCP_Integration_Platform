@@ -14,6 +14,8 @@ public final class NoticeBinder {
   private final ToastStack toasts;
 
   /**
+   * Creates a binder that shows each notice from {@code notices} as a toast.
+   *
    * @param notices the app-wide notice channel
    * @param toasts the toast stack on top of the scene
    */

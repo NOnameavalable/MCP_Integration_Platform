@@ -4,10 +4,14 @@ import csc207.mcp.entity.McpServer;
 import csc207.mcp.use_case.mcp_data.McpDataMapper;
 import java.util.List;
 
+/** Lists the MCP servers in a user's MCP kit. */
 public class ListMcpkitInteractor implements ListMcpkitInputBoundary {
   private final ListMcpkitDataAccessInterface dataAccess;
   private final ListMcpkitOutputBoundary presenter;
 
+  /**
+   * Creates an interactor that reads through {@code dataAccess} and reports to {@code presenter}.
+   */
   public ListMcpkitInteractor(ListMcpkitDataAccessInterface dataAccess,
       ListMcpkitOutputBoundary presenter) {
     this.dataAccess = dataAccess;

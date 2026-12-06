@@ -19,8 +19,8 @@ public final class RemoveFromMcpkitFactory {
   private RemoveFromMcpkitFactory() {}
 
   /** Creates per-request controllers that share a lazily initialized remote DAO. */
-  public static Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>> remoteRequests(
-      NoticeViewModel notices, McpkitViewModel viewModel) {
+  public static Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>>
+      remoteRequests(NoticeViewModel notices, McpkitViewModel viewModel) {
     RemoveFromMcpkitDataAccessInterface dataAccess = remoteDataAccess();
     return uiDispatcher -> assemble(dataAccess,
         new RemoveFromMcpkitPresenter(notices, viewModel, uiDispatcher));

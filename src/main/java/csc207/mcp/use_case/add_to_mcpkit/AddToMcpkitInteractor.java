@@ -1,9 +1,9 @@
 package csc207.mcp.use_case.add_to_mcpkit;
 
 import csc207.mcp.entity.McpServer;
+import csc207.mcp.use_case.common.DataAccessException;
 import csc207.mcp.use_case.mcp_data.McpDataMapper;
 import java.util.List;
-import csc207.mcp.use_case.common.DataAccessException;
 import java.util.Objects;
 
 /** Adds one catalog server to the current user's MCP kit. */
@@ -11,6 +11,9 @@ public final class AddToMcpkitInteractor implements AddToMcpkitInputBoundary {
   private final AddToMcpkitDataAccessInterface dataAccess;
   private final AddToMcpkitOutputBoundary presenter;
 
+  /**
+   * Creates an interactor that saves through {@code dataAccess} and reports to {@code presenter}.
+   */
   public AddToMcpkitInteractor(AddToMcpkitDataAccessInterface dataAccess,
                  AddToMcpkitOutputBoundary presenter) {
     this.dataAccess = Objects.requireNonNull(dataAccess);

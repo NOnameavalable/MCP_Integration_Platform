@@ -11,12 +11,14 @@ public class LoginInteractor implements LoginInputBoundary {
   private final LoginOutputBoundary loginPresenter;
   private final PasswordVerifier passwordVerifier;
 
-  public LoginInteractor(LoginDataAccessInterface loginDataAccess, LoginOutputBoundary loginPresenter,
-              PasswordVerifier passwordVerifier) {
+  /** Creates an interactor that checks passwords with {@code passwordVerifier}. */
+  public LoginInteractor(LoginDataAccessInterface loginDataAccess,
+      LoginOutputBoundary loginPresenter, PasswordVerifier passwordVerifier) {
     this.loginDataAccess = loginDataAccess;
     this.loginPresenter = loginPresenter;
     this.passwordVerifier = passwordVerifier;
   }
+
   @Override
   public void excute(LoginInputData data) {
     if (data.getIdentifier() == null || data.getIdentifier().isBlank()) {
@@ -34,13 +36,11 @@ public class LoginInteractor implements LoginInputBoundary {
       loginPresenter.prepareFailView(LoginFailure.from(e.kind()));
       return;
     }
-    if(user == null) {
+    if (user == null) {
       loginPresenter.prepareFailView(LoginFailure.USER_NOT_FOUND);
-    }
-    else if(!passwordVerifier.matches(data.getPassword(), user.getPasswordHash())) {
+    } else if (!passwordVerifier.matches(data.getPassword(), user.getPasswordHash())) {
       loginPresenter.prepareFailView(LoginFailure.WRONG_PASSWORD);
-    }
-    else {
+    } else {
       LoginOutputData outputData = new LoginOutputData(
           user.getUserId(), user.getUsername(), user.getEmail());
       loginPresenter.prepareSuccessView(outputData);

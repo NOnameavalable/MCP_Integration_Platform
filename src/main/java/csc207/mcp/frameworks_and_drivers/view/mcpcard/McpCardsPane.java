@@ -126,7 +126,7 @@ public final class McpCardsPane extends VBox {
     }
 
     // Compute total vertical travel in pixels (content height minus viewport height, >= 0).
-    DoubleBinding scrollableHeight = Bindings.createDoubleBinding(
+    final DoubleBinding scrollableHeight = Bindings.createDoubleBinding(
         () -> Math.max(0, content.getLayoutBounds().getHeight() - viewportHeight.get()),
         content.layoutBoundsProperty(), viewportHeight);
 

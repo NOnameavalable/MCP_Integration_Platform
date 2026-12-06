@@ -10,10 +10,12 @@ import java.util.Objects;
 public final class SearchMarketController {
   private final SearchMarketInputBoundary searchMarketInteractor;
 
+  /** Creates a controller that sends search requests to {@code searchMarketInteractor}. */
   public SearchMarketController(SearchMarketInputBoundary searchMarketInteractor) {
     this.searchMarketInteractor = Objects.requireNonNull(searchMarketInteractor);
   }
 
+  /** Searches {@code catalog} for MCP servers whose names match {@code keyword}. */
   public void execute(String keyword, List<McpData> catalog) {
     searchMarketInteractor.excute(new SearchMarketInputData(keyword, catalog));
   }

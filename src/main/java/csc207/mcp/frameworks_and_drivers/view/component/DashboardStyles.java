@@ -7,7 +7,7 @@ import javafx.scene.Parent;
 public final class DashboardStyles {
   private static final String PATH = "/styles/dashboard.css";
 
-  private DashboardStyles() { }
+  private DashboardStyles() {}
 
   /** Adds {@code dashboard.css} to {@code parent} so it styles the whole subtree. */
   public static void addTo(Parent parent) {

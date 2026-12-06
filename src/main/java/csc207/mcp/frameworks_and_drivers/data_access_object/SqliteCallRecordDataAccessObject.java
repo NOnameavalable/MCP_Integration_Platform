@@ -25,6 +25,7 @@ public class SqliteCallRecordDataAccessObject
 
   private final SqliteDatabaseManager dbManager;
 
+  /** Creates a DAO that stores call records through {@code dbManager}. */
   public SqliteCallRecordDataAccessObject(SqliteDatabaseManager dbManager) {
     this.dbManager = Objects.requireNonNull(dbManager, "dbManager must not be null");
   }

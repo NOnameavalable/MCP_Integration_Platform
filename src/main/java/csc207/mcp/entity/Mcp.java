@@ -12,6 +12,7 @@ public class Mcp {
   private final String url;
   private final List<Tool> tools;
 
+  /** Creates an MCP with its catalog information and tools. */
   public Mcp(String name, String description, String mcpId, String url, List<Tool> tools) {
     this.name = name;
     this.description = description;

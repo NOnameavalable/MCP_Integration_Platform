@@ -6,9 +6,9 @@ import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.revoke_api_key.RevokeApiKeyFailure;
 import csc207.mcp.use_case.revoke_api_key.RevokeApiKeyOutputBoundary;
 import csc207.mcp.use_case.revoke_api_key.RevokeApiKeyOutputData;
-import javafx.application.Platform;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javafx.application.Platform;
 
 /**
  * Publishes API key revocation results: the page state on the JavaFX thread, and the message as a

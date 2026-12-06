@@ -15,6 +15,7 @@ public final class SignupInteractor implements SignupInputBoundary {
   private final PasswordHasher passwordHasher;
   private final Supplier<String> userIdGenerator;
 
+  /** Creates an interactor that uses random UUIDs for new user IDs. */
   public SignupInteractor(SignupDataAccessInterface dataAccess, SignupOutputBoundary presenter,
               PasswordHasher passwordHasher) {
     this(dataAccess, presenter, passwordHasher, () -> UUID.randomUUID().toString());

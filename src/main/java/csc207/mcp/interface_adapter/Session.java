@@ -15,6 +15,7 @@ public final class Session {
   private String username;
   private String email;
 
+  /** Adds a listener that is told each time the user logs in or out. */
   public void addAuthStateListener(AuthStateListener listener) {
     authStateListeners.add(Objects.requireNonNull(listener));
   }
@@ -27,7 +28,7 @@ public final class Session {
     if (username == null || username.isBlank()) {
       throw new IllegalArgumentException("Username must not be blank.");
     }
-    boolean wasLoggedIn = isLoggedIn();
+    final boolean wasLoggedIn = isLoggedIn();
     this.userId = userId;
     this.username = username;
     this.email = email;
@@ -36,6 +37,7 @@ public final class Session {
     }
   }
 
+  /** Forgets the signed-in user and notifies the listeners; does nothing if no one is signed in. */
   public void logout() {
     if (!isLoggedIn()) {
       return;

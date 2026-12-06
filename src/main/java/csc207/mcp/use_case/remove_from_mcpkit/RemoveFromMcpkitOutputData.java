@@ -9,6 +9,7 @@ public class RemoveFromMcpkitOutputData {
   private final String mcpId;
   private final List<McpData> mcpkitList;
 
+  /** Creates the result of removing {@code mcpId}. */
   public RemoveFromMcpkitOutputData(boolean removed, String mcpId, List<McpData> mcpkitList) {
     this.removed = removed;
     this.mcpId = mcpId;

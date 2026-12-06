@@ -11,6 +11,7 @@ public final class SearchMarketInteractor implements SearchMarketInputBoundary {
   private final SearchMarketOutputBoundary presenter;
   private final NameScorer nameScorer;
 
+  /** Creates an interactor that ranks names with {@code nameScorer}. */
   public SearchMarketInteractor(SearchMarketOutputBoundary presenter, NameScorer nameScorer) {
     this.presenter = Objects.requireNonNull(presenter);
     this.nameScorer = Objects.requireNonNull(nameScorer);

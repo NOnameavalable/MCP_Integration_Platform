@@ -7,10 +7,12 @@ import java.util.Objects;
 public final class LoadMcpsController {
   private final LoadMcpsInputBoundary loadMcpsInteractor;
 
+  /** Creates a controller that sends load requests to {@code loadMcpsInteractor}. */
   public LoadMcpsController(LoadMcpsInputBoundary loadMcpsInteractor) {
     this.loadMcpsInteractor = Objects.requireNonNull(loadMcpsInteractor);
   }
 
+  /** Loads every MCP server in the marketplace. */
   public void execute() {
     loadMcpsInteractor.execute();
   }

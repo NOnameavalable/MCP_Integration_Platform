@@ -57,7 +57,7 @@ public final class Toast extends HBox {
     setAlignment(Pos.CENTER_LEFT);
 
     Label icon = new Label(switch (type) {
-          case SUCCESS -> "\u2713";
+          case SUCCESS -> "\u2713"; // check mark
           case ERROR -> "!";
           case INFO -> "i";
         });

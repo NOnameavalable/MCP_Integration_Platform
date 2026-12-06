@@ -4,7 +4,9 @@ import java.util.List;
 import java.util.Objects;
 
 /** Immutable MCP server metadata exposed across the use-case boundary. */
-public record McpData(String mcpId, String name, String description, String url, List<ToolData> tools) {
+public record McpData(String mcpId, String name, String description, String url,
+    List<ToolData> tools) {
+  /** Rejects missing required fields and copies the tool list. */
   public McpData {
     mcpId = Objects.requireNonNull(mcpId, "mcpId");
     name = Objects.requireNonNull(name, "name");
@@ -21,6 +23,7 @@ public record McpData(String mcpId, String name, String description, String url,
    */
   public record ToolData(String name, String description, String inputSchema,
               List<String> parameterNames) {
+    /** Rejects missing required fields and copies the parameter names. */
     public ToolData {
       name = Objects.requireNonNull(name, "name");
       description = description == null ? "" : description;

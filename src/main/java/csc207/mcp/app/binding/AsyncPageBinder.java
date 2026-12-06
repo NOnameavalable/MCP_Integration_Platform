@@ -20,7 +20,7 @@ public abstract class AsyncPageBinder implements PageBinder {
 
   /** Creates a binder whose requests each supply their own failure handler. */
   protected AsyncPageBinder(Executor executor) {
-    this(executor, () -> { });
+    this(executor, () -> {});
   }
 
   /** Submits work from the JavaFX thread and reports failures on that thread. */
@@ -30,7 +30,7 @@ public abstract class AsyncPageBinder implements PageBinder {
 
   /** Routes request failures to the presenter for the selected operation. */
   protected final void runAsync(Runnable work, Runnable failureHandler) {
-    submit(executor, work, failureHandler, () -> { });
+    submit(executor, work, failureHandler, () -> {});
   }
 
   /**
@@ -46,7 +46,7 @@ public abstract class AsyncPageBinder implements PageBinder {
 
   /** Runs an operation on a separate executor owned by the caller. */
   protected final void runAsyncOn(Executor worker, Runnable work, Runnable failureHandler) {
-    submit(worker, work, failureHandler, () -> { });
+    submit(worker, work, failureHandler, () -> {});
   }
 
   /** Checks whether a result is still relevant when it reaches the UI thread. */

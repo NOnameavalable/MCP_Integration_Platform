@@ -2,10 +2,10 @@ package csc207.mcp.app;
 
 import csc207.mcp.frameworks_and_drivers.data_access_object.HttpUserDataAccessObject;
 import csc207.mcp.frameworks_and_drivers.security.Pbkdf2PasswordHasher;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.interface_adapter.signup.SignupController;
 import csc207.mcp.interface_adapter.signup.SignupPresenter;
 import csc207.mcp.interface_adapter.signup.SignupViewModel;
-import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import csc207.mcp.use_case.signup.SignupInteractor;
 import java.util.function.Consumer;

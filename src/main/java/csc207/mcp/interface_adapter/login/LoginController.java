@@ -8,10 +8,12 @@ import java.util.Objects;
 public final class LoginController {
   private final LoginInputBoundary loginInteractor;
 
+  /** Creates a controller that sends login requests to {@code loginInteractor}. */
   public LoginController(LoginInputBoundary loginInteractor) {
     this.loginInteractor = Objects.requireNonNull(loginInteractor);
   }
 
+  /** Logs in with a username or email and a password. */
   public void execute(String identifier, String password) {
     LoginInputData inputData = new LoginInputData(identifier, password);
     loginInteractor.excute(inputData);

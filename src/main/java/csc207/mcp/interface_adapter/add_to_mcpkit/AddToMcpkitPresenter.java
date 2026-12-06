@@ -24,6 +24,7 @@ public final class AddToMcpkitPresenter implements AddToMcpkitOutputBoundary {
   private final McpkitViewModel mcpkitViewModel;
   private final Consumer<Runnable> uiDispatcher;
 
+  /** Creates a presenter that updates the view models on the JavaFX application thread. */
   public AddToMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel) {
     this(notices, mcpkitViewModel, AddToMcpkitPresenter::dispatchToJavaFx);
   }

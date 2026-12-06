@@ -113,7 +113,7 @@ public final class ListCallHistoryPresenter implements ListCallHistoryOutputBoun
     return range == UsageRange.HOURLY ? "last 24 hours" : "last 7 days";
   }
 
-  /** Rounds {@code peak} up to an even axis maximum: 4, 6, 8, 10, 20, 40, 60, 80, 100, … */
+  /** Rounds {@code peak} up to an even axis maximum: 4, 6, 8, 10, 20, 40, 60, 80, 100, etc. */
   static int chartMax(int peak) {
     int[] steps = {2, 4, 6, 8, 10};
     for (long base = 1; base <= Integer.MAX_VALUE / 10; base *= 10) {

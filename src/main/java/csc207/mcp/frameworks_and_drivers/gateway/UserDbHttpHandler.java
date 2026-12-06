@@ -8,10 +8,12 @@ import java.io.IOException;
 import java.util.Objects;
 import org.json.JSONObject;
 
+/** Internal {@code /db/users} endpoints that let the desktop client sign users up and in. */
 public final class UserDbHttpHandler implements HttpHandler {
   private final SqliteUserDataAccessObject userDao;
   private final String internalSecret;
 
+  /** Creates a handler that accepts only requests carrying {@code internalSecret}. */
   public UserDbHttpHandler(SqliteUserDataAccessObject userDao, String internalSecret) {
     this.userDao = Objects.requireNonNull(userDao, "userDao must not be null");
     this.internalSecret = DbHttpSupport.requireSecret(internalSecret);

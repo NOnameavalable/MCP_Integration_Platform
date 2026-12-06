@@ -34,7 +34,7 @@ public final class InvokeFactory {
   /** Creates a {@link GatewayHandler} that does not record call history, for testing. */
   public static GatewayHandler create(
       InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor) {
-    return create(dataAccess, toolExecutor, record -> { });
+    return create(dataAccess, toolExecutor, record -> {});
   }
 
   /** Creates a {@link GatewayHandler} with injected dependencies. */

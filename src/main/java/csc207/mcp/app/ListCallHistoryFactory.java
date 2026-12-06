@@ -1,10 +1,10 @@
 package csc207.mcp.app;
 
+import csc207.mcp.entity.CallRecord;
 import csc207.mcp.frameworks_and_drivers.data_access_object.HttpCallRecordDataAccessObject;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryViewModel;
 import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryController;
 import csc207.mcp.interface_adapter.list_call_history.ListCallHistoryPresenter;
-import csc207.mcp.entity.CallRecord;
 import csc207.mcp.use_case.list_call_history.HourlyUsage;
 import csc207.mcp.use_case.list_call_history.ListCallHistoryDataAccessInterface;
 import csc207.mcp.use_case.list_call_history.ListCallHistoryInteractor;

@@ -14,10 +14,12 @@ public final class ListMcpkitPresenter implements ListMcpkitOutputBoundary {
   private final McpkitViewModel mcpkitViewModel;
   private final Consumer<Runnable> uiDispatcher;
 
+  /** Creates a presenter that updates the view model on the JavaFX application thread. */
   public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel) {
     this(mcpkitViewModel, ListMcpkitPresenter::dispatchToJavaFx);
   }
 
+  /** Creates a presenter that updates the view model through {@code uiDispatcher}. */
   public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel, Consumer<Runnable> uiDispatcher) {
     this.mcpkitViewModel = Objects.requireNonNull(mcpkitViewModel);
     this.uiDispatcher = Objects.requireNonNull(uiDispatcher);

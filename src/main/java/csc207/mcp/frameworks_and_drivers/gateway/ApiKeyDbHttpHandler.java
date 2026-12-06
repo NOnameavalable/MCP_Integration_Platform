@@ -10,10 +10,12 @@ import java.util.Objects;
 import java.util.Optional;
 import org.json.JSONObject;
 
+/** Internal {@code /db/api-keys} endpoints that let the desktop client manage API keys. */
 public final class ApiKeyDbHttpHandler implements HttpHandler {
   private final SqliteApiKeyDataAccessObject apiKeyDao;
   private final String internalSecret;
 
+  /** Creates a handler that accepts only requests carrying {@code internalSecret}. */
   public ApiKeyDbHttpHandler(SqliteApiKeyDataAccessObject apiKeyDao, String internalSecret) {
     this.apiKeyDao = Objects.requireNonNull(apiKeyDao, "apiKeyDao must not be null");
     this.internalSecret = DbHttpSupport.requireSecret(internalSecret);
@@ -68,8 +70,10 @@ public final class ApiKeyDbHttpHandler implements HttpHandler {
     obj.put("keyHash", apiKey.getKeyHash());
     obj.put("displayPrefix", apiKey.getDisplayPrefix());
     obj.put("createdAt", apiKey.getCreatedAt().toString());
-    obj.put("lastUsedAt", apiKey.getLastUsedAt() != null ? apiKey.getLastUsedAt().toString() : JSONObject.NULL);
-    obj.put("revokedAt", apiKey.getRevokedAt() != null ? apiKey.getRevokedAt().toString() : JSONObject.NULL);
+    obj.put("lastUsedAt",
+        apiKey.getLastUsedAt() != null ? apiKey.getLastUsedAt().toString() : JSONObject.NULL);
+    obj.put("revokedAt",
+        apiKey.getRevokedAt() != null ? apiKey.getRevokedAt().toString() : JSONObject.NULL);
     return obj;
   }
 }

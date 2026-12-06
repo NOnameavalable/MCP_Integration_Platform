@@ -8,10 +8,12 @@ import java.util.Objects;
 public final class SignupController {
   private final SignupInputBoundary signup;
 
+  /** Creates a controller that sends signup requests to {@code signup}. */
   public SignupController(SignupInputBoundary signup) {
     this.signup = Objects.requireNonNull(signup);
   }
 
+  /** Requests a new account with the values the user typed in the signup form. */
   public void execute(String username, String email, String password, String repeatPassword) {
     signup.execute(new SignupInputData(username, email, password, repeatPassword));
   }

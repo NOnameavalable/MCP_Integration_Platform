@@ -18,6 +18,7 @@ public final class HttpMcpkitDataAccessObject
     AddToMcpkitDataAccessInterface {
   private final HttpDbClient client;
 
+  /** Creates a DAO that reaches the gateway database through {@code client}. */
   public HttpMcpkitDataAccessObject(HttpDbClient client) {
     this.client = Objects.requireNonNull(client, "client must not be null");
   }
@@ -46,7 +47,8 @@ public final class HttpMcpkitDataAccessObject
         .put("userId", userId)
         .put("mcpId", mcpId);
     JSONObject res = client.post("/db/mcpkit/remove", req);
-    return new RemoveResult(res.getBoolean("removed"), serversFromJson(res.getJSONArray("servers")));
+    return new RemoveResult(res.getBoolean("removed"),
+        serversFromJson(res.getJSONArray("servers")));
   }
 
   private static List<McpServer> serversFromJson(JSONArray array) {

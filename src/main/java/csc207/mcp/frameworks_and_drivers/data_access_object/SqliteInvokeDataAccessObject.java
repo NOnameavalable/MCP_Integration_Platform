@@ -3,7 +3,6 @@ package csc207.mcp.frameworks_and_drivers.data_access_object;
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.entity.McpServer;
 import csc207.mcp.use_case.invoke.InvokeDataAccessInterface;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,6 +15,10 @@ public class SqliteInvokeDataAccessObject implements InvokeDataAccessInterface {
   private final SqliteDatabaseManager dbManager;
   private final SqliteMcpkitDataAccessObject mcpkitDao;
 
+  /**
+   * Creates a DAO that reads API keys through {@code dbManager} and MCP kits through {@code
+   * mcpkitDao}.
+   */
   public SqliteInvokeDataAccessObject(SqliteDatabaseManager dbManager,
       SqliteMcpkitDataAccessObject mcpkitDao) {
     this.dbManager = dbManager;

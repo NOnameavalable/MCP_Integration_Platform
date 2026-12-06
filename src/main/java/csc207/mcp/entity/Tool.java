@@ -13,6 +13,7 @@ public class Tool {
   private final String description;
   private final String inputSchema;
 
+  /** Creates a tool with its name, description, and JSON Schema for its input. */
   public Tool(String name, String description, String inputSchema) {
     this.name = Objects.requireNonNull(name, "name");
     this.description = description == null ? "" : description;
@@ -35,10 +36,12 @@ public class Tool {
 
   @Override
   public boolean equals(Object obj) {
-    if (this == obj)
+    if (this == obj) {
       return true;
-    if (!(obj instanceof Tool))
+    }
+    if (!(obj instanceof Tool)) {
       return false;
+    }
     Tool other = (Tool) obj;
     return this.name.equals(other.name);
   }
