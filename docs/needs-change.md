@@ -164,23 +164,23 @@ Problems with error display are in section 1.
 
 ### 5.1 Course requirements
 
-- [ ] **P0 Confirm course approval for JavaFX.** The course requires a Java Swing GUI by default and considers JavaFX on request. Find the course team's approval or confirm it with them before the presentation. [Project expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
-- [ ] **P1 Publish the signed team contract.** The reviewed `main` has no `TeamContract.md`. Locate the agreed version, confirm every member has signed, and merge it through a PR approved by the team. [Team contract instructions](https://q.utoronto.ca/courses/444184/pages/team-contract)
-- [ ] **P0 Identify each member's complete MVP use case.** The README names one member and leaves seven of ten use case leads unconfirmed. List all members, assign each a distinct and substantial story, and link the PRs showing their contribution to the use case, adapters and UI. [User story requirements](https://q.utoronto.ca/courses/444184/pages/developing-project-user-stories) · [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
+- [x] **Confirm course approval for JavaFX.** The course team approved JavaFX. [Project expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
+- [ ] **P1 Publish the signed team contract.** A local `TeamContract.md` exists but is untracked and contains only section headings. Fill in the guiding questions, have every member sign by adding their name at the bottom, and merge it through a PR approved by the entire team. [Team contract instructions](https://q.utoronto.ca/courses/444184/pages/team-contract)
+- [ ] **P0 Identify each member's complete MVP use case.** The README names one member and leaves seven of ten use case leads unconfirmed. List all members, assign each a distinct and substantial story, and link the PRs showing their contribution to the use case, adapters and UI. Per the course, "take the lead" means writing most of the interactor and its interfaces, the use case's own controller and presenter, the UI that triggers it, and the UI update afterwards. [User story requirements](https://q.utoronto.ca/courses/444184/pages/developing-project-user-stories) · [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
 - [x] **Use pull requests throughout development.** The Git history shows repeated feature, test and refactoring PRs. [Project pull requests](https://github.com/NOnameavalable/MCP_Integration_Platform/pulls?q=is%3Apr+is%3Amerged)
 - [ ] **P1 Verify individual contribution evidence.** For each member, record at least one substantial PR for their assigned work, one review of a teammate's PR, and a runnable scenario they can demonstrate. The repository confirms examples of all three activities across the team, but the full member-by-member record has not been verified. [Project timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2) · [Individual scale factor](https://q.utoronto.ca/courses/444184/pages/project-individual-scale-factor)
 - [x] **Provide at least one unit test per interactor.** All 11 interactors have corresponding tests. Existing local Surefire reports showed 163 tests with zero failures, errors or skips before the final reviewed merge.
 - [ ] **P0 Verify 100% line coverage in the Entity and Use Case layers.** This was the December 4 milestone. Generate coverage on the submitted commit and close any uncovered lines. The existing test reports show counts and outcomes without line coverage. [Project timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2)
 - [x] **Implement persistence.** SQLite saves and loads accounts, API keys and MCP kit associations. HTTP DAO integration tests exercise the persistence path.
 - [ ] **P0 Verify use of an external API in the demo.** The SDK adapter and local integration tests exercise a test downstream MCP server. Record a successful call to a real external provider, including the provider's docs, the tool, sample input and returned result. Use the catalog seed and client check in section 4 to make this reproducible. [Project expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
-- [ ] **P1 Bring the README and diagrams up to date.** Keep the existing project overview, stories, use cases, API links and run instructions. Add current screenshots and the external API result, remove the deleted `Mcpkit` entity and `User.getMcpkit()` from the model docs, and place API key interactions on the Gateway page. [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
+- [ ] **P1 Bring the README and diagrams up to date.** Keep the existing project overview, stories, use cases, API links and run instructions. Add current screenshots and the external API result (the course asks the README to state whether each listed API has been called successfully), remove the deleted `Mcpkit` entity and `User.getMcpkit()` from the model docs, and place API key interactions on the Gateway page. [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
 
 ### 5.2 Presentation rubric and evidence to prepare
 
 | Rubric item | Points | Project evidence |
 |---|---:|---|
 | Presentation materials | 15 | Prepare final slides with readable screenshots and diagrams. Final slides have not been verified. |
-| Presentation delivery | 15 | Assign each member a speaking part and rehearse within 15 minutes. |
+| Presentation delivery | 15 | All members are required to present. Assign each member a speaking part and rehearse within about 15 minutes, plus up to 5 minutes of questions. |
 | Demo | 10 | Show each member's story in a prepared flow. Browse or search, add to kit, invoke a real tool, show Usage, and demonstrate that removal or revocation prevents another call. |
 | Question answering | 5 | Allow up to five minutes. Each member should be ready to explain their use case, design decisions and failure paths. |
 | Specification | 10 | Describe what the user can do, then connect the MVP stories to their use cases. |
@@ -191,18 +191,21 @@ Problems with error display are in section 1.
 | Overall design | 10 | For Excellent, explain two concrete SOLID principles, one pattern introduced by the team, and one example of extensibility. The MCP SDK Adapter and replaceable executor interface are available examples. Exceptional also asks for appropriate use of a pattern outside those taught in class. |
 | Code quality | 10 | Show Checkstyle evidence and a representative reviewed PR. Checkstyle passed on `7e2ec03`. Include the final test and coverage results once verified. |
 
-[Updated project rubric](https://q.utoronto.ca/courses/444184/files/46148571) · [Presentation expectations and template](https://q.utoronto.ca/courses/444184/pages/final-project-presentation-expectations) · [Checkstyle run](https://github.com/NOnameavalable/MCP_Integration_Platform/actions/runs/47575576069)
+[Draft project rubric (Nov 15)](https://q.utoronto.ca/courses/444184/files/46148571) (Canvas still labels this a draft; check for a final version before presenting. Point values above have not been re-checked against the PDF.) · [Presentation expectations and template](https://q.utoronto.ca/courses/444184/pages/final-project-presentation-expectations) · [Checkstyle run](https://github.com/NOnameavalable/MCP_Integration_Platform/actions/runs/47575576069)
 
 ### 5.3 Schedule and submissions
 
 - [ ] **P0 Present on Monday, December 7, 1:30–1:45 p.m. in BA3175.** This is the slot for TUT0201 Group 23. Check the room display connection ahead of time and have a working copy ready for questions. [Presentation schedule](https://q.utoronto.ca/courses/444184/pages/final-project-presentation-schedule)
-- [ ] **P0 Verify the team submission in MarkUs.** Upload the slides by the end of Tuesday, December 8, preferably before presenting. Submit the team's GitHub URL if it was not submitted earlier. The upload status has not been verified. [End-of-term deliverables](https://q.utoronto.ca/courses/444184/pages/end-of-term-deliverables)
+- [ ] **P0 Verify the team submission in MarkUs.** Upload the slides by the end of Tuesday, December 8, preferably before presenting. Submit the team's GitHub URL if it was not submitted earlier. Confirm the group name on MarkUs' "GroupProject" assignment matches TUT0201-Group23 on the schedule. The upload status has not been verified. [End-of-term deliverables](https://q.utoronto.ca/courses/444184/pages/end-of-term-deliverables)
 - [ ] **P1 Complete the individual Clean Architecture Reflection Quiz.** Due December 8 at 11:59 p.m. Toronto time. [Reflection quiz](https://q.utoronto.ca/courses/444184/quizzes/519344)
+- [ ] **P1 Confirm course notes exercises are submitted in MarkUs.** Each member, by the end of December 8. [End-of-term deliverables](https://q.utoronto.ca/courses/444184/pages/end-of-term-deliverables)
 - **Optional individual submissions.** Reflection and peer evaluations are due in MarkUs by the end of December 8 if submitting. The course strongly recommends them if there are concerns about individual contribution or the grade multiplier. [End-of-term deliverables](https://q.utoronto.ca/courses/444184/pages/end-of-term-deliverables) · [Individual scale factor](https://q.utoronto.ca/courses/444184/pages/project-individual-scale-factor)
 
 ## 6. Suggested order
 
-1. Confirm JavaFX approval and each member's use case lead.
-2. Seed the catalog, prove one real external call, and record the full demo flow.
-3. Rerun tests and verify line coverage for Entity and Use Case.
-4. Update the README and slides with proof, rehearse within 15 minutes, and verify the MarkUs submission.
+1. Confirm each member's use case lead.
+2. Complete, sign and merge `TeamContract.md`.
+3. Seed the catalog, prove one real external call, and record the full demo flow.
+4. Rerun tests and verify line coverage for Entity and Use Case.
+5. Update the README and slides with proof, and rehearse within about 15 minutes with every member speaking.
+6. Upload slides to MarkUs, check the GroupProject group name, and confirm each member's quiz and course notes exercises.
