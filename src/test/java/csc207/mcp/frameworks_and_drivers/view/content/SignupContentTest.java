@@ -35,6 +35,7 @@ import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.image.WritableImage;
@@ -109,7 +110,7 @@ class SignupContentTest {
       button("signup-submit").fire();
       assertTrue(button("signup-submit").isDisabled(), "submit is disabled while queued");
       assertTrue(field("signup-username").isDisabled(), "inputs are disabled while queued");
-      assertTrue(button("signup-login").isDisabled(), "back navigation is disabled while queued");
+      assertTrue(link().isDisabled(), "back navigation is disabled while queued");
       button("signup-submit").fire();
       return null;
     });
@@ -191,7 +192,7 @@ class SignupContentTest {
     fx(() -> {
       openStandalone();
       assertTrue(button("signup-submit").isDisabled(), "unbound submit is disabled");
-      assertTrue(button("signup-login").isDisabled(), "unbound login is disabled");
+      assertTrue(link().isDisabled(), "unbound login is disabled");
       field("signup-repeat-password").fireEvent(new ActionEvent());
       view.setBusy(true);
       view.setBusy(false);
@@ -208,7 +209,7 @@ class SignupContentTest {
       submitted.set(null);
       field("signup-repeat-password").fireEvent(new ActionEvent());
       assertTrue(submitted.get() == null, "busy Enter does not submit");
-      assertTrue(button("signup-submit").getText().equals("Creating account…"),
+      assertTrue(((Label) view.lookup(".auth-submit-text")).getText().equals("Creating account…"),
           "busy label is retained");
       view.setOnSubmit(null);
       view.setBusy(false);
@@ -216,7 +217,7 @@ class SignupContentTest {
 
       AtomicInteger navigations = new AtomicInteger();
       view.setOnLogin(navigations::incrementAndGet);
-      button("signup-login").fire();
+      link().fire();
       assertTrue(navigations.get() == 1
           && field("signup-password").getText().isEmpty()
           && field("signup-repeat-password").getText().isEmpty(),
@@ -224,7 +225,7 @@ class SignupContentTest {
       assertTrue(field("signup-username").getText().equals(" alice "),
           "login navigation preserves the username");
       view.setOnLogin(null);
-      assertTrue(button("signup-login").isDisabled(), "removing navigation disables login");
+      assertTrue(link().isDisabled(), "removing navigation disables login");
       return null;
     });
   }
@@ -330,7 +331,7 @@ class SignupContentTest {
   }
 
   private static void assertRecovered(SignupViewModel model) {
-    assertTrue(!button("signup-submit").isDisabled() && !button("signup-login").isDisabled(),
+    assertTrue(!button("signup-submit").isDisabled() && !link().isDisabled(),
         "unexpected failure restores submission and navigation");
     assertTrue(!field("signup-username").isDisabled() && !field("signup-email").isDisabled()
         && !field("signup-password").isDisabled()
@@ -357,6 +358,10 @@ class SignupContentTest {
 
   private static Button button(String id) {
     return (Button) view.lookup("#" + id);
+  }
+
+  private static Hyperlink link() {
+    return (Hyperlink) view.lookup("#signup-switch");
   }
 
   private static String lastTitle(List<Notice> toasts) {

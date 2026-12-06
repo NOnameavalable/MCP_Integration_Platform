@@ -68,7 +68,7 @@ class LoginContentTest {
       Form form = open(stage);
       assertTrue(form.submit().isDisabled(), "unbound submit is disabled");
       form.password().fireEvent(new ActionEvent());
-      form.view().setSubmitting(false);
+      form.view().setBusy(false);
       assertTrue(form.signup().isDisabled(), "unbound signup stays disabled after reset");
 
       AtomicReference<LoginInputData> inputs = new AtomicReference<>();
@@ -85,19 +85,19 @@ class LoginContentTest {
 
       AtomicInteger navigations = new AtomicInteger();
       form.view().setOnSignup(navigations::incrementAndGet);
-      form.view().setSubmitting(true);
+      form.view().setBusy(true);
       form.submit().fire();
       assertTrue(form.identifier().isDisabled() && form.password().isDisabled()
           && form.submit().isDisabled() && form.signup().isDisabled(),
           "submitting disables inputs and navigation");
-      assertTrue(((Label) form.view().lookup(".login-submit-text")).getText().equals("Logging in…"),
+      assertTrue(((Label) form.view().lookup(".auth-submit-text")).getText().equals("Logging in…"),
           "busy button text is retained");
-      form.view().setSubmitting(false);
+      form.view().setBusy(false);
       form.signup().fire();
       assertTrue(navigations.get() == 1 && form.password().getText().isEmpty(),
           "signup navigation clears the password");
       form.view().setOnSubmit(null);
-      form.view().setSubmitting(false);
+      form.view().setBusy(false);
       assertTrue(form.submit().isDisabled(), "removing submit callback disables the button");
       form.password().setText("clear-on-leave");
       form.root().setCenter(new Label("Other page"));
@@ -254,12 +254,12 @@ class LoginContentTest {
     stage.show();
     root.applyCss();
     root.layout();
-    TextField identifier = (TextField) view.lookupAll(".login-input").stream()
+    TextField identifier = (TextField) view.lookupAll(".auth-input").stream()
         .filter(node -> !(node instanceof PasswordField)).findFirst().orElseThrow();
-    PasswordField password = (PasswordField) view.lookupAll(".login-input").stream()
+    PasswordField password = (PasswordField) view.lookupAll(".auth-input").stream()
         .filter(PasswordField.class::isInstance).findFirst().orElseThrow();
-    return new Form(view, root, identifier, password, (Button) view.lookup(".login-submit"),
-        (Hyperlink) view.lookup(".login-signup-link"),
+    return new Form(view, root, identifier, password, (Button) view.lookup("#login-submit"),
+        (Hyperlink) view.lookup("#login-switch"),
         (ProgressIndicator) view.lookup("#login-progress"));
   }
 

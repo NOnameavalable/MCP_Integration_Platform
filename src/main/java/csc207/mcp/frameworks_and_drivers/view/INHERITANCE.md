@@ -23,9 +23,10 @@ Region (JavaFX)
     │   ├── navigation.AccountButton
     │   └── content.ContentView (abstract)
     │       ├── content.HomeContent
-    │       ├── content.LoginContent
+    │       ├── content.AuthFormContent (abstract)
+    │       │   ├── content.LoginContent
+    │       │   └── content.SignupContent
     │       ├── content.McpGatewayContent
-    │       ├── content.SignupContent
     │       ├── content.UsageContent
     │       └── content.McpkitContent
     ├── VBox (JavaFX)
