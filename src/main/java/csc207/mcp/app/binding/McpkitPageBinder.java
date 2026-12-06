@@ -25,7 +25,6 @@ public final class McpkitPageBinder extends AsyncPageBinder {
       removeRequests;
   private final Executor kitLoads;
   private final Session session;
-  private final Runnable showLogin;
   private final Runnable showHome;
   private long loadSequence;
 
@@ -33,7 +32,7 @@ public final class McpkitPageBinder extends AsyncPageBinder {
   public McpkitPageBinder(McpkitContent view, McpkitViewModel model,
       Function<Consumer<Runnable>, WiredController<ListMcpkitController>> listRequests,
       Function<Consumer<Runnable>, WiredController<RemoveFromMcpkitController>> removeRequests,
-      Session session, Runnable showLogin, Runnable showHome, Executor kitLoads,
+      Session session, Runnable showHome, Executor kitLoads,
       Executor mcpkitMutations) {
     super(mcpkitMutations);
     this.view = Objects.requireNonNull(view);
@@ -42,13 +41,11 @@ public final class McpkitPageBinder extends AsyncPageBinder {
     this.removeRequests = Objects.requireNonNull(removeRequests);
     this.kitLoads = Objects.requireNonNull(kitLoads);
     this.session = Objects.requireNonNull(session);
-    this.showLogin = Objects.requireNonNull(showLogin);
     this.showHome = Objects.requireNonNull(showHome);
   }
 
   @Override
   public void bind() {
-    view.setOnLogin(showLogin);
     view.setOnBrowseMarket(showHome);
     view.setOnRemoveMcp(this::handleRemoveMcp);
     view.setOnRetry(this::loadMcpkit);
@@ -74,7 +71,6 @@ public final class McpkitPageBinder extends AsyncPageBinder {
   }
 
   private void handleAuthStateChanged(boolean loggedIn) {
-    view.setLoggedIn(loggedIn);
     if (loggedIn) {
       loadMcpkit();
     } else {

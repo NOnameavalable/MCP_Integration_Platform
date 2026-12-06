@@ -20,7 +20,6 @@ Region (JavaFX)
     │   ├── component.PageHeader
     │   └── search.SearchBar
     ├── StackPane (JavaFX)
-    │   ├── component.SignedOutPane
     │   ├── navigation.AccountButton
     │   └── content.ContentView (abstract)
     │       ├── content.HomeContent

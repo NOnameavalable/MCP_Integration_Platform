@@ -4,7 +4,6 @@ import csc207.mcp.frameworks_and_drivers.view.component.CopyButton;
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
 import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
-import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -24,11 +23,7 @@ import javafx.scene.layout.VBox;
 public final class McpGatewayContent extends ContentView {
     private static final String KEY_PLACEHOLDER = "<your-api-key>";
 
-    private final SignedOutPane signedOutPane = new SignedOutPane("/icons/lucide/network.png",
-            "Log in to connect your agents",
-            "See your gateway endpoint and copy a ready-made config for your MCP client.",
-            "gateway-");
-    private final ScrollingPage signedInPane;
+    private final ScrollingPage page;
     private final TextField endpointField = new TextField();
     private final Button copyEndpoint = new CopyButton(endpointField::getText);
     private final TextArea claudeCodeSnippet = snippetArea(1);
@@ -43,17 +38,14 @@ public final class McpGatewayContent extends ContentView {
     public McpGatewayContent() {
         DashboardStyles.addTo(this);
 
-        signedInPane = new ScrollingPage(new PageHeader("MCP Gateway", "One endpoint for every MCP in your MCP kit. "
+        page = new ScrollingPage(new PageHeader("MCP Gateway",
+                "One endpoint for every MCP in your MCP kit. "
                         + "Point any MCP client here with your API key."),
                 endpointCard(), apiKeyCard, toolsTile(), connectCard());
-        signedInPane.setId("gateway-signed-in");
-        VBox root = new VBox(signedOutPane, signedInPane);
-        VBox.setVgrow(signedInPane, Priority.ALWAYS);
-        VBox.setVgrow(signedOutPane, Priority.ALWAYS);
-        setFillingBodyContent(root);
+        page.setId("gateway-page");
+        setFillingBodyContent(page);
 
         setEndpoint(null);
-        setLoggedIn(false);
     }
 
     // ====== Sections ======
@@ -110,14 +102,6 @@ public final class McpGatewayContent extends ContentView {
 
     // ====== Public API ======
 
-    /** Shows either the signed-in page or the log-in prompt. */
-    public void setLoggedIn(boolean loggedIn) {
-        signedInPane.setVisible(loggedIn);
-        signedInPane.setManaged(loggedIn);
-        signedOutPane.setVisible(!loggedIn);
-        signedOutPane.setManaged(!loggedIn);
-    }
-
     /** Shows the public MCP endpoint, or a hint when the desktop client has no gateway URL. */
     public void setEndpoint(String endpoint) {
         boolean endpointConfigured = endpoint != null && !endpoint.isBlank();
@@ -159,11 +143,6 @@ public final class McpGatewayContent extends ContentView {
                 ? "https://<gateway-host>/mcp" : endpoint;
         return "claude mcp add --transport http mcp-relay " + url
                 + " --header \"Authorization: Bearer " + apiKey + "\"";
-    }
-
-    /** Binds the log-in button shown to signed-out users. */
-    public void setOnLogin(Runnable callback) {
-        signedOutPane.setOnLogin(callback);
     }
 
     // ====== Rendering Helpers ======

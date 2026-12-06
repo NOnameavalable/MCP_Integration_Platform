@@ -149,7 +149,7 @@ public final class McpCardPreview {
             PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
                     dispatch -> ListMcpkitFactory.create(listDao, mcpkitViewModel, dispatch),
                     dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
-                    session, () -> root.setCenter(login), () -> root.setCenter(home),
+                    session, () -> root.setCenter(home),
                     Runnable::run, Runnable::run);
             mcpkitBinder.bind();
 

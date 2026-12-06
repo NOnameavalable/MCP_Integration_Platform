@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.app.binding.McpGatewayPageBinder;
 import csc207.mcp.frameworks_and_drivers.view.FxToolkit;
-import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.mcpkit.McpkitState;
 import csc207.mcp.interface_adapter.mcpkit.McpkitViewModel;
 import csc207.mcp.use_case.mcp_data.McpData;
@@ -16,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -32,15 +30,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Drives the real MCP Gateway page through its binder: endpoint, client snippets, the MCP kit tool
- * count, and the signed-out prompt. Call statistics are covered by {@link UsageContentTest}.
+ * Drives the real MCP Gateway page through its binder: endpoint, client snippets, and the MCP kit
+ * tool count. Call statistics are covered by {@link UsageContentTest}; keeping signed-out users
+ * off the page is covered by {@code PageNavigatorTest}.
  */
 class McpGatewayContentTest {
   private static final String ENDPOINT = "https://gateway.example.test/mcp";
 
-  private final Session session = new Session();
   private final McpkitViewModel mcpkitModel = new McpkitViewModel();
-  private final AtomicBoolean loginShown = new AtomicBoolean();
   private McpGatewayContent view;
   private Stage stage;
 
@@ -53,8 +50,7 @@ class McpGatewayContentTest {
   void showPage() throws Exception {
     fx(() -> {
       view = new McpGatewayContent();
-      new McpGatewayPageBinder(view, session, () -> loginShown.set(true), mcpkitModel,
-          ENDPOINT).bind();
+      new McpGatewayPageBinder(view, mcpkitModel, ENDPOINT).bind();
       stage = new Stage();
       stage.setScene(new Scene(new BorderPane(view), 1000, 860));
       stage.show();
@@ -67,21 +63,8 @@ class McpGatewayContentTest {
   }
 
   @Test
-  void signedOutUsersSeeOnlyTheLogInPrompt() throws Exception {
+  void pageShowsTheEndpointAndClientSnippets() throws Exception {
     fx(() -> {
-      assertTrue(shown("signed-out"));
-      assertFalse(shown("signed-in"));
-      ((Button) node("login")).fire();
-      assertTrue(loginShown.get(), "the log in button navigates to the login page");
-    });
-  }
-
-  @Test
-  void signedInPageShowsTheEndpointAndClientSnippets() throws Exception {
-    fx(() -> session.login("u1", "alice", "alice@example.test"));
-    fx(() -> {
-      assertTrue(shown("signed-in"));
-      assertFalse(shown("signed-out"));
       assertEquals(ENDPOINT, ((TextField) node("endpoint")).getText());
       assertFalse(((Button) node("copy-endpoint")).isDisabled());
       String claude = ((TextArea) node("snippet-claude-code")).getText();
@@ -91,16 +74,13 @@ class McpGatewayContentTest {
       String json = ((TextArea) node("snippet-json")).getText();
       assertTrue(json.contains("\"url\": \"" + ENDPOINT + "\""), "JSON snippet has the endpoint");
     });
-    fx(() -> session.logout());
-    fx(() -> assertTrue(shown("signed-out"), "logging out shows the prompt again"));
   }
 
   @Test
   void apiKeyCardSitsBetweenTheEndpointAndTheToolCount() throws Exception {
-    fx(() -> session.login("u1", "alice", "alice@example.test"));
     fx(() -> {
       Node card = view.getApiKeyCard();
-      assertSame(card, node("signed-in").lookup("#api-key-card"), "the page shows the key card");
+      assertSame(card, node("page").lookup("#api-key-card"), "the page shows the key card");
       List<Node> sections = card.getParent().getChildrenUnmodifiable();
       int keys = sections.indexOf(card);
       assertSame(node("endpoint"), sections.get(keys - 1).lookup("#gateway-endpoint"),
@@ -112,7 +92,6 @@ class McpGatewayContentTest {
 
   @Test
   void callStatisticsAreNotOnThisPage() throws Exception {
-    fx(() -> session.login("u1", "alice", "alice@example.test"));
     fx(() -> {
       assertNull(node("refresh"), "no refresh button; the page loads nothing itself");
       assertNull(view.lookup("#usage-chart"), "the calls chart is on the Usage page");
@@ -122,7 +101,6 @@ class McpGatewayContentTest {
 
   @Test
   void toolCountFollowsTheSharedMcpkit() throws Exception {
-    fx(() -> session.login("u1", "alice", "alice@example.test"));
     fx(() -> mcpkitModel.setState(new McpkitState("ok", true,
         List.of(mcp("m-1", 3), mcp("m-2", 10)))));
     fx(() -> {
@@ -134,10 +112,9 @@ class McpGatewayContentTest {
   void missingEndpointShowsAHintAndDisablesCopy() throws Exception {
     fx(() -> {
       McpGatewayContent unconfigured = new McpGatewayContent();
-      new McpGatewayPageBinder(unconfigured, session, () -> { }, mcpkitModel, null).bind();
+      new McpGatewayPageBinder(unconfigured, mcpkitModel, null).bind();
       // The scroll pane only creates its content once it is in a scene and shown.
       stage.getScene().setRoot(new BorderPane(unconfigured));
-      session.login("u1", "alice", "alice@example.test");
       unconfigured.applyCss();
       TextField endpoint = (TextField) unconfigured.lookup("#gateway-endpoint");
       assertEquals("Gateway URL is not configured", endpoint.getText());
@@ -158,10 +135,6 @@ class McpGatewayContentTest {
   private Node node(String id) {
     view.applyCss();
     return view.lookup("#gateway-" + id);
-  }
-
-  private boolean shown(String id) {
-    return node(id).isVisible();
   }
 
   private static McpData mcp(String id, int toolCount) {

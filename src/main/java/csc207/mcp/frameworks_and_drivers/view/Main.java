@@ -18,6 +18,7 @@ import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.app.binding.McpGatewayPageBinder;
 import csc207.mcp.app.binding.UsagePageBinder;
 import csc207.mcp.app.binding.PageBinder;
+import csc207.mcp.app.binding.PageNavigator;
 import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.app.binding.McpkitPageBinder;
 import csc207.mcp.app.binding.NoticeBinder;
@@ -93,24 +94,31 @@ public class Main extends Application {
         BorderPane root = new BorderPane();
 
         // ===== 2. Pages & Use Case Wiring =====
+        // -- Navigation --
+        // Every page change goes through the navigator, which shows the login page in place of
+        // the pages that need a signed-in user.
+        LoginContent login = new LoginContent();
+        SignupContent signup = new SignupContent();
+        ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
+        HomeContent home = new HomeContent(expandedCardOverlay);
+        PageNavigator navigator = new PageNavigator(root.centerProperty(), session, home, login,
+                signup);
+        navigator.bind();
+        Runnable showLogin = navigator::showLogin;
+
         // -- Auth (Login & Signup) --
         LoginViewModel loginModel = new LoginViewModel();
         var loginWired = LoginFactory.create(loginModel, notices);
-        LoginContent login = new LoginContent();
-        SignupContent signup = new SignupContent();
         SignupViewModel signupModel = new SignupViewModel();
-        Runnable showLogin = () -> root.setCenter(login);
         var signupWired = SignupFactory.create(signupModel, notices);
         PageBinder signupBinder = new SignupPageBinder(signup, signupWired.controller(),
                 signupModel, signupWired.onRequestFailure(), showLogin, virtualRequests);
         signupBinder.bind();
         PageBinder loginBinder = new LoginPageBinder(login, loginWired.controller(), loginModel,
-                loginWired.onRequestFailure(), session, () -> root.setCenter(signup), virtualRequests);
+                loginWired.onRequestFailure(), session, navigator::showSignup, virtualRequests);
         loginBinder.bind();
 
         // -- Home & Marketplace --
-        ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
-        HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
         var listMcpkitRequests = ListMcpkitFactory.remoteRequests(mcpkitViewModel);
         var addToMcpkitRequests = AddToMcpkitFactory.remoteRequests(notices, mcpkitViewModel);
@@ -119,21 +127,21 @@ public class Main extends Application {
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
                 loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), searchMarketModel,
                 searchMarketController, mcpkitViewModel, addToMcpkitRequests, session,
-                showLogin, () -> root.setCenter(signup), loadMcpsWorker, mcpkitMutations);
+                showLogin, navigator::showSignup, loadMcpsWorker, mcpkitMutations);
         homeBinder.bind();
 
         // -- MCP kit (Mcpkit) --
         McpkitContent mcpkit = new McpkitContent();
         var removeFromMcpkitRequests = RemoveFromMcpkitFactory.remoteRequests(notices, mcpkitViewModel);
         PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                listMcpkitRequests, removeFromMcpkitRequests, session, showLogin,
-                () -> root.setCenter(home), loadMcpkitWorker, mcpkitMutations);
+                listMcpkitRequests, removeFromMcpkitRequests, session,
+                () -> navigator.show(home), loadMcpkitWorker, mcpkitMutations);
         mcpkitBinder.bind();
 
         // -- MCP Gateway --
         McpGatewayContent gateway = new McpGatewayContent();
-        PageBinder gatewayBinder = new McpGatewayPageBinder(gateway, session, showLogin,
-                mcpkitViewModel, RemoteDbClientSupplier.mcpEndpoint());
+        PageBinder gatewayBinder = new McpGatewayPageBinder(gateway, mcpkitViewModel,
+                RemoteDbClientSupplier.mcpEndpoint());
         gatewayBinder.bind();
 
         // -- API Keys (a card on the MCP Gateway page) --
@@ -151,25 +159,21 @@ public class Main extends Application {
         UsageContent usage = new UsageContent();
         CallHistoryViewModel callHistoryModel = new CallHistoryViewModel();
         var callHistoryWired = ListCallHistoryFactory.create(callHistoryModel);
-        PageBinder usageBinder = new UsagePageBinder(usage, session, showLogin,
+        PageBinder usageBinder = new UsagePageBinder(usage, session,
                 callHistoryWired.controller(), callHistoryModel,
                 callHistoryWired.onRequestFailure(), virtualRequests);
         usageBinder.bind();
 
-        // ===== 3. Cross-Page State & Startup =====
-        session.addAuthStateListener(loggedIn -> {
-            if (loggedIn && root.getCenter() == login) {
-                root.setCenter(home);
-            }
-        });
+        // ===== 3. Pages That Need a Signed-In User =====
+        navigator.requireLogin(mcpkit, gateway, usage);
 
         // ===== 4. App Shell, Theme & Window =====
         // -- Header & Sidebars --
         Header header = new PlatformHeader();
         ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
-                () -> root.setCenter(mcpkit), () -> root.setCenter(gateway),
-                () -> root.setCenter(usage));
-        FixedSidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
+                () -> navigator.show(mcpkit), () -> navigator.show(gateway),
+                () -> navigator.show(usage));
+        FixedSidebar fixed = new FixedSidebar(expandable::toggle, () -> navigator.show(home));
         // -- Account (log in, profile, and log out at the bottom of the fixed sidebar) --
         PageBinder accountBinder = new AccountButtonBinder(fixed.getAccountButton(), session,
                 showLogin);
@@ -179,7 +183,7 @@ public class Main extends Application {
         root.getStyleClass().add("root-pane");
         root.setTop(header);
         root.setLeft(new HBox(fixed, expandable));
-        root.setCenter(home);
+        navigator.show(home);
 
         // -- Sidebar Visibility CSS State --
         // Broadcast sidebar visibility as a custom CSS pseudo-class so every page can adjust its

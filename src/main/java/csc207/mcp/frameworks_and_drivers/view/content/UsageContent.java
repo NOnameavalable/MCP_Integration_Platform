@@ -3,7 +3,6 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
 import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
-import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
 import java.util.List;
 import java.util.Objects;
@@ -28,11 +27,7 @@ public final class UsageContent extends ContentView {
     /** Column widths of the call table: time, MCP, tool, key, latency, status. */
     private static final double[] COLUMN_PERCENTS = {16, 18, 27, 16, 11, 12};
 
-    private final SignedOutPane signedOutPane = new SignedOutPane("/icons/lucide/chart-column.png",
-            "Log in to see your usage",
-            "See how often your agents call tools through the MCP Gateway, how fast the calls "
-                    + "are, and which ones failed.", "usage-");
-    private final ScrollingPage signedInPane;
+    private final ScrollingPage page;
     private final Label successValue = new Label("—");
     private final Label latencyValue = new Label("—");
     private final Label successCaption = new Label();
@@ -57,12 +52,9 @@ public final class UsageContent extends ContentView {
     public UsageContent() {
         DashboardStyles.addTo(this);
 
-        signedInPane = new ScrollingPage(header(), statsRow(), usageCard(), historyCard());
-        signedInPane.setId("usage-signed-in");
-        VBox root = new VBox(signedOutPane, signedInPane);
-        VBox.setVgrow(signedInPane, Priority.ALWAYS);
-        VBox.setVgrow(signedOutPane, Priority.ALWAYS);
-        setFillingBodyContent(root);
+        page = new ScrollingPage(header(), statsRow(), usageCard(), historyCard());
+        page.setId("usage-page");
+        setFillingBodyContent(page);
 
         parentProperty().addListener((observable, before, parent) -> {
             if (parent != null && onShown != null) {
@@ -70,7 +62,6 @@ public final class UsageContent extends ContentView {
             }
         });
         showHistory(CallHistoryState.initial());
-        setLoggedIn(false);
     }
 
     // ====== Sections ======
@@ -169,14 +160,6 @@ public final class UsageContent extends ContentView {
 
     // ====== Public API ======
 
-    /** Shows either the signed-in page or the log-in prompt. */
-    public void setLoggedIn(boolean loggedIn) {
-        signedInPane.setVisible(loggedIn);
-        signedInPane.setManaged(loggedIn);
-        signedOutPane.setVisible(!loggedIn);
-        signedOutPane.setManaged(!loggedIn);
-    }
-
     /**
      * Renders statistics, the usage chart, and recent calls from {@code state}, using the range
      * the user has selected.
@@ -214,11 +197,6 @@ public final class UsageContent extends ContentView {
     /** Runs {@code callback} each time the page is placed in the window. */
     public void setOnShown(Runnable callback) {
         onShown = callback;
-    }
-
-    /** Binds the log-in button shown to signed-out users. */
-    public void setOnLogin(Runnable callback) {
-        signedOutPane.setOnLogin(callback);
     }
 
     // ====== Rendering Helpers ======

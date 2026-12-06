@@ -15,7 +15,6 @@ import java.util.concurrent.Executor;
 public final class UsagePageBinder extends AsyncPageBinder {
   private final UsageContent view;
   private final Session session;
-  private final Runnable showLogin;
   private final ListCallHistoryController historyController;
   private final CallHistoryViewModel historyModel;
   private final Runnable onRequestFailure;
@@ -23,21 +22,20 @@ public final class UsagePageBinder extends AsyncPageBinder {
   private boolean requestRunning;
 
   /** Creates the production binder using a virtual thread for each request. */
-  public UsagePageBinder(UsageContent view, Session session, Runnable showLogin,
+  public UsagePageBinder(UsageContent view, Session session,
       ListCallHistoryController historyController, CallHistoryViewModel historyModel,
       Runnable onRequestFailure) {
-    this(view, session, showLogin, historyController, historyModel, onRequestFailure,
+    this(view, session, historyController, historyModel, onRequestFailure,
         virtualExecutor("call-history-request"));
   }
 
   /** Allows deterministic background execution in tests. */
-  public UsagePageBinder(UsageContent view, Session session, Runnable showLogin,
+  public UsagePageBinder(UsageContent view, Session session,
       ListCallHistoryController historyController, CallHistoryViewModel historyModel,
       Runnable onRequestFailure, Executor executor) {
     super(executor, onRequestFailure);
     this.view = Objects.requireNonNull(view);
     this.session = Objects.requireNonNull(session);
-    this.showLogin = Objects.requireNonNull(showLogin);
     this.historyController = Objects.requireNonNull(historyController);
     this.historyModel = Objects.requireNonNull(historyModel);
     this.onRequestFailure = Objects.requireNonNull(onRequestFailure);
@@ -45,7 +43,6 @@ public final class UsagePageBinder extends AsyncPageBinder {
 
   @Override
   public void bind() {
-    view.setOnLogin(showLogin);
     view.setOnRefresh(this::loadHistory);
     view.setOnShown(this::loadHistory);
 
@@ -58,7 +55,6 @@ public final class UsagePageBinder extends AsyncPageBinder {
   }
 
   private void handleAuthStateChanged(boolean loggedIn) {
-    view.setLoggedIn(loggedIn);
     if (loggedIn) {
       loadHistory();
     }

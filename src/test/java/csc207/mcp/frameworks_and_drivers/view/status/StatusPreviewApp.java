@@ -17,6 +17,7 @@ import csc207.mcp.app.binding.LoginPageBinder;
 import csc207.mcp.app.binding.McpGatewayPageBinder;
 import csc207.mcp.app.binding.McpkitPageBinder;
 import csc207.mcp.app.binding.NoticeBinder;
+import csc207.mcp.app.binding.PageNavigator;
 import csc207.mcp.app.binding.SignupPageBinder;
 import csc207.mcp.app.binding.UsagePageBinder;
 import csc207.mcp.entity.ApiKey;
@@ -139,10 +140,17 @@ public final class StatusPreviewApp extends Application {
         McpkitViewModel mcpkitViewModel = new McpkitViewModel();
         NoticeViewModel notices = new NoticeViewModel(fx);
 
-        // -- Auth (Login & Signup): no user can log in, and sign-up saves nowhere --
+        // -- Navigation, same as Main --
         LoginContent login = new LoginContent();
         SignupContent signup = new SignupContent();
-        Runnable showLogin = () -> root.setCenter(login);
+        ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
+        HomeContent home = new HomeContent(expandedCardOverlay);
+        PageNavigator navigator = new PageNavigator(root.centerProperty(), session, home, login,
+                signup);
+        navigator.bind();
+        Runnable showLogin = navigator::showLogin;
+
+        // -- Auth (Login & Signup): no user can log in, and sign-up saves nowhere --
         LoginViewModel loginModel = new LoginViewModel();
         var loginWired = LoginFactory.create(identifier -> null, loginModel, notices, fx);
         SignupViewModel signupModel = new SignupViewModel();
@@ -150,11 +158,9 @@ public final class StatusPreviewApp extends Application {
         new SignupPageBinder(signup, signupWired.controller(), signupModel,
                 signupWired.onRequestFailure(), showLogin, requests).bind();
         new LoginPageBinder(login, loginWired.controller(), loginModel,
-                loginWired.onRequestFailure(), session, () -> root.setCenter(signup)).bind();
+                loginWired.onRequestFailure(), session, navigator::showSignup).bind();
 
         // -- Home & Marketplace: the scenario's marketplace DAO --
-        ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
-        HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketDao, marketViewModel, fx);
         var addDao = noAddDao();
         SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
@@ -163,7 +169,7 @@ public final class StatusPreviewApp extends Application {
                 loadMcpsWired.onRequestFailure(), searchMarketModel, searchMarketController,
                 mcpkitViewModel, dispatch -> AddToMcpkitFactory.create(
                         addDao, notices, mcpkitViewModel, dispatch),
-                session, showLogin, () -> root.setCenter(signup), requests, kitMutations).bind();
+                session, showLogin, navigator::showSignup, requests, kitMutations).bind();
 
         // -- MCP kit: the scenario's MCP kit DAO --
         McpkitContent mcpkit = new McpkitContent();
@@ -171,12 +177,11 @@ public final class StatusPreviewApp extends Application {
         new McpkitPageBinder(mcpkit, mcpkitViewModel,
                 dispatch -> ListMcpkitFactory.create(mcpkitDao, mcpkitViewModel, dispatch),
                 dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
-                session, showLogin, () -> root.setCenter(home), requests, kitMutations).bind();
+                session, () -> navigator.show(home), requests, kitMutations).bind();
 
         // -- MCP Gateway & API keys: keys are created and revoked nowhere --
         McpGatewayContent gateway = new McpGatewayContent();
-        new McpGatewayPageBinder(gateway, session, showLogin, mcpkitViewModel,
-                PREVIEW_ENDPOINT).bind();
+        new McpGatewayPageBinder(gateway, mcpkitViewModel, PREVIEW_ENDPOINT).bind();
         CreateApiKeyViewModel createKeyModel = new CreateApiKeyViewModel();
         RevokeApiKeyViewModel revokeKeyModel = new RevokeApiKeyViewModel();
         var createKeyWired = CreateApiKeyFactory.create(apiKey -> { }, createKeyModel, notices, fx);
@@ -192,26 +197,21 @@ public final class StatusPreviewApp extends Application {
         CallHistoryViewModel callHistoryModel = new CallHistoryViewModel();
         var callHistoryWired = ListCallHistoryFactory.create(noCallHistoryDao(),
                 callHistoryModel, fx, Clock.systemDefaultZone(), ZoneId.systemDefault());
-        new UsagePageBinder(usage, session, showLogin, callHistoryWired.controller(),
+        new UsagePageBinder(usage, session, callHistoryWired.controller(),
                 callHistoryModel, callHistoryWired.onRequestFailure()).bind();
-
-        session.addAuthStateListener(loggedIn -> {
-            if (loggedIn && root.getCenter() == login) {
-                root.setCenter(home);
-            }
-        });
+        navigator.requireLogin(mcpkit, gateway, usage);
 
         // ===== App shell, same as Main =====
         Header header = new PlatformHeader();
         ToggleableSidebar expandable = new ExpandableSidebar(root.widthProperty(),
-                () -> root.setCenter(mcpkit), () -> root.setCenter(gateway),
-                () -> root.setCenter(usage));
-        FixedSidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
+                () -> navigator.show(mcpkit), () -> navigator.show(gateway),
+                () -> navigator.show(usage));
+        FixedSidebar fixed = new FixedSidebar(expandable::toggle, () -> navigator.show(home));
         new AccountButtonBinder(fixed.getAccountButton(), session, showLogin).bind();
         root.getStyleClass().add("root-pane");
         root.setTop(header);
         root.setLeft(new HBox(fixed, expandable));
-        root.setCenter(home);
+        navigator.show(home);
 
         PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
         List<ContentView> pages = List.of(home, login, signup, mcpkit, gateway, usage);

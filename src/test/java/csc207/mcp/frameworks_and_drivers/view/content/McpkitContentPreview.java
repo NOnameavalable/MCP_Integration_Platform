@@ -87,7 +87,7 @@ public final class McpkitContentPreview {
                             userId -> List.copyOf(savedMcpkit), mcpkitViewModel, dispatch),
                     dispatch -> RemoveFromMcpkitFactory.create(
                             removeDao, notices, mcpkitViewModel, dispatch),
-                    session, () -> root.setCenter(login), () -> root.setCenter(home),
+                    session, () -> root.setCenter(home),
                     Runnable::run, Runnable::run);
             mcpkitBinder.bind();
 

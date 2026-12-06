@@ -2,7 +2,6 @@ package csc207.mcp.frameworks_and_drivers.view.content;
 
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
-import csc207.mcp.frameworks_and_drivers.view.component.SignedOutPane;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpCardsPane;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpDetailView;
 import csc207.mcp.frameworks_and_drivers.view.mcpcard.McpkitDetailCard;
@@ -37,13 +36,8 @@ public final class McpkitContent extends ContentView {
     private static final String KIT_ICON = "wrench";
 
     // ====== State & View References ======
-    private final StackPane rootPane;
-    private final VBox loggedInPane;
-    private final StackPane loggedInBodyPane;
+    private final StackPane bodyPane;
     private final Region splitPane;
-    private final SignedOutPane signedOutPane = new SignedOutPane("/icons/lucide/lock.png",
-            "Log in to see your MCP kit",
-            "Your MCP kit lists the MCP servers and tools your API keys can reach.", "mcpkit-");
     private final StatusPane bodyStatus;
     private McpCardsPane cardsPane;
     private McpDetailView detailView;
@@ -51,7 +45,6 @@ public final class McpkitContent extends ContentView {
     private Runnable onBrowseMarket;
     private List<McpkitMcpCard> currentCards = List.of();
     private String selectedMcpId;
-    private boolean loggedIn;
 
     // ====== Constructors ======
 
@@ -77,22 +70,18 @@ public final class McpkitContent extends ContentView {
         this.splitPane = createSplitPane(onRemoveMcp);
         this.bodyStatus = new StatusPane();
 
-        // ====== 2. Assemble Signed-In & Root Containers ======
-        this.loggedInBodyPane = new StackPane();
-        this.loggedInBodyPane.setMinSize(0, 0);
-        VBox.setVgrow(this.loggedInBodyPane, Priority.ALWAYS);
+        // ====== 2. Assemble the Page ======
+        this.bodyPane = new StackPane();
+        this.bodyPane.setMinSize(0, 0);
+        VBox.setVgrow(this.bodyPane, Priority.ALWAYS);
 
-        this.loggedInPane = new VBox(createPageHeader(), this.loggedInBodyPane);
-        this.loggedInPane.getStyleClass().add("mcpkit-root");
-        this.loggedInPane.setMinSize(0, 0);
-
-        this.rootPane = new StackPane();
-        this.rootPane.setMinSize(0, 0);
-        setFillingBodyContent(this.rootPane);
+        VBox page = new VBox(createPageHeader(), this.bodyPane);
+        page.getStyleClass().add("mcpkit-root");
+        page.setMinSize(0, 0);
+        setFillingBodyContent(page);
 
         // ====== 3. Initial State ======
         showEmpty();
-        setLoggedIn(false);
     }
 
     // ====== Page Header ======
@@ -160,43 +149,12 @@ public final class McpkitContent extends ContentView {
     }
 
     /**
-     * Supplies navigation to the login page from the signed-out MCP kit prompt.
-     *
-     * @param onLogin navigation callback, or {@code null} to disable navigation
-     */
-    public void setOnLogin(Runnable onLogin) {
-        signedOutPane.setOnLogin(onLogin);
-    }
-
-    /**
      * Supplies navigation to the Home marketplace page from the MCP kit header button.
      *
      * @param onBrowseMarket navigation callback, or {@code null} to disable navigation
      */
     public void setOnBrowseMarket(Runnable onBrowseMarket) {
         this.onBrowseMarket = onBrowseMarket;
-    }
-
-    /**
-     * Updates authentication state for the MCP kit page without observing the application session.
-     *
-     * @param loggedIn {@code true} if a user is currently authenticated
-     */
-    public void setLoggedIn(boolean loggedIn) {
-        this.loggedIn = loggedIn;
-        if (!this.loggedIn) {
-            removableDetail.resetConfirmState();
-        }
-        updateVisibleBody();
-    }
-
-    /**
-     * Returns whether the MCP kit view currently considers a user authenticated.
-     *
-     * @return {@code true} if signed in, {@code false} otherwise
-     */
-    public boolean isLoggedIn() {
-        return loggedIn;
     }
 
     /**
@@ -262,12 +220,7 @@ public final class McpkitContent extends ContentView {
     // ====== State Sync & Selection ======
 
     private void updateVisibleBody() {
-        if (!loggedIn) {
-            setSingleChild(rootPane, signedOutPane);
-            return;
-        }
-        setSingleChild(rootPane, loggedInPane);
-        setSingleChild(loggedInBodyPane, currentCards.isEmpty() ? bodyStatus : splitPane);
+        setSingleChild(bodyPane, currentCards.isEmpty() ? bodyStatus : splitPane);
     }
 
     private void clearCards() {

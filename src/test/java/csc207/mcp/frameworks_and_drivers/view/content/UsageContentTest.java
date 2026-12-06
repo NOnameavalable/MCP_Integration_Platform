@@ -103,7 +103,6 @@ class UsageContentTest {
     AtomicBoolean failNext = new AtomicBoolean();
     CallHistoryViewModel historyModel = new CallHistoryViewModel();
     Session session = new Session();
-    AtomicBoolean loginShown = new AtomicBoolean();
     ListCallHistoryDataAccessInterface dao = new ListCallHistoryDataAccessInterface() {
       @Override
       public List<CallRecord> getRecentCallRecords(String userId, int limit) {
@@ -128,26 +127,18 @@ class UsageContentTest {
 
     fx(() -> {
       view = new UsageContent();
-      new UsagePageBinder(view, session, () -> loginShown.set(true), wired.controller(),
+      new UsagePageBinder(view, session, wired.controller(),
           historyModel, wired.onRequestFailure(), Runnable::run).bind();
       showStage(root);
-    });
-
-    // Signed out: prompt only, and no history request.
-    fx(() -> {
-      assertTrue(shown("signed-out") && !shown("signed-in"), "signed-out prompt is shown");
-      ((Button) node("login")).fire();
-      assertTrue(loginShown.get(), "log in button navigates to login");
       root.setCenter(view);
     });
-    assertTrue(loads.get() == 0, "opening the page signed out does not load history");
+    assertTrue(loads.get() == 0, "nothing is loaded while nobody is signed in");
 
 
     // Log in with an empty history.
     fx(() -> session.login("u1", "alice", "alice@example.test"));
     settle();
     fx(() -> {
-      assertTrue(shown("signed-in") && !shown("signed-out"), "signed-in page is shown");
       assertTrue(loads.get() == 1, "logging in loads the history once");
       assertTrue(shown("history-empty"), "empty history message is shown");
       assertTrue("0".equals(text("count")), "zero calls");
@@ -282,7 +273,7 @@ class UsageContentTest {
     UsageContent[] rejectedView = new UsageContent[1];
     fx(() -> {
       rejectedView[0] = new UsageContent();
-      new UsagePageBinder(rejectedView[0], session, () -> { }, rejectedWired.controller(),
+      new UsagePageBinder(rejectedView[0], session, rejectedWired.controller(),
           rejectedModel, rejectedWired.onRequestFailure(),
           task -> {
             throw new java.util.concurrent.RejectedExecutionException("busy");
@@ -299,14 +290,8 @@ class UsageContentTest {
 
     String snapshot = System.getProperty("usage.snapshot");
     if (snapshot != null) {
-      fx(() -> saveSnapshot(
-          ((javafx.scene.control.ScrollPane) node("signed-in")).getContent(),
-          new File(snapshot)));
+      fx(() -> saveSnapshot(node("page"), new File(snapshot)));
     }
-
-    // Logging out hides the page.
-    fx(() -> session.logout());
-    fx(() -> assertTrue(shown("signed-out"), "logging out shows the prompt again"));
   }
 
   @Test
@@ -331,7 +316,7 @@ class UsageContentTest {
     BorderPane root = new BorderPane();
     fx(() -> {
       view = new UsageContent();
-      new UsagePageBinder(view, session, () -> { }, wired.controller(), model,
+      new UsagePageBinder(view, session, wired.controller(), model,
           wired.onRequestFailure(), queued::add).bind();
       showStage(root);
       root.setCenter(view);
