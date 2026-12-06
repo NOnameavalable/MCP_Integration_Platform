@@ -19,56 +19,56 @@ import javafx.application.Platform;
  * <p>Failures only publish a toast and leave the list untouched.
  */
 public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary {
-    private final NoticeViewModel notices;
-    private final McpkitViewModel mcpkitViewModel;
-    private final Consumer<Runnable> uiDispatcher;
+  private final NoticeViewModel notices;
+  private final McpkitViewModel mcpkitViewModel;
+  private final Consumer<Runnable> uiDispatcher;
 
-    public RemoveFromMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel) {
-        this(notices, mcpkitViewModel, RemoveFromMcpkitPresenter::dispatchToJavaFx);
-    }
+  public RemoveFromMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel) {
+    this(notices, mcpkitViewModel, RemoveFromMcpkitPresenter::dispatchToJavaFx);
+  }
 
-    /** Allows tests to apply list updates without starting the JavaFX toolkit. */
-    public RemoveFromMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel,
-            Consumer<Runnable> uiDispatcher) {
-        this.notices = Objects.requireNonNull(notices);
-        this.mcpkitViewModel = Objects.requireNonNull(mcpkitViewModel);
-        this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
-    }
+  /** Allows tests to apply list updates without starting the JavaFX toolkit. */
+  public RemoveFromMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel,
+      Consumer<Runnable> uiDispatcher) {
+    this.notices = Objects.requireNonNull(notices);
+    this.mcpkitViewModel = Objects.requireNonNull(mcpkitViewModel);
+    this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
+  }
 
-    @Override
-    public void prepareSuccessView(RemoveFromMcpkitOutputData outputData) {
-        Objects.requireNonNull(outputData);
-        uiDispatcher.accept(() -> mcpkitViewModel.setState(
-                new McpkitState("", true, outputData.getMcpkitList())));
-        notices.publish(outputData.isRemoved()
-                ? Notice.success("Removed from your MCP kit", "")
-                : Notice.info("Already removed", "This server was not in your MCP kit."));
-    }
+  @Override
+  public void prepareSuccessView(RemoveFromMcpkitOutputData outputData) {
+    Objects.requireNonNull(outputData);
+    uiDispatcher.accept(() -> mcpkitViewModel.setState(
+        new McpkitState("", true, outputData.getMcpkitList())));
+    notices.publish(outputData.isRemoved()
+        ? Notice.success("Removed from your MCP kit", "")
+        : Notice.info("Already removed", "This server was not in your MCP kit."));
+  }
 
-    @Override
-    public void prepareFailView(RemoveFromMcpkitFailure failure) {
-        Objects.requireNonNull(failure);
-        notices.publish(switch (failure) {
-            case NOT_LOGGED_IN -> Notice.error("Please log in", "Log in to change your MCP kit.");
-            case SERVER_UNREACHABLE -> CommonNotices.serverUnreachable();
-            case NOT_CONFIGURED -> CommonNotices.notConfigured();
-            case UNEXPECTED -> CommonNotices.unexpected();
-        });
-    }
+  @Override
+  public void prepareFailView(RemoveFromMcpkitFailure failure) {
+    Objects.requireNonNull(failure);
+    notices.publish(switch (failure) {
+      case NOT_LOGGED_IN -> Notice.error("Please log in", "Log in to change your MCP kit.");
+      case SERVER_UNREACHABLE -> CommonNotices.serverUnreachable();
+      case NOT_CONFIGURED -> CommonNotices.notConfigured();
+      case UNEXPECTED -> CommonNotices.unexpected();
+    });
+  }
 
-    /**
-     * Fallback for an exception that escaped the interactor; network and configuration failures
-     * are reported through {@link #prepareFailView}, so what is left is a bug.
-     */
-    public void prepareRequestFailureView() {
-        notices.publish(CommonNotices.unexpected());
-    }
+  /**
+   * Fallback for an exception that escaped the interactor; network and configuration failures
+   * are reported through {@link #prepareFailView}, so what is left is a bug.
+   */
+  public void prepareRequestFailureView() {
+    notices.publish(CommonNotices.unexpected());
+  }
 
-    private static void dispatchToJavaFx(Runnable action) {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
-        } else {
-            Platform.runLater(action);
-        }
+  private static void dispatchToJavaFx(Runnable action) {
+    if (Platform.isFxApplicationThread()) {
+      action.run();
+    } else {
+      Platform.runLater(action);
     }
+  }
 }

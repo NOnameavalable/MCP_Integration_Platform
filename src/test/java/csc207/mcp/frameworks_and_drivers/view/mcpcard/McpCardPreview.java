@@ -59,204 +59,204 @@ import javafx.stage.Stage;
  * catalog data without a running backend server.
  */
 public final class McpCardPreview {
-    private static final int DUMMY_CARD_COUNT = 50;
+  private static final int DUMMY_CARD_COUNT = 50;
 
-    private McpCardPreview() {}
+  private McpCardPreview() {}
 
-    /**
-     * Launches the interactive desktop preview window directly from an IDE or Maven classpath.
-     *
-     * @param args optional {@code --smoke} argument to verify the cards and close
-     */
-    public static void main(String[] args) {
-        // Required by JavaFX 25 for HeaderBar and StageStyle.EXTENDED.
-        System.setProperty("javafx.enablePreview", "true");
-        Application.launch(PreviewApp.class, args);
-    }
+  /**
+   * Launches the interactive desktop preview window directly from an IDE or Maven classpath.
+   *
+   * @param args optional {@code --smoke} argument to verify the cards and close
+   */
+  public static void main(String[] args) {
+    // Required by JavaFX 25 for HeaderBar and StageStyle.EXTENDED.
+    System.setProperty("javafx.enablePreview", "true");
+    Application.launch(PreviewApp.class, args);
+  }
 
-    /**
-     * Standalone JavaFX application hosting the Home card grid populated with dummy {@code "1"}
-     * MCP entries.
-     */
-    public static final class PreviewApp extends Application {
+  /**
+   * Standalone JavaFX application hosting the Home card grid populated with dummy {@code "1"}
+   * MCP entries.
+   */
+  public static final class PreviewApp extends Application {
+    @Override
+    public void start(Stage stage) throws IOException {
+      try (InputStream font = PreviewApp.class.getResourceAsStream(
+          "/fonts/audiowide/Audiowide-Regular.ttf")) {
+        if (font == null || Font.loadFont(font, -1) == null) {
+          throw new IOException("Could not load bundled Audiowide font");
+        }
+      }
+
+      BorderPane root = new BorderPane();
+      MarketViewModel marketViewModel = new MarketViewModel();
+      McpkitViewModel mcpkitViewModel = new McpkitViewModel();
+      Session session = new Session();
+      session.login("preview-user", "preview", "preview@example.test");
+      ExpandedMcpCardOverlay expandedOverlay = new ExpandedMcpCardOverlay();
+
+      List<Mcp> sampleCatalog = createSampleCatalog();
+      Map<String, McpServer> catalogById = new LinkedHashMap<>();
+      for (Mcp mcp : sampleCatalog) {
+        McpServer server = new McpServer(
+            mcp.getMcpName(), mcp.getDescription(), mcp.getMcpId(), mcp.getUrl());
+        for (Tool tool : mcp.getTools()) {
+          server.addTool(tool);
+        }
+        catalogById.put(mcp.getMcpId(), server);
+      }
+      List<McpServer> savedMcpkit = new ArrayList<>();
+      LoadMcpsDataAccessInterface catalogDao = () -> sampleCatalog;
+      ListMcpkitDataAccessInterface listDao = userId -> List.copyOf(savedMcpkit);
+      AddToMcpkitDataAccessInterface addDao = new AddToMcpkitDataAccessInterface() {
         @Override
-        public void start(Stage stage) throws IOException {
-            try (InputStream font = PreviewApp.class.getResourceAsStream(
-                    "/fonts/audiowide/Audiowide-Regular.ttf")) {
-                if (font == null || Font.loadFont(font, -1) == null) {
-                    throw new IOException("Could not load bundled Audiowide font");
-                }
-            }
-
-            BorderPane root = new BorderPane();
-            MarketViewModel marketViewModel = new MarketViewModel();
-            McpkitViewModel mcpkitViewModel = new McpkitViewModel();
-            Session session = new Session();
-            session.login("preview-user", "preview", "preview@example.test");
-            ExpandedMcpCardOverlay expandedOverlay = new ExpandedMcpCardOverlay();
-
-            List<Mcp> sampleCatalog = createSampleCatalog();
-            Map<String, McpServer> catalogById = new LinkedHashMap<>();
-            for (Mcp mcp : sampleCatalog) {
-                McpServer server = new McpServer(
-                        mcp.getMcpName(), mcp.getDescription(), mcp.getMcpId(), mcp.getUrl());
-                for (Tool tool : mcp.getTools()) {
-                    server.addTool(tool);
-                }
-                catalogById.put(mcp.getMcpId(), server);
-            }
-            List<McpServer> savedMcpkit = new ArrayList<>();
-            LoadMcpsDataAccessInterface catalogDao = () -> sampleCatalog;
-            ListMcpkitDataAccessInterface listDao = userId -> List.copyOf(savedMcpkit);
-            AddToMcpkitDataAccessInterface addDao = new AddToMcpkitDataAccessInterface() {
-                @Override
-                public boolean exists(String userId, String serverId) {
-                    return catalogById.containsKey(serverId);
-                }
-
-                @Override
-                public List<McpServer> save(String userId, String serverId) {
-                    McpServer server = catalogById.get(serverId);
-                    if (server != null && savedMcpkit.stream()
-                            .noneMatch(existing -> existing.getMcpId().equals(serverId))) {
-                        savedMcpkit.add(server);
-                    }
-                    return List.copyOf(savedMcpkit);
-                }
-            };
-            RemoveFromMcpkitDataAccessInterface removeDao = (userId, mcpId) -> {
-                boolean removed = savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
-                return new RemoveResult(removed, savedMcpkit);
-            };
-
-            ContentView login = new LoginContent();
-            McpkitContent mcpkit = new McpkitContent();
-            ContentView gateway = new McpGatewayContent();
-            ContentView usage = new UsageContent();
-            HomeContent home = new HomeContent(expandedOverlay);
-
-            var loadWired = LoadMcpsFactory.create(catalogDao, marketViewModel, Runnable::run);
-            var notices = new csc207.mcp.interface_adapter.notice.NoticeViewModel();
-            SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
-            var searchController = SearchMarketFactory.create(searchMarketModel, Runnable::run);
-            PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
-                    loadWired.controller(), loadWired.onRequestFailure(), searchMarketModel,
-                    searchController, mcpkitViewModel,
-                    dispatch -> AddToMcpkitFactory.create(addDao, notices, mcpkitViewModel, dispatch),
-                    session, () -> root.setCenter(login), () -> root.setCenter(login),
-                    Runnable::run, Runnable::run);
-            homeBinder.bind();
-            PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                    dispatch -> ListMcpkitFactory.create(listDao, mcpkitViewModel, dispatch),
-                    dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
-                    session, () -> root.setCenter(home),
-                    Runnable::run, Runnable::run);
-            mcpkitBinder.bind();
-
-            Header header = new PlatformHeader();
-            ToggleableSidebar expandable = new ExpandableSidebar(
-                    root.widthProperty(),
-                    () -> root.setCenter(mcpkit),
-                    () -> root.setCenter(gateway),
-                    () -> root.setCenter(usage));
-            Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
-
-            root.getStyleClass().add("root-pane");
-            root.setTop(header);
-            root.setLeft(new HBox(fixed, expandable));
-            root.setCenter(home);
-
-            PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
-            List<ContentView> pages = List.of(home, login, mcpkit, gateway, usage);
-            for (ContentView page : pages) {
-                page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
-            }
-            expandable.visibleProperty().addListener((obs, wasVisible, isVisible) -> {
-                for (ContentView page : pages) {
-                    page.pseudoClassStateChanged(sidebarVisible, isVisible);
-                }
-            });
-
-            StackPane sceneRoot = new StackPane(root, expandedOverlay);
-            Scene scene = new Scene(sceneRoot, 1080, 720);
-            scene.getStylesheets().add(Objects.requireNonNull(
-                    PreviewApp.class.getResource("/styles/background.css"),
-                    "Missing /styles/background.css").toExternalForm());
-            expandedOverlay.attach(scene, stage);
-
-            stage.setScene(scene);
-            header.configureWindow(stage);
-            stage.show();
-            if (getParameters().getRaw().contains("--smoke")) {
-                try {
-                    sceneRoot.applyCss();
-                    sceneRoot.layout();
-                    if (home.lookupAll(".mcp-card").size() != DUMMY_CARD_COUNT) {
-                        throw new AssertionError("The marketplace did not display all sample cards");
-                    }
-                    TextArea searchInput = (TextArea) home.lookup(".home-search-input");
-                    searchInput.setText("GitHub");
-                    searchInput.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
-                            KeyCode.ENTER, false, false, false, false));
-                    if (!searchInput.getText().equals("GitHub")) {
-                        throw new AssertionError("Enter inserted a newline into the search input");
-                    }
-                    int filteredCount = home.lookupAll(".mcp-card").size();
-                    if (filteredCount == 0 || filteredCount >= DUMMY_CARD_COUNT) {
-                        throw new AssertionError("Search did not filter sample cards: "
-                                + filteredCount);
-                    }
-                    searchInput.setText("   ");
-                    searchInput.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
-                            KeyCode.ENTER, false, false, false, false));
-                    if (home.lookupAll(".mcp-card").size() != DUMMY_CARD_COUNT) {
-                        throw new AssertionError("Clearing search did not restore all sample cards");
-                    }
-                    Button firstAdd = (Button) home.lookup(".mcp-add-button");
-                    firstAdd.fire();
-                    if (!"✓ Added".equals(firstAdd.getText())
-                            || mcpkitViewModel.getState().getMcpkitList().size() != 1) {
-                        throw new AssertionError("Clicking + Add did not update card and MCP kit");
-                    }
-                    root.setCenter(mcpkit);
-                    sceneRoot.applyCss();
-                    sceneRoot.layout();
-                    Button removeButton = (Button) mcpkit.lookup(".mcp-remove-button");
-                    removeButton.fire();
-                    removeButton.fire();
-                    if (!mcpkitViewModel.getState().getMcpkitList().isEmpty()
-                            || !"+ Add".equals(firstAdd.getText())) {
-                        throw new AssertionError("Removing from MCP kit did not reset Home card");
-                    }
-                    System.out.println("MCP card preview checks passed");
-                } finally {
-                    stage.close();
-                }
-            }
+        public boolean exists(String userId, String serverId) {
+          return catalogById.containsKey(serverId);
         }
-    }
 
-    private static final List<String> SAMPLE_NAMES = List.of(
-            "GitHub MCP", "Notion MCP", "Slack MCP", "Weather API", "Postgres MCP",
-            "Filesystem MCP", "Brave Search", "Google Drive", "Linear MCP", "Stripe MCP");
-
-    private static List<Mcp> createSampleCatalog() {
-        Random random = new Random();
-        List<Mcp> dummyMcps = new ArrayList<>(DUMMY_CARD_COUNT);
-        for (int cardIndex = 1; cardIndex <= DUMMY_CARD_COUNT; cardIndex++) {
-            int toolCount = (cardIndex % 8) + 1;
-            List<Tool> tools = new ArrayList<>(toolCount);
-            for (int toolIndex = 0; toolIndex < toolCount; toolIndex++) {
-                String toolName = "a".repeat(random.nextInt(4, 28));
-                tools.add(new Tool(toolName, "1", "{\"type\":\"object\",\"properties\":{\"a\":{},\"b\":{}}}"));
-            }
-            String baseName = SAMPLE_NAMES.get((cardIndex - 1) % SAMPLE_NAMES.size());
-            String name = cardIndex <= SAMPLE_NAMES.size()
-                    ? baseName
-                    : baseName + " " + cardIndex;
-            dummyMcps.add(new Mcp(name, "Sample description for " + name, "1-" + cardIndex,
-                    "https://example.com/mcp/" + cardIndex, tools));
+        @Override
+        public List<McpServer> save(String userId, String serverId) {
+          McpServer server = catalogById.get(serverId);
+          if (server != null && savedMcpkit.stream()
+              .noneMatch(existing -> existing.getMcpId().equals(serverId))) {
+            savedMcpkit.add(server);
+          }
+          return List.copyOf(savedMcpkit);
         }
-        return dummyMcps;
+      };
+      RemoveFromMcpkitDataAccessInterface removeDao = (userId, mcpId) -> {
+        boolean removed = savedMcpkit.removeIf(server -> server.getMcpId().equals(mcpId));
+        return new RemoveResult(removed, savedMcpkit);
+      };
+
+      ContentView login = new LoginContent();
+      McpkitContent mcpkit = new McpkitContent();
+      ContentView gateway = new McpGatewayContent();
+      ContentView usage = new UsageContent();
+      HomeContent home = new HomeContent(expandedOverlay);
+
+      var loadWired = LoadMcpsFactory.create(catalogDao, marketViewModel, Runnable::run);
+      var notices = new csc207.mcp.interface_adapter.notice.NoticeViewModel();
+      SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
+      var searchController = SearchMarketFactory.create(searchMarketModel, Runnable::run);
+      PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
+          loadWired.controller(), loadWired.onRequestFailure(), searchMarketModel,
+          searchController, mcpkitViewModel,
+          dispatch -> AddToMcpkitFactory.create(addDao, notices, mcpkitViewModel, dispatch),
+          session, () -> root.setCenter(login), () -> root.setCenter(login),
+          Runnable::run, Runnable::run);
+      homeBinder.bind();
+      PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
+          dispatch -> ListMcpkitFactory.create(listDao, mcpkitViewModel, dispatch),
+          dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
+          session, () -> root.setCenter(home),
+          Runnable::run, Runnable::run);
+      mcpkitBinder.bind();
+
+      Header header = new PlatformHeader();
+      ToggleableSidebar expandable = new ExpandableSidebar(
+          root.widthProperty(),
+          () -> root.setCenter(mcpkit),
+          () -> root.setCenter(gateway),
+          () -> root.setCenter(usage));
+      Sidebar fixed = new FixedSidebar(expandable::toggle, () -> root.setCenter(home));
+
+      root.getStyleClass().add("root-pane");
+      root.setTop(header);
+      root.setLeft(new HBox(fixed, expandable));
+      root.setCenter(home);
+
+      PseudoClass sidebarVisible = PseudoClass.getPseudoClass("sidebar-visible");
+      List<ContentView> pages = List.of(home, login, mcpkit, gateway, usage);
+      for (ContentView page : pages) {
+        page.pseudoClassStateChanged(sidebarVisible, expandable.isVisible());
+      }
+      expandable.visibleProperty().addListener((obs, wasVisible, isVisible) -> {
+        for (ContentView page : pages) {
+          page.pseudoClassStateChanged(sidebarVisible, isVisible);
+        }
+      });
+
+      StackPane sceneRoot = new StackPane(root, expandedOverlay);
+      Scene scene = new Scene(sceneRoot, 1080, 720);
+      scene.getStylesheets().add(Objects.requireNonNull(
+          PreviewApp.class.getResource("/styles/background.css"),
+          "Missing /styles/background.css").toExternalForm());
+      expandedOverlay.attach(scene, stage);
+
+      stage.setScene(scene);
+      header.configureWindow(stage);
+      stage.show();
+      if (getParameters().getRaw().contains("--smoke")) {
+        try {
+          sceneRoot.applyCss();
+          sceneRoot.layout();
+          if (home.lookupAll(".mcp-card").size() != DUMMY_CARD_COUNT) {
+            throw new AssertionError("The marketplace did not display all sample cards");
+          }
+          TextArea searchInput = (TextArea) home.lookup(".home-search-input");
+          searchInput.setText("GitHub");
+          searchInput.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
+              KeyCode.ENTER, false, false, false, false));
+          if (!searchInput.getText().equals("GitHub")) {
+            throw new AssertionError("Enter inserted a newline into the search input");
+          }
+          int filteredCount = home.lookupAll(".mcp-card").size();
+          if (filteredCount == 0 || filteredCount >= DUMMY_CARD_COUNT) {
+            throw new AssertionError("Search did not filter sample cards: "
+                + filteredCount);
+          }
+          searchInput.setText("   ");
+          searchInput.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "",
+              KeyCode.ENTER, false, false, false, false));
+          if (home.lookupAll(".mcp-card").size() != DUMMY_CARD_COUNT) {
+            throw new AssertionError("Clearing search did not restore all sample cards");
+          }
+          Button firstAdd = (Button) home.lookup(".mcp-add-button");
+          firstAdd.fire();
+          if (!"✓ Added".equals(firstAdd.getText())
+              || mcpkitViewModel.getState().getMcpkitList().size() != 1) {
+            throw new AssertionError("Clicking + Add did not update card and MCP kit");
+          }
+          root.setCenter(mcpkit);
+          sceneRoot.applyCss();
+          sceneRoot.layout();
+          Button removeButton = (Button) mcpkit.lookup(".mcp-remove-button");
+          removeButton.fire();
+          removeButton.fire();
+          if (!mcpkitViewModel.getState().getMcpkitList().isEmpty()
+              || !"+ Add".equals(firstAdd.getText())) {
+            throw new AssertionError("Removing from MCP kit did not reset Home card");
+          }
+          System.out.println("MCP card preview checks passed");
+        } finally {
+          stage.close();
+        }
+      }
     }
+  }
+
+  private static final List<String> SAMPLE_NAMES = List.of(
+      "GitHub MCP", "Notion MCP", "Slack MCP", "Weather API", "Postgres MCP",
+      "Filesystem MCP", "Brave Search", "Google Drive", "Linear MCP", "Stripe MCP");
+
+  private static List<Mcp> createSampleCatalog() {
+    Random random = new Random();
+    List<Mcp> dummyMcps = new ArrayList<>(DUMMY_CARD_COUNT);
+    for (int cardIndex = 1; cardIndex <= DUMMY_CARD_COUNT; cardIndex++) {
+      int toolCount = (cardIndex % 8) + 1;
+      List<Tool> tools = new ArrayList<>(toolCount);
+      for (int toolIndex = 0; toolIndex < toolCount; toolIndex++) {
+        String toolName = "a".repeat(random.nextInt(4, 28));
+        tools.add(new Tool(toolName, "1", "{\"type\":\"object\",\"properties\":{\"a\":{},\"b\":{}}}"));
+      }
+      String baseName = SAMPLE_NAMES.get((cardIndex - 1) % SAMPLE_NAMES.size());
+      String name = cardIndex <= SAMPLE_NAMES.size()
+          ? baseName
+          : baseName + " " + cardIndex;
+      dummyMcps.add(new Mcp(name, "Sample description for " + name, "1-" + cardIndex,
+          "https://example.com/mcp/" + cardIndex, tools));
+    }
+    return dummyMcps;
+  }
 }

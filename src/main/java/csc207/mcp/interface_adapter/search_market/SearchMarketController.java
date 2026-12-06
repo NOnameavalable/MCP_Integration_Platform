@@ -8,13 +8,13 @@ import java.util.Objects;
 
 /** Converts search form values into a request for the search use case. */
 public final class SearchMarketController {
-    private final SearchMarketInputBoundary searchMarketInteractor;
+  private final SearchMarketInputBoundary searchMarketInteractor;
 
-    public SearchMarketController(SearchMarketInputBoundary searchMarketInteractor) {
-        this.searchMarketInteractor = Objects.requireNonNull(searchMarketInteractor);
-    }
+  public SearchMarketController(SearchMarketInputBoundary searchMarketInteractor) {
+    this.searchMarketInteractor = Objects.requireNonNull(searchMarketInteractor);
+  }
 
-    public void execute(String keyword, List<McpData> catalog) {
-        searchMarketInteractor.excute(new SearchMarketInputData(keyword, catalog));
-    }
+  public void execute(String keyword, List<McpData> catalog) {
+    searchMarketInteractor.excute(new SearchMarketInputData(keyword, catalog));
+  }
 }

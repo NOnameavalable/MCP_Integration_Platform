@@ -11,36 +11,36 @@ import javafx.application.Platform;
 
 /** Updates JavaFX-observable MCP kit state for list operations on the UI thread. */
 public final class ListMcpkitPresenter implements ListMcpkitOutputBoundary {
-    private final McpkitViewModel mcpkitViewModel;
-    private final Consumer<Runnable> uiDispatcher;
+  private final McpkitViewModel mcpkitViewModel;
+  private final Consumer<Runnable> uiDispatcher;
 
-    public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel) {
-        this(mcpkitViewModel, ListMcpkitPresenter::dispatchToJavaFx);
-    }
+  public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel) {
+    this(mcpkitViewModel, ListMcpkitPresenter::dispatchToJavaFx);
+  }
 
-    public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel, Consumer<Runnable> uiDispatcher) {
-        this.mcpkitViewModel = Objects.requireNonNull(mcpkitViewModel);
-        this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
-    }
+  public ListMcpkitPresenter(McpkitViewModel mcpkitViewModel, Consumer<Runnable> uiDispatcher) {
+    this.mcpkitViewModel = Objects.requireNonNull(mcpkitViewModel);
+    this.uiDispatcher = Objects.requireNonNull(uiDispatcher);
+  }
 
-    @Override
-    public void prepareView(ListMcpkitOutputData outputdata) {
-        Objects.requireNonNull(outputdata);
-        uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(outputdata.getMessage(),
-                outputdata.isSuccess(), outputdata.getMcpkitList())));
-    }
+  @Override
+  public void prepareView(ListMcpkitOutputData outputdata) {
+    Objects.requireNonNull(outputdata);
+    uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(outputdata.getMessage(),
+        outputdata.isSuccess(), outputdata.getMcpkitList())));
+  }
 
-    /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
-    public void prepareRequestFailureView() {
-        uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(
-                "Unable to load your MCP kit. Please try again.", false, List.of())));
-    }
+  /** Presents a sanitized MCP kit failure message when a background request cannot complete. */
+  public void prepareRequestFailureView() {
+    uiDispatcher.accept(() -> mcpkitViewModel.setState(new McpkitState(
+        "Unable to load your MCP kit. Please try again.", false, List.of())));
+  }
 
-    private static void dispatchToJavaFx(Runnable action) {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
-        } else {
-            Platform.runLater(action);
-        }
+  private static void dispatchToJavaFx(Runnable action) {
+    if (Platform.isFxApplicationThread()) {
+      action.run();
+    } else {
+      Platform.runLater(action);
     }
+  }
 }

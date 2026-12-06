@@ -13,47 +13,47 @@ import javafx.application.Platform;
  * listener (the toast stack).
  */
 public final class NoticeViewModel {
-    private final Consumer<Runnable> uiDispatcher;
-    private Consumer<Notice> listener = notice -> { };
+  private final Consumer<Runnable> uiDispatcher;
+  private Consumer<Notice> listener = notice -> { };
 
-    /** Creates a view model that delivers notices on the JavaFX application thread. */
-    public NoticeViewModel() {
-        this(NoticeViewModel::runOnFxThread);
-    }
+  /** Creates a view model that delivers notices on the JavaFX application thread. */
+  public NoticeViewModel() {
+    this(NoticeViewModel::runOnFxThread);
+  }
 
-    /**
-     * Creates a view model with a custom dispatcher; tests pass {@code Runnable::run}.
-     *
-     * @param uiDispatcher runs each delivery on the UI thread
-     */
-    public NoticeViewModel(Consumer<Runnable> uiDispatcher) {
-        this.uiDispatcher = Objects.requireNonNull(uiDispatcher, "uiDispatcher");
-    }
+  /**
+   * Creates a view model with a custom dispatcher; tests pass {@code Runnable::run}.
+   *
+   * @param uiDispatcher runs each delivery on the UI thread
+   */
+  public NoticeViewModel(Consumer<Runnable> uiDispatcher) {
+    this.uiDispatcher = Objects.requireNonNull(uiDispatcher, "uiDispatcher");
+  }
 
-    /**
-     * Sets the one listener that receives notices, replacing any earlier one.
-     *
-     * @param listener receives each published notice on the UI thread
-     */
-    public void setListener(Consumer<Notice> listener) {
-        this.listener = Objects.requireNonNull(listener, "listener");
-    }
+  /**
+   * Sets the one listener that receives notices, replacing any earlier one.
+   *
+   * @param listener receives each published notice on the UI thread
+   */
+  public void setListener(Consumer<Notice> listener) {
+    this.listener = Objects.requireNonNull(listener, "listener");
+  }
 
-    /**
-     * Sends a notice to the listener. Safe to call from any thread.
-     *
-     * @param notice the notice to show
-     */
-    public void publish(Notice notice) {
-        Objects.requireNonNull(notice, "notice");
-        uiDispatcher.accept(() -> listener.accept(notice));
-    }
+  /**
+   * Sends a notice to the listener. Safe to call from any thread.
+   *
+   * @param notice the notice to show
+   */
+  public void publish(Notice notice) {
+    Objects.requireNonNull(notice, "notice");
+    uiDispatcher.accept(() -> listener.accept(notice));
+  }
 
-    private static void runOnFxThread(Runnable action) {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
-        } else {
-            Platform.runLater(action);
-        }
+  private static void runOnFxThread(Runnable action) {
+    if (Platform.isFxApplicationThread()) {
+      action.run();
+    } else {
+      Platform.runLater(action);
     }
+  }
 }

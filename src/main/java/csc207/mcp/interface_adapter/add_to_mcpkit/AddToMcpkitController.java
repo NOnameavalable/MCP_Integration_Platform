@@ -6,13 +6,13 @@ import java.util.Objects;
 
 /** Converts a server ID into use-case input using the caller's captured user ID. */
 public final class AddToMcpkitController {
-    private final AddToMcpkitInputBoundary interactor;
+  private final AddToMcpkitInputBoundary interactor;
 
-    public AddToMcpkitController(AddToMcpkitInputBoundary interactor) {
-        this.interactor = Objects.requireNonNull(interactor);
-    }
+  public AddToMcpkitController(AddToMcpkitInputBoundary interactor) {
+    this.interactor = Objects.requireNonNull(interactor);
+  }
 
-    public void execute(String userId, String serverId) {
-        interactor.excute(new AddToMcpkitInputData(userId, serverId));
-    }
+  public void execute(String userId, String serverId) {
+    interactor.excute(new AddToMcpkitInputData(userId, serverId));
+  }
 }

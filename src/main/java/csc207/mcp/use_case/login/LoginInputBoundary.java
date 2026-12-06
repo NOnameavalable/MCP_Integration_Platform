@@ -5,10 +5,10 @@ package csc207.mcp.use_case.login;
  * Controllers depend on this interface, which is implemented by the interactor.
  */
 public interface LoginInputBoundary {
-    /**
-     * Requests user authentication using the supplied login input data.
-     *
-     * @param data the input data for the login request
-     */
-    void excute(LoginInputData data);
+  /**
+   * Requests user authentication using the supplied login input data.
+   *
+   * @param data the input data for the login request
+   */
+  void excute(LoginInputData data);
 }

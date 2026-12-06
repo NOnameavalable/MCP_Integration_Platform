@@ -11,5 +11,5 @@ import java.time.Instant;
  * @param totalDurationMillis summed duration of those calls, in milliseconds
  */
 public record HourlyUsage(Instant hourStart, int callCount, int successCount,
-        long totalDurationMillis) {
+    long totalDurationMillis) {
 }

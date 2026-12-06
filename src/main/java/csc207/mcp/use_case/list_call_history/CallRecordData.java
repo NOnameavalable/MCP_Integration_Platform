@@ -14,12 +14,12 @@ import java.time.Instant;
  * @param outcome how the call ended
  */
 public record CallRecordData(Instant startedAt, String mcpName, String toolName,
-        String keyPrefix, long durationMillis, CallOutcome outcome) {
+    String keyPrefix, long durationMillis, CallOutcome outcome) {
 
-    /** Copies the fields outer layers need from {@code record}. */
-    public static CallRecordData from(CallRecord record) {
-        return new CallRecordData(record.getStartedAt(), record.getMcpName(),
-                record.getToolName(), record.getKeyPrefix(), record.getDurationMillis(),
-                CallOutcome.from(record.getOutcome()));
-    }
+  /** Copies the fields outer layers need from {@code record}. */
+  public static CallRecordData from(CallRecord record) {
+    return new CallRecordData(record.getStartedAt(), record.getMcpName(),
+        record.getToolName(), record.getKeyPrefix(), record.getDurationMillis(),
+        CallOutcome.from(record.getOutcome()));
+  }
 }

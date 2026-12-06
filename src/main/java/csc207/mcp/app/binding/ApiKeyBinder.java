@@ -14,80 +14,80 @@ import java.util.concurrent.Executor;
  * as toasts by the presenters, so the card's own message line only clears.
  */
 public final class ApiKeyBinder extends AsyncPageBinder {
-    private final ApiKeyCard view;
-    private final Session session;
-    private final CreateApiKeyController create;
-    private final RevokeApiKeyController revoke;
-    private final CreateApiKeyViewModel creation;
-    private final RevokeApiKeyViewModel revocation;
-    private final Runnable onRevokeFailure;
+  private final ApiKeyCard view;
+  private final Session session;
+  private final CreateApiKeyController create;
+  private final RevokeApiKeyController revoke;
+  private final CreateApiKeyViewModel creation;
+  private final RevokeApiKeyViewModel revocation;
+  private final Runnable onRevokeFailure;
 
-    /** Creates the production binder using a virtual thread for each request. */
-    public ApiKeyBinder(ApiKeyCard view, Session session,
-            CreateApiKeyController create, RevokeApiKeyController revoke,
-            CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation,
-            Runnable onCreateFailure, Runnable onRevokeFailure) {
-        this(view, session, create, revoke, creation, revocation,
-                onCreateFailure, onRevokeFailure, virtualExecutor("api-key-request"));
-    }
+  /** Creates the production binder using a virtual thread for each request. */
+  public ApiKeyBinder(ApiKeyCard view, Session session,
+      CreateApiKeyController create, RevokeApiKeyController revoke,
+      CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation,
+      Runnable onCreateFailure, Runnable onRevokeFailure) {
+    this(view, session, create, revoke, creation, revocation,
+        onCreateFailure, onRevokeFailure, virtualExecutor("api-key-request"));
+  }
 
-    /** Allows deterministic background execution in tests. */
-    public ApiKeyBinder(ApiKeyCard view, Session session,
-            CreateApiKeyController create, RevokeApiKeyController revoke,
-            CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation,
-            Runnable onCreateFailure, Runnable onRevokeFailure, Executor executor) {
-        super(executor, onCreateFailure);
-        this.view = Objects.requireNonNull(view);
-        this.session = Objects.requireNonNull(session);
-        this.create = Objects.requireNonNull(create);
-        this.revoke = Objects.requireNonNull(revoke);
-        this.creation = Objects.requireNonNull(creation);
-        this.revocation = Objects.requireNonNull(revocation);
-        this.onRevokeFailure = Objects.requireNonNull(onRevokeFailure);
-    }
+  /** Allows deterministic background execution in tests. */
+  public ApiKeyBinder(ApiKeyCard view, Session session,
+      CreateApiKeyController create, RevokeApiKeyController revoke,
+      CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation,
+      Runnable onCreateFailure, Runnable onRevokeFailure, Executor executor) {
+    super(executor, onCreateFailure);
+    this.view = Objects.requireNonNull(view);
+    this.session = Objects.requireNonNull(session);
+    this.create = Objects.requireNonNull(create);
+    this.revoke = Objects.requireNonNull(revoke);
+    this.creation = Objects.requireNonNull(creation);
+    this.revocation = Objects.requireNonNull(revocation);
+    this.onRevokeFailure = Objects.requireNonNull(onRevokeFailure);
+  }
 
-    @Override
-    public void bind() {
-        creation.setOnKeyCreated(view::showCreatedKey);
-        creation.stateProperty().addListener((observable, before, result) -> {
-            view.showKeyProgress(false, false);
-            if (result.isSuccessful()) {
-                view.showKeyMetadata(result.getKeyId(), result.getDisplayPrefix(),
-                        result.getCreatedAt());
-                view.showMessage("");
-            } else {
-                view.showMessage(result.getErrorMessage());
-            }
-        });
-        revocation.stateProperty().addListener((observable, before, result) -> {
-            view.showKeyProgress(false, false);
-            if (result.isSuccessful()) {
-                view.clearRevokeKeyId();
-                view.showMessage("");
-            } else {
-                view.showMessage(result.getErrorMessage());
-            }
-        });
-        view.setOnCreateKey(() -> {
-            String owner = session.getUserId();
-            if (owner == null) {
-                return;
-            }
-            view.showMessage("");
-            view.showKeyProgress(true, false);
-            runAsync(() -> create.execute(owner));
-        });
-        view.setOnRevokeKey(id -> {
-            String owner = session.getUserId();
-            if (owner == null) {
-                return;
-            }
-            view.showMessage("");
-            view.showKeyProgress(false, true);
-            runAsync(() -> revoke.execute(owner, id), onRevokeFailure);
-        });
-        // A different user must not see the previous user's key details or messages.
-        session.addAuthStateListener(loggedIn -> view.reset());
-        view.reset();
-    }
+  @Override
+  public void bind() {
+    creation.setOnKeyCreated(view::showCreatedKey);
+    creation.stateProperty().addListener((observable, before, result) -> {
+      view.showKeyProgress(false, false);
+      if (result.isSuccessful()) {
+        view.showKeyMetadata(result.getKeyId(), result.getDisplayPrefix(),
+            result.getCreatedAt());
+        view.showMessage("");
+      } else {
+        view.showMessage(result.getErrorMessage());
+      }
+    });
+    revocation.stateProperty().addListener((observable, before, result) -> {
+      view.showKeyProgress(false, false);
+      if (result.isSuccessful()) {
+        view.clearRevokeKeyId();
+        view.showMessage("");
+      } else {
+        view.showMessage(result.getErrorMessage());
+      }
+    });
+    view.setOnCreateKey(() -> {
+      String owner = session.getUserId();
+      if (owner == null) {
+        return;
+      }
+      view.showMessage("");
+      view.showKeyProgress(true, false);
+      runAsync(() -> create.execute(owner));
+    });
+    view.setOnRevokeKey(id -> {
+      String owner = session.getUserId();
+      if (owner == null) {
+        return;
+      }
+      view.showMessage("");
+      view.showKeyProgress(false, true);
+      runAsync(() -> revoke.execute(owner, id), onRevokeFailure);
+    });
+    // A different user must not see the previous user's key details or messages.
+    session.addAuthStateListener(loggedIn -> view.reset());
+    view.reset();
+  }
 }

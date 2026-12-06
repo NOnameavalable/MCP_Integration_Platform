@@ -6,9 +6,9 @@ import java.util.List;
 
 /** Reads a user's gateway call history and hourly usage totals. */
 public interface ListCallHistoryDataAccessInterface {
-    /** Returns at most {@code limit} of the user's calls, newest first. */
-    List<CallRecord> getRecentCallRecords(String userId, int limit);
+  /** Returns at most {@code limit} of the user's calls, newest first. */
+  List<CallRecord> getRecentCallRecords(String userId, int limit);
 
-    /** Returns the user's hourly totals for hours starting at or after {@code since}. */
-    List<HourlyUsage> getHourlyUsage(String userId, Instant since);
+  /** Returns the user's hourly totals for hours starting at or after {@code since}. */
+  List<HourlyUsage> getHourlyUsage(String userId, Instant since);
 }
