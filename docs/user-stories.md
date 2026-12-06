@@ -18,26 +18,30 @@ As a logged-in user, I want to create an API key so that I can connect an MCP-co
 
 As a logged-in user, I want to revoke an API key I own so that it can no longer authorize access when it is leaked or no longer needed.
 
-### User Story 5: Browse and Search Marketplace
+### User Story 5: Browse Marketplace
 
-As a user, I want to browse the marketplace and search server names by keyword so that I can find MCP servers and inspect their tools before choosing what to add to my MCP kit.
+As a user, I want to browse the marketplace so that I can see the available MCP servers and inspect their tools before choosing what to add to my MCP kit.
 
-### User Story 6: Add to MCP kit
+### User Story 6: Search Marketplace
+
+As a user, I want to search server names by keyword so that I can quickly find a specific MCP server without scrolling through the whole marketplace.
+
+### User Story 7: Add to MCP kit
 
 As a logged-in user, I want to add a server from the marketplace to my MCP kit, so that I can call its tools with my key afterwards.
 
-### User Story 7: List MCP kit
+### User Story 8: List MCP kit
 
 As a logged-in user, I want to view my saved MCP kit servers and their tools so that I know what is available through my platform key.
 
-### User Story 8: Remove from MCP kit
+### User Story 9: Remove from MCP kit
 
 As a logged-in user, I want to remove a server from my MCP kit, so that my key can no longer call tools I don't need.
 
-### User Story 9: Invoke Tools
+### User Story 10: Invoke Tools
 
-As a user who has configured my API key in an MCP-compatible client, I want my AI assistant to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
+As a user who has configured my API key in an AI agent, I want my AI agent to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
 
-### User Story 10: View Usage History
+### User Story 11: View Usage History
 
 As a signed-in user, I want to see recent tool calls and their usage statistics so that I can check how my MCP tools are being used.

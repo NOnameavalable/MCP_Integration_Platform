@@ -4,10 +4,10 @@
 
 ### Team Members
 
-- Bingyi Li (`NOnameavalable`) — Marketplace and desktop UI.
-- Zhiyi Zhang (`Zhiyi1214`) — Gateway, persistence, and Usage.
+- Bingyi Li (`NOnameavalable`) — Marketplace, MCP kit listing and adding, and desktop UI.
+- Zhiyi Zhang (`Zhiyi1214`) — Gateway, persistence, removing from MCP kit, and Usage.
 - Mingyang Xu (`Savannah278`) — Signup, API key management, and Account integration.
-- Jiaheng Wu (`AaaaRs`) — Login, marketplace search, and adding to MCP kit.
+- Jiaheng Wu (`AaaaRs`) — Login and marketplace search.
 
 [Team Contract](TeamContract.md)
 
@@ -43,27 +43,31 @@ As a logged-in user, I want to create an API key so that I can connect an MCP-co
 
 As a logged-in user, I want to revoke an API key I own so that it can no longer authorize access when it is leaked or no longer needed.
 
-### User Story 5: Browse and Search Marketplace
+### User Story 5: Browse Marketplace
 
-As a user, I want to browse the marketplace and search server names by keyword so that I can find MCP servers and inspect their tools before choosing what to add to my MCP kit.
+As a user, I want to browse the marketplace so that I can see the available MCP servers and inspect their tools before choosing what to add to my MCP kit.
 
-### User Story 6: Add to MCP kit
+### User Story 6: Search Marketplace
+
+As a user, I want to search server names by keyword so that I can quickly find a specific MCP server without scrolling through the whole marketplace.
+
+### User Story 7: Add to MCP kit
 
 As a logged-in user, I want to add a server from the marketplace to my MCP kit, so that I can call its tools with my key afterwards.
 
-### User Story 7: List MCP kit
+### User Story 8: List MCP kit
 
 As a logged-in user, I want to view my saved MCP kit servers and their tools so that I know what is available through my platform key.
 
-### User Story 8: Remove from MCP kit
+### User Story 9: Remove from MCP kit
 
 As a logged-in user, I want to remove a server from my MCP kit, so that my key can no longer call tools I don't need.
 
-### User Story 9: Invoke Tools
+### User Story 10: Invoke Tools
 
-As a user who has configured my API key in an MCP-compatible client, I want my AI assistant to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
+As a user who has configured my API key in an AI agent, I want my AI agent to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
 
-### User Story 10: View Usage History
+### User Story 11: View Usage History
 
 As a signed-in user, I want to see recent tool calls and their usage statistics so that I can check how my MCP tools are being used.
 
@@ -79,8 +83,8 @@ As a signed-in user, I want to see recent tool calls and their usage statistics 
 | [4. Revoke API Key](docs/use-cases.md#use-case-4-revoke-api-key) | Mingyang Xu |
 | [5. Load Marketplace Catalog](docs/use-cases.md#use-case-5-load-marketplace-catalog) | Bingyi Li |
 | [6. Search Marketplace](docs/use-cases.md#use-case-6-search-marketplace) | Jiaheng Wu |
-| [7. Add to MCP kit](docs/use-cases.md#use-case-7-add-to-mcp-kit) | Jiaheng Wu |
-| [8. List MCP kit](docs/use-cases.md#use-case-8-list-mcp-kit) | Zhiyi Zhang |
+| [7. Add to MCP kit](docs/use-cases.md#use-case-7-add-to-mcp-kit) | Bingyi Li |
+| [8. List MCP kit](docs/use-cases.md#use-case-8-list-mcp-kit) | Bingyi Li |
 | [9. Remove from MCP kit](docs/use-cases.md#use-case-9-remove-from-mcp-kit) | Zhiyi Zhang |
 | [10. Invoke Tools](docs/use-cases.md#use-case-10-invoke-tools) | Zhiyi Zhang |
 | [11. View Usage History](docs/use-cases.md#use-case-11-view-usage-history) | Zhiyi Zhang |
@@ -95,10 +99,10 @@ review calls, and revoke the key in Gateway when finished.
 
 | Team member | Representative MVP use case |
 | --- | --- |
-| Bingyi Li | [5. Load Marketplace Catalog](docs/use-cases.md#use-case-5-load-marketplace-catalog) |
+| Bingyi Li | [7. Add to MCP kit](docs/use-cases.md#use-case-7-add-to-mcp-kit) |
 | Zhiyi Zhang | [10. Invoke Tools](docs/use-cases.md#use-case-10-invoke-tools) |
 | Mingyang Xu | [1. Signup](docs/use-cases.md#use-case-1-signup) |
-| Jiaheng Wu | [7. Add to MCP kit](docs/use-cases.md#use-case-7-add-to-mcp-kit) |
+| Jiaheng Wu | [2. Login](docs/use-cases.md#use-case-2-login) |
 
 The sidebar **Account** button displays the signed-in user’s name and email.
 **Gateway** displays the endpoint and client setup examples. Keep the full API key

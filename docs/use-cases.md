@@ -127,7 +127,7 @@
 
 ### Use Case 5: Load Marketplace Catalog
 
-- **Related user story:** [User Story 5](../README.md#user-story-5-browse-and-search-marketplace).
+- **Related user story:** [User Story 5](../README.md#user-story-5-browse-marketplace).
 - **Lead:** Bingyi Li.
 - **Primary actor:** A visitor or logged-in user.
 - **Goal:** Browse available MCP servers and their tools.
@@ -150,7 +150,7 @@
 
 ### Use Case 6: Search Marketplace
 
-- **Related user story:** [User Story 5](../README.md#user-story-5-browse-and-search-marketplace).
+- **Related user story:** [User Story 6](../README.md#user-story-6-search-marketplace).
 - **Lead:** Jiaheng Wu.
 - **Primary actor:** A visitor or logged-in user.
 - **Goal:** Find servers by a keyword in their names.
@@ -174,8 +174,8 @@
 
 ### Use Case 7: Add to MCP kit
 
-- **Related user story:** [User Story 6](../README.md#user-story-6-add-to-mcp-kit).
-- **Lead:** Jiaheng Wu.
+- **Related user story:** [User Story 7](../README.md#user-story-7-add-to-mcp-kit).
+- **Lead:** Bingyi Li.
 - **Primary actor:** A logged-in user.
 - **Goal:** Save a marketplace server in the personal MCP kit.
 - **Preconditions:** The user is logged in and the selected server is in the catalog.
@@ -194,13 +194,13 @@
 
 - **Not logged in:** The user must log in before adding.
 - **No server selected or missing records:** The system rejects the request.
-- **Already added:** The saved association is not duplicated.
+- **Already added:** The saved association is not duplicated, and the user is told the server is already in their MCP kit.
 - **Storage unavailable:** The system reports failure; it does not report a successful addition.
 
 ### Use Case 8: List MCP kit
 
-- **Related user story:** [User Story 7](../README.md#user-story-7-list-mcp-kit).
-- **Lead:** Zhiyi Zhang.
+- **Related user story:** [User Story 8](../README.md#user-story-8-list-mcp-kit).
+- **Lead:** Bingyi Li.
 - **Primary actor:** A logged-in user.
 - **Goal:** See the saved servers and tools in the personal MCP kit.
 - **Preconditions:** The user is logged in.
@@ -222,13 +222,13 @@
 
 ### Use Case 9: Remove from MCP kit
 
-- **Related user story:** [User Story 8](../README.md#user-story-8-remove-from-mcp-kit).
+- **Related user story:** [User Story 9](../README.md#user-story-9-remove-from-mcp-kit).
 - **Lead:** Zhiyi Zhang.
 - **Primary actor:** A logged-in user.
 - **Goal:** Remove an unwanted server from the personal MCP kit.
 - **Preconditions:** The user is logged in and has a saved MCP kit.
 - **Trigger:** The user requests removal of a server.
-- **Success postconditions:** The server association is removed and the updated MCP kit is returned; the catalog entry remains available to other users.
+- **Success postconditions:** The server association is removed and the updated MCP kit is returned; the server remains in the marketplace.
 - **Failure postconditions:** Invalid removal requests do not report success.
 
 **Main success scenario**
@@ -246,36 +246,36 @@
 
 ### Use Case 10: Invoke Tools
 
-- **Related user story:** [User Story 9](../README.md#user-story-9-invoke-tools).
+- **Related user story:** [User Story 10](../README.md#user-story-10-invoke-tools).
 - **Lead:** Zhiyi Zhang.
-- **Primary actor:** A user operating an MCP-compatible AI client.
+- **Primary actor:** A user operating an AI agent.
 - **Goal:** Call a tool in the saved MCP kit through the platform gateway.
-- **Preconditions:** The client has a valid active platform API key and the gateway is running; for a successful tool call, the requested tool's server is reachable.
-- **Trigger:** The client requests the tool list or calls a tool.
-- **Success postconditions:** The client receives MCP kit tool information or the downstream tool result.
+- **Preconditions:** The AI agent has a valid active platform API key and the gateway is running; for a successful tool call, the requested tool's server is reachable.
+- **Trigger:** The AI agent requests the tool list or calls a tool.
+- **Success postconditions:** The AI agent receives MCP kit tool information or the downstream tool result. Each routed tool call, successful or not, is recorded in the owner's call history (see Use Case 11).
 - **Failure postconditions:** Failed authorization or tool calls return errors instead of a successful result.
 
 **Main success scenario**
 
-1. The user configures the client with the gateway endpoint and their API key.
-2. The client connects to the gateway.
+1. The user configures the AI agent with the gateway endpoint and their API key.
+2. The AI agent connects to the gateway.
 3. The gateway validates the key and identifies its owner.
-4. The client requests available tools; the gateway returns tools from that owner's MCP kit.
-5. The client submits a tool name and arguments.
+4. The AI agent requests available tools; the gateway returns tools from that owner's MCP kit.
+5. The AI agent submits a tool name and arguments.
 6. The platform finds the tool in the owner's MCP kit and calls its server.
-7. The gateway returns the tool result to the client.
+7. The gateway returns the tool result to the AI agent.
 
 **Alternative and failure scenarios**
 
 - **Missing, invalid, or revoked key:** Access is rejected.
-- **Unknown tool or invalid arguments:** The client receives an appropriate error.
-- **Malformed or unsupported protocol request:** The client receives a protocol error.
-- **Downstream unavailable or timed out:** The client receives a failure response.
+- **Unknown tool or invalid arguments:** The AI agent receives an appropriate error.
+- **Malformed or unsupported protocol request:** The AI agent receives a protocol error.
+- **Downstream unavailable or timed out:** The AI agent receives a failure response.
 - **Empty MCP kit:** The tool list is empty.
 
 ### Use Case 11: View Usage History
 
-- **Related user story:** [User Story 10](../README.md#user-story-10-view-usage-history).
+- **Related user story:** [User Story 11](../README.md#user-story-11-view-usage-history).
 - **Lead:** Zhiyi Zhang.
 - **Primary actor:** A logged-in user.
 - **Goal:** Review recent gateway tool calls and their usage statistics.
