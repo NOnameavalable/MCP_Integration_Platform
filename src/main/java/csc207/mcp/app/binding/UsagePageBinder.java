@@ -9,8 +9,9 @@ import java.util.concurrent.Executor;
 
 /**
  * Connects the Usage page to the session and call history loading. History loads whenever the
- * page is opened and on Refresh; the navigator only opens the page for a signed-in user. Each load covers both usage ranges, so switching
- * between them is handled by the page and loads nothing.
+ * page is opened and on Refresh; the navigator only opens the page for a signed-in user. Each
+ * load covers both usage ranges, so switching between them is handled by the page and loads
+ * nothing.
  */
 public final class UsagePageBinder extends AsyncPageBinder {
   private final UsageContent view;

@@ -58,12 +58,12 @@ public final class McpkitPageBinder extends AsyncPageBinder {
   }
 
   private void handleRemoveMcp(McpData mcp) {
-    if (mcp == null || !session.isLoggedIn()) {
+    if (mcp == null) {
       return;
     }
     String userId = session.getUserId();
     String mcpId = mcp.mcpId();
-    if (userId == null || userId.isBlank() || mcpId == null || mcpId.isBlank()) {
+    if (userId == null || mcpId == null || mcpId.isBlank()) {
       return;
     }
     var request = removeRequests.apply(guardedUiUpdates(() -> userId.equals(session.getUserId())));

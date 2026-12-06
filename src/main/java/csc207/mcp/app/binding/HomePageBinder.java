@@ -99,17 +99,14 @@ public final class HomePageBinder extends AsyncPageBinder {
     if (mcp == null) {
       return;
     }
-    if (!session.isLoggedIn()) {
+    // Session only holds a non-blank user ID, and only while signed in.
+    String userId = session.getUserId();
+    if (userId == null) {
       showLogin.run();
       return;
     }
     String serverId = mcp.mcpId();
     if (addedMcpIds.contains(serverId)) {
-      return;
-    }
-    String userId = session.getUserId();
-    if (userId == null || userId.isBlank()) {
-      showLogin.run();
       return;
     }
     var request = addRequests.apply(guardedUiUpdates(() -> userId.equals(session.getUserId())));
