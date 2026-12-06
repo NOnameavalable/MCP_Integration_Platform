@@ -11,8 +11,8 @@ import java.time.Instant;
  */
 public record UsageSlot(Instant start, int successCount, int failureCount) {
 
-    /** Returns all calls in the slot. */
-    public int callCount() {
-        return successCount + failureCount;
-    }
+  /** Returns all calls in the slot. */
+  public int callCount() {
+    return successCount + failureCount;
+  }
 }

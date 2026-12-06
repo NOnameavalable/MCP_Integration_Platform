@@ -16,136 +16,136 @@ import java.util.List;
 
 /** SQLite DAO for user mcpkits and MCP server catalog lookups. */
 public class SqliteMcpkitDataAccessObject
-        implements ListMcpkitDataAccessInterface, RemoveFromMcpkitDataAccessInterface,
-        AddToMcpkitDataAccessInterface {
-    private final SqliteDatabaseManager dbManager;
+    implements ListMcpkitDataAccessInterface, RemoveFromMcpkitDataAccessInterface,
+    AddToMcpkitDataAccessInterface {
+  private final SqliteDatabaseManager dbManager;
 
-    public SqliteMcpkitDataAccessObject(SqliteDatabaseManager dbManager) {
-        this.dbManager = dbManager;
+  public SqliteMcpkitDataAccessObject(SqliteDatabaseManager dbManager) {
+    this.dbManager = dbManager;
+  }
+
+  @Override
+  public boolean exists(String userId, String serverId) {
+    String sql = "SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE user_id = ?) "
+        + "AND EXISTS (SELECT 1 FROM mcp_servers WHERE mcp_id = ?)";
+    try (Connection conn = dbManager.getConnection();
+        PreparedStatement ps = conn.prepareStatement(sql)) {
+      ps.setString(1, userId);
+      ps.setString(2, serverId);
+      try (ResultSet rs = ps.executeQuery()) {
+        return rs.next();
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException("Failed to check whether the user and MCP server exist", e);
     }
+  }
 
-    @Override
-    public boolean exists(String userId, String serverId) {
-        String sql = "SELECT 1 WHERE EXISTS (SELECT 1 FROM users WHERE user_id = ?) "
-                + "AND EXISTS (SELECT 1 FROM mcp_servers WHERE mcp_id = ?)";
-        try (Connection conn = dbManager.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, userId);
-            ps.setString(2, serverId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Failed to check whether the user and MCP server exist", e);
+  /**
+   * Inserts the association and reads the MCP kit back in one transaction on one connection, so
+   * the returned list always includes this save.
+   */
+  @Override
+  public List<McpServer> save(String userId, String serverId) {
+    String sql = "INSERT INTO user_mcpkit (user_id, mcp_id) VALUES (?, ?) "
+        + "ON CONFLICT(user_id, mcp_id) DO NOTHING";
+    try (Connection conn = dbManager.getConnection()) {
+      boolean autoCommit = conn.getAutoCommit();
+      conn.setAutoCommit(false);
+      try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, userId);
+        ps.setString(2, serverId);
+        if (ps.executeUpdate() == 0) {
+          conn.rollback();
+          throw new IllegalArgumentException("This MCP server is already in your MCP kit.");
         }
+        List<McpServer> mcpkit = getMcpkitByUserId(conn, userId);
+        conn.commit();
+        return mcpkit;
+      } catch (SQLException e) {
+        conn.rollback();
+        throw e;
+      } finally {
+        conn.setAutoCommit(autoCommit);
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException("Failed to save the MCP kit association", e);
     }
+  }
 
-    /**
-     * Inserts the association and reads the MCP kit back in one transaction on one connection, so
-     * the returned list always includes this save.
-     */
-    @Override
-    public List<McpServer> save(String userId, String serverId) {
-        String sql = "INSERT INTO user_mcpkit (user_id, mcp_id) VALUES (?, ?) "
-                + "ON CONFLICT(user_id, mcp_id) DO NOTHING";
-        try (Connection conn = dbManager.getConnection()) {
-            boolean autoCommit = conn.getAutoCommit();
-            conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, userId);
-                ps.setString(2, serverId);
-                if (ps.executeUpdate() == 0) {
-                    conn.rollback();
-                    throw new IllegalArgumentException("This MCP server is already in your MCP kit.");
-                }
-                List<McpServer> mcpkit = getMcpkitByUserId(conn, userId);
-                conn.commit();
-                return mcpkit;
-            } catch (SQLException e) {
-                conn.rollback();
-                throw e;
-            } finally {
-                conn.setAutoCommit(autoCommit);
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Failed to save the MCP kit association", e);
+  private void loadToolsForServer(Connection conn, McpServer server) throws SQLException {
+    String sql = "SELECT name, description, parameters_json FROM tools WHERE mcp_id = ?";
+
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+      ps.setString(1, server.getMcpId());
+      try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+          String inputSchema = rs.getString("parameters_json");
+          server.addTool(new Tool(
+              rs.getString("name"),
+              rs.getString("description"),
+              inputSchema));
         }
+      }
     }
+  }
 
-    private void loadToolsForServer(Connection conn, McpServer server) throws SQLException {
-        String sql = "SELECT name, description, parameters_json FROM tools WHERE mcp_id = ?";
+  @Override
+  public List<McpServer> getMcpkitByUserId(String userId) {
+    try (Connection conn = dbManager.getConnection()) {
+      return getMcpkitByUserId(conn, userId);
+    } catch (SQLException e) {
+      throw new IllegalStateException("Failed to get MCPkits by user ID", e);
+    }
+  }
 
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, server.getMcpId());
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    String inputSchema = rs.getString("parameters_json");
-                    server.addTool(new Tool(
-                            rs.getString("name"),
-                            rs.getString("description"),
-                            inputSchema));
-                }
-            }
+  private List<McpServer> getMcpkitByUserId(Connection conn, String userId) throws SQLException {
+    String sql = "SELECT m.mcp_id, m.name, m.description, m.url "
+        + "FROM user_mcpkit um "
+        + "JOIN mcp_servers m ON um.mcp_id = m.mcp_id "
+        + "WHERE um.user_id = ?";
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+      ps.setString(1, userId);
+      try (ResultSet rs = ps.executeQuery()) {
+        List<McpServer> servers = new ArrayList<>();
+        while (rs.next()) {
+          McpServer server = new McpServer(
+              rs.getString("name"),
+              rs.getString("description"),
+              rs.getString("mcp_id"),
+              rs.getString("url"));
+          loadToolsForServer(conn, server);
+          servers.add(server);
         }
+        return servers;
+      }
     }
+  }
 
-    @Override
-    public List<McpServer> getMcpkitByUserId(String userId) {
-        try (Connection conn = dbManager.getConnection()) {
-            return getMcpkitByUserId(conn, userId);
-        } catch (SQLException e) {
-            throw new IllegalStateException("Failed to get MCPkits by user ID", e);
-        }
+  /**
+   * Deletes the association and reads the MCP kit back in one transaction on one connection, so
+   * the returned list always reflects this delete.
+   */
+  @Override
+  public RemoveResult removeFromUserMcpkit(String userId, String mcpId) {
+    String sql = "DELETE FROM user_mcpkit WHERE user_id = ? AND mcp_id = ?";
+    try (Connection conn = dbManager.getConnection()) {
+      boolean autoCommit = conn.getAutoCommit();
+      conn.setAutoCommit(false);
+      try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, userId);
+        ps.setString(2, mcpId);
+        boolean removed = ps.executeUpdate() > 0;
+        List<McpServer> mcpkit = getMcpkitByUserId(conn, userId);
+        conn.commit();
+        return new RemoveResult(removed, mcpkit);
+      } catch (SQLException e) {
+        conn.rollback();
+        throw e;
+      } finally {
+        conn.setAutoCommit(autoCommit);
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException("Failed to remove MCP from user's MCPkit", e);
     }
-
-    private List<McpServer> getMcpkitByUserId(Connection conn, String userId) throws SQLException {
-        String sql = "SELECT m.mcp_id, m.name, m.description, m.url "
-                + "FROM user_mcpkit um "
-                + "JOIN mcp_servers m ON um.mcp_id = m.mcp_id "
-                + "WHERE um.user_id = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                List<McpServer> servers = new ArrayList<>();
-                while (rs.next()) {
-                    McpServer server = new McpServer(
-                            rs.getString("name"),
-                            rs.getString("description"),
-                            rs.getString("mcp_id"),
-                            rs.getString("url"));
-                    loadToolsForServer(conn, server);
-                    servers.add(server);
-                }
-                return servers;
-            }
-        }
-    }
-
-    /**
-     * Deletes the association and reads the MCP kit back in one transaction on one connection, so
-     * the returned list always reflects this delete.
-     */
-    @Override
-    public RemoveResult removeFromUserMcpkit(String userId, String mcpId) {
-        String sql = "DELETE FROM user_mcpkit WHERE user_id = ? AND mcp_id = ?";
-        try (Connection conn = dbManager.getConnection()) {
-            boolean autoCommit = conn.getAutoCommit();
-            conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, userId);
-                ps.setString(2, mcpId);
-                boolean removed = ps.executeUpdate() > 0;
-                List<McpServer> mcpkit = getMcpkitByUserId(conn, userId);
-                conn.commit();
-                return new RemoveResult(removed, mcpkit);
-            } catch (SQLException e) {
-                conn.rollback();
-                throw e;
-            } finally {
-                conn.setAutoCommit(autoCommit);
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Failed to remove MCP from user's MCPkit", e);
-        }
-    }
+  }
 }

@@ -5,10 +5,10 @@ package csc207.mcp.use_case.search_market;
  * Controllers depend on this interface, which is implemented by the interactor.
  */
 public interface SearchMarketInputBoundary {
-    /**
-     * Requests a search for marketplace servers using the supplied input data.
-     *
-     * @param data the input data for the marketplace search
-     */
-    void excute(SearchMarketInputData data);
+  /**
+   * Requests a search for marketplace servers using the supplied input data.
+   *
+   * @param data the input data for the marketplace search
+   */
+  void excute(SearchMarketInputData data);
 }

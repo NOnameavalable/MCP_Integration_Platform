@@ -9,29 +9,29 @@ import java.util.Objects;
  * and email.
  */
 public final class AccountButtonBinder implements PageBinder {
-    private final AccountButton view;
-    private final Session session;
-    private final Runnable showLogin;
+  private final AccountButton view;
+  private final Session session;
+  private final Runnable showLogin;
 
-    /** Creates a binder for {@code view}. */
-    public AccountButtonBinder(AccountButton view, Session session, Runnable showLogin) {
-        this.view = Objects.requireNonNull(view);
-        this.session = Objects.requireNonNull(session);
-        this.showLogin = Objects.requireNonNull(showLogin);
-    }
+  /** Creates a binder for {@code view}. */
+  public AccountButtonBinder(AccountButton view, Session session, Runnable showLogin) {
+    this.view = Objects.requireNonNull(view);
+    this.session = Objects.requireNonNull(session);
+    this.showLogin = Objects.requireNonNull(showLogin);
+  }
 
-    @Override
-    public void bind() {
-        view.setOnLogin(showLogin);
-        session.addAuthStateListener(loggedIn -> render());
-        render();
-    }
+  @Override
+  public void bind() {
+    view.setOnLogin(showLogin);
+    session.addAuthStateListener(loggedIn -> render());
+    render();
+  }
 
-    private void render() {
-        if (session.isLoggedIn()) {
-            view.showSignedIn(session.getUsername(), session.getEmail());
-        } else {
-            view.showSignedOut();
-        }
+  private void render() {
+    if (session.isLoggedIn()) {
+      view.showSignedIn(session.getUsername(), session.getEmail());
+    } else {
+      view.showSignedOut();
     }
+  }
 }

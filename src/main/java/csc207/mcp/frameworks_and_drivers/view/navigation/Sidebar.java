@@ -7,10 +7,10 @@ import javafx.scene.layout.VBox;
  */
 public abstract class Sidebar extends VBox {
 
-    /**
-     * Initializes the sidebar with the shared {@code sidebar} style class.
-     */
-    protected Sidebar() {
-        getStyleClass().add("sidebar");
-    }
+  /**
+   * Initializes the sidebar with the shared {@code sidebar} style class.
+   */
+  protected Sidebar() {
+    getStyleClass().add("sidebar");
+  }
 }

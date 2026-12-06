@@ -16,56 +16,56 @@ import javafx.stage.Stage;
  * a toast of one type so the look, stacking, auto-close and close button can be checked by eye.
  */
 public final class ToastPreview {
-    private ToastPreview() { }
+  private ToastPreview() { }
 
-    /** Opens the preview window. */
-    public static void main(String[] args) {
-        System.setProperty("javafx.enablePreview", "true");
-        Application.launch(PreviewApp.class, args);
+  /** Opens the preview window. */
+  public static void main(String[] args) {
+    System.setProperty("javafx.enablePreview", "true");
+    Application.launch(PreviewApp.class, args);
+  }
+
+  /** JavaFX application hosting the preview. */
+  public static final class PreviewApp extends Application {
+    private int count;
+
+    @Override
+    public void start(Stage stage) {
+      ToastStack toasts = new ToastStack();
+
+      Button success = new Button("Show success");
+      success.setOnAction(event -> toasts.show(ToastType.SUCCESS,
+          "Account created " + next(), "You can now log in with your username or email."));
+      Button info = new Button("Show info");
+      info.setOnAction(event -> toasts.show(ToastType.INFO,
+          "Already added " + next(), "This server is already in your MCP kit."));
+      Button error = new Button("Show error");
+      error.setOnAction(event -> toasts.show(ToastType.ERROR,
+          "Couldn't add server " + next(),
+          "Check your connection and try again."));
+      Button titleOnly = new Button("Title only");
+      titleOnly.setOnAction(event -> toasts.show(ToastType.SUCCESS, "Saved " + next(), ""));
+
+      Label hint = new Label("Every toast closes after 4 s (hover to pause). "
+          + "At most 3 are shown.");
+      hint.setWrapText(true);
+      hint.setMaxWidth(420);
+      VBox page = new VBox(16, hint, new HBox(8, success, info, error, titleOnly));
+      page.setAlignment(Pos.CENTER);
+      page.setStyle("-fx-padding: 24;");
+
+      StackPane root = new StackPane(page, toasts);
+      root.getStyleClass().add("root-pane");
+      Scene scene = new Scene(root, 1000, 700);
+      scene.getStylesheets().add(Objects.requireNonNull(
+          PreviewApp.class.getResource("/styles/background.css"),
+          "Missing /styles/background.css").toExternalForm());
+      stage.setTitle("Toast preview");
+      stage.setScene(scene);
+      stage.show();
     }
 
-    /** JavaFX application hosting the preview. */
-    public static final class PreviewApp extends Application {
-        private int count;
-
-        @Override
-        public void start(Stage stage) {
-            ToastStack toasts = new ToastStack();
-
-            Button success = new Button("Show success");
-            success.setOnAction(event -> toasts.show(ToastType.SUCCESS,
-                    "Account created " + next(), "You can now log in with your username or email."));
-            Button info = new Button("Show info");
-            info.setOnAction(event -> toasts.show(ToastType.INFO,
-                    "Already added " + next(), "This server is already in your MCP kit."));
-            Button error = new Button("Show error");
-            error.setOnAction(event -> toasts.show(ToastType.ERROR,
-                    "Couldn't add server " + next(),
-                    "Check your connection and try again."));
-            Button titleOnly = new Button("Title only");
-            titleOnly.setOnAction(event -> toasts.show(ToastType.SUCCESS, "Saved " + next(), ""));
-
-            Label hint = new Label("Every toast closes after 4 s (hover to pause). "
-                    + "At most 3 are shown.");
-            hint.setWrapText(true);
-            hint.setMaxWidth(420);
-            VBox page = new VBox(16, hint, new HBox(8, success, info, error, titleOnly));
-            page.setAlignment(Pos.CENTER);
-            page.setStyle("-fx-padding: 24;");
-
-            StackPane root = new StackPane(page, toasts);
-            root.getStyleClass().add("root-pane");
-            Scene scene = new Scene(root, 1000, 700);
-            scene.getStylesheets().add(Objects.requireNonNull(
-                    PreviewApp.class.getResource("/styles/background.css"),
-                    "Missing /styles/background.css").toExternalForm());
-            stage.setTitle("Toast preview");
-            stage.setScene(scene);
-            stage.show();
-        }
-
-        private String next() {
-            return "#" + (++count);
-        }
+    private String next() {
+      return "#" + (++count);
     }
+  }
 }

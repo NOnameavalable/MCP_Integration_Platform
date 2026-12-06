@@ -4,13 +4,13 @@ import csc207.mcp.use_case.mcp_data.McpData;
 import java.util.List;
 
 public final class LoadMcpsOutputData {
-    private final List<McpData> mcps;
+  private final List<McpData> mcps;
 
-    public LoadMcpsOutputData(List<McpData> mcps) {
-        this.mcps = List.copyOf(mcps);
-    }
+  public LoadMcpsOutputData(List<McpData> mcps) {
+    this.mcps = List.copyOf(mcps);
+  }
 
-    public List<McpData> getMcps() {
-        return mcps;
-    }
+  public List<McpData> getMcps() {
+    return mcps;
+  }
 }

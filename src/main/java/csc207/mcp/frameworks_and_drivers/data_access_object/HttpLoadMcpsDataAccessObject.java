@@ -11,43 +11,43 @@ import org.json.JSONObject;
 
 /** Client-side HTTP DAO for loading all marketplace MCP servers. */
 public final class HttpLoadMcpsDataAccessObject implements LoadMcpsDataAccessInterface {
-    private final HttpDbClient client;
+  private final HttpDbClient client;
 
-    public HttpLoadMcpsDataAccessObject(HttpDbClient client) {
-        this.client = Objects.requireNonNull(client, "client must not be null");
-    }
+  public HttpLoadMcpsDataAccessObject(HttpDbClient client) {
+    this.client = Objects.requireNonNull(client, "client must not be null");
+  }
 
-    @Override
-    public List<Mcp> loadAllMcps() {
-        JSONObject res = client.post("/db/mcps/load-all", new JSONObject());
-        JSONArray array = res.getJSONArray("mcps");
-        List<Mcp> mcps = new ArrayList<>(array.length());
-        for (int i = 0; i < array.length(); i++) {
-            mcps.add(fromJson(array.getJSONObject(i)));
-        }
-        return mcps;
+  @Override
+  public List<Mcp> loadAllMcps() {
+    JSONObject res = client.post("/db/mcps/load-all", new JSONObject());
+    JSONArray array = res.getJSONArray("mcps");
+    List<Mcp> mcps = new ArrayList<>(array.length());
+    for (int i = 0; i < array.length(); i++) {
+      mcps.add(fromJson(array.getJSONObject(i)));
     }
+    return mcps;
+  }
 
-    private static Mcp fromJson(JSONObject obj) {
-        JSONArray toolsArray = obj.getJSONArray("tools");
-        List<Tool> tools = new ArrayList<>(toolsArray.length());
-        for (int i = 0; i < toolsArray.length(); i++) {
-            JSONObject toolObj = toolsArray.getJSONObject(i);
-            String inputSchema = readInputSchema(toolObj);
-            tools.add(new Tool(
-                    toolObj.getString("name"),
-                    toolObj.getString("description"),
-                    inputSchema));
-        }
-        return new Mcp(
-                obj.getString("name"),
-                obj.getString("description"),
-                obj.getString("mcpId"),
-                obj.optString("url", ""),
-                tools);
+  private static Mcp fromJson(JSONObject obj) {
+    JSONArray toolsArray = obj.getJSONArray("tools");
+    List<Tool> tools = new ArrayList<>(toolsArray.length());
+    for (int i = 0; i < toolsArray.length(); i++) {
+      JSONObject toolObj = toolsArray.getJSONObject(i);
+      String inputSchema = readInputSchema(toolObj);
+      tools.add(new Tool(
+          toolObj.getString("name"),
+          toolObj.getString("description"),
+          inputSchema));
     }
+    return new Mcp(
+        obj.getString("name"),
+        obj.getString("description"),
+        obj.getString("mcpId"),
+        obj.optString("url", ""),
+        tools);
+  }
 
-    private static String readInputSchema(JSONObject toolObj) {
-        return toolObj.getJSONObject("inputSchema").toString();
-    }
+  private static String readInputSchema(JSONObject toolObj) {
+    return toolObj.getJSONObject("inputSchema").toString();
+  }
 }

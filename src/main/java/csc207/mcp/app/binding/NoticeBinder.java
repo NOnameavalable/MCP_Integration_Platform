@@ -10,29 +10,29 @@ import java.util.Objects;
  * Shows every published notice as a toast. Not a {@link PageBinder}: it runs no requests.
  */
 public final class NoticeBinder {
-    private final NoticeViewModel notices;
-    private final ToastStack toasts;
+  private final NoticeViewModel notices;
+  private final ToastStack toasts;
 
-    /**
-     * @param notices the app-wide notice channel
-     * @param toasts the toast stack on top of the scene
-     */
-    public NoticeBinder(NoticeViewModel notices, ToastStack toasts) {
-        this.notices = Objects.requireNonNull(notices, "notices");
-        this.toasts = Objects.requireNonNull(toasts, "toasts");
-    }
+  /**
+   * @param notices the app-wide notice channel
+   * @param toasts the toast stack on top of the scene
+   */
+  public NoticeBinder(NoticeViewModel notices, ToastStack toasts) {
+    this.notices = Objects.requireNonNull(notices, "notices");
+    this.toasts = Objects.requireNonNull(toasts, "toasts");
+  }
 
-    /** Registers the toast stack as the notice listener; call once on the JavaFX thread. */
-    public void bind() {
-        notices.setListener(notice ->
-                toasts.show(toToastType(notice.type()), notice.title(), notice.message()));
-    }
+  /** Registers the toast stack as the notice listener; call once on the JavaFX thread. */
+  public void bind() {
+    notices.setListener(notice ->
+        toasts.show(toToastType(notice.type()), notice.title(), notice.message()));
+  }
 
-    static ToastType toToastType(NoticeType type) {
-        return switch (type) {
-            case SUCCESS -> ToastType.SUCCESS;
-            case ERROR -> ToastType.ERROR;
-            case INFO -> ToastType.INFO;
-        };
-    }
+  static ToastType toToastType(NoticeType type) {
+    return switch (type) {
+      case SUCCESS -> ToastType.SUCCESS;
+      case ERROR -> ToastType.ERROR;
+      case INFO -> ToastType.INFO;
+    };
+  }
 }

@@ -22,86 +22,86 @@ import javafx.scene.layout.VBox;
  * Usage page.
  */
 public final class McpGatewayContent extends ContentView {
-    private static final String KEY_PLACEHOLDER = "<your-api-key>";
-    /** Shown in place of the endpoint until the server address is configured. */
-    private static final String ENDPOINT_PLACEHOLDER = "https://<gateway-host>/mcp";
+  private static final String KEY_PLACEHOLDER = "<your-api-key>";
+  /** Shown in place of the endpoint until the server address is configured. */
+  private static final String ENDPOINT_PLACEHOLDER = "https://<gateway-host>/mcp";
 
-    private final ScrollingPage page;
-    private final TextField endpointField = new TextField();
-    private final Button copyEndpoint = new CopyButton(endpointField::getText);
-    private final TextArea claudeCodeSnippet = snippetArea(1);
-    private final TextArea jsonSnippet = snippetArea(9);
-    private final Button copyClaudeCode = new CopyButton(claudeCodeSnippet::getText);
-    private final Button copyJson = new CopyButton(jsonSnippet::getText);
-    private final StatTile toolsTile = new StatTile("gateway-stat-tools", "TOOLS AVAILABLE");
-    private final ApiKeyCard apiKeyCard = new ApiKeyCard();
+  private final ScrollingPage page;
+  private final TextField endpointField = new TextField();
+  private final Button copyEndpoint = new CopyButton(endpointField::getText);
+  private final TextArea claudeCodeSnippet = snippetArea(1);
+  private final TextArea jsonSnippet = snippetArea(9);
+  private final Button copyClaudeCode = new CopyButton(claudeCodeSnippet::getText);
+  private final Button copyJson = new CopyButton(jsonSnippet::getText);
+  private final StatTile toolsTile = new StatTile("gateway-stat-tools", "TOOLS AVAILABLE");
+  private final ApiKeyCard apiKeyCard = new ApiKeyCard();
 
-    /** Builds a standalone page; actions do nothing until callbacks are bound. */
-    public McpGatewayContent() {
-        DashboardStyles.addTo(this);
+  /** Builds a standalone page; actions do nothing until callbacks are bound. */
+  public McpGatewayContent() {
+    DashboardStyles.addTo(this);
 
-        page = new ScrollingPage(new PageHeader("MCP Gateway",
-                "One endpoint for every MCP in your MCP kit. "
-                        + "Point any MCP client here with your API key."),
-                endpointCard(), apiKeyCard, toolsTile, connectCard());
-        page.setId("gateway-page");
-        setFillingBodyContent(page);
+    page = new ScrollingPage(new PageHeader("MCP Gateway",
+        "One endpoint for every MCP in your MCP kit. "
+            + "Point any MCP client here with your API key."),
+        endpointCard(), apiKeyCard, toolsTile, connectCard());
+    page.setId("gateway-page");
+    setFillingBodyContent(page);
 
-        toolsTile.setCaption("in your MCP kit");
-        setEndpoint(null);
-    }
+    toolsTile.setCaption("in your MCP kit");
+    setEndpoint(null);
+  }
 
-    // ====== Sections ======
+  // ====== Sections ======
 
-    private Node endpointCard() {
-        endpointField.setEditable(false);
-        endpointField.setFocusTraversable(false);
-        endpointField.setId("gateway-endpoint");
-        endpointField.getStyleClass().add("code-field");
-        HBox.setHgrow(endpointField, Priority.ALWAYS);
-        copyEndpoint.setId("gateway-copy-endpoint");
-        HBox endpointRow = new HBox(10, endpointField, copyEndpoint);
-        endpointRow.setAlignment(Pos.CENTER_LEFT);
-        Label auth = new Label("Authenticate with the header  Authorization: Bearer "
-                + KEY_PLACEHOLDER + ". Create a key in API keys below.");
-        auth.getStyleClass().add("muted");
-        auth.setWrapText(true);
-        Label title = new Label("Endpoint");
-        title.getStyleClass().add("card-title");
-        VBox card = new VBox(title, endpointRow, auth);
-        card.getStyleClass().add("card");
-        return card;
-    }
+  private Node endpointCard() {
+    endpointField.setEditable(false);
+    endpointField.setFocusTraversable(false);
+    endpointField.setId("gateway-endpoint");
+    endpointField.getStyleClass().add("code-field");
+    HBox.setHgrow(endpointField, Priority.ALWAYS);
+    copyEndpoint.setId("gateway-copy-endpoint");
+    HBox endpointRow = new HBox(10, endpointField, copyEndpoint);
+    endpointRow.setAlignment(Pos.CENTER_LEFT);
+    Label auth = new Label("Authenticate with the header  Authorization: Bearer "
+        + KEY_PLACEHOLDER + ". Create a key in API keys below.");
+    auth.getStyleClass().add("muted");
+    auth.setWrapText(true);
+    Label title = new Label("Endpoint");
+    title.getStyleClass().add("card-title");
+    VBox card = new VBox(title, endpointRow, auth);
+    card.getStyleClass().add("card");
+    return card;
+  }
 
-    private Node connectCard() {
-        claudeCodeSnippet.setId("gateway-snippet-claude-code");
-        jsonSnippet.setId("gateway-snippet-json");
-        Label note = new Label("Replace " + KEY_PLACEHOLDER
-                + " with a key from API keys above. Every tool in your MCP kit "
-                + "is exposed through this one server. See your calls on the Usage page.");
-        note.getStyleClass().add("muted");
-        note.setWrapText(true);
-        Label title = new Label("Connect a client");
-        title.getStyleClass().add("card-title");
-        VBox card = new VBox(title,
-                snippet("Claude Code", claudeCodeSnippet, copyClaudeCode),
-                snippet("Other clients (mcp.json)", jsonSnippet, copyJson),
-                note);
-        card.getStyleClass().add("card");
-        return card;
-    }
+  private Node connectCard() {
+    claudeCodeSnippet.setId("gateway-snippet-claude-code");
+    jsonSnippet.setId("gateway-snippet-json");
+    Label note = new Label("Replace " + KEY_PLACEHOLDER
+        + " with a key from API keys above. Every tool in your MCP kit "
+        + "is exposed through this one server. See your calls on the Usage page.");
+    note.getStyleClass().add("muted");
+    note.setWrapText(true);
+    Label title = new Label("Connect a client");
+    title.getStyleClass().add("card-title");
+    VBox card = new VBox(title,
+        snippet("Claude Code", claudeCodeSnippet, copyClaudeCode),
+        snippet("Other clients (mcp.json)", jsonSnippet, copyJson),
+        note);
+    card.getStyleClass().add("card");
+    return card;
+  }
 
-    // ====== Public API ======
+  // ====== Public API ======
 
-    /** Shows the public MCP endpoint, or a hint when the desktop client has no gateway URL. */
-    public void setEndpoint(String endpoint) {
-        boolean endpointConfigured = endpoint != null && !endpoint.isBlank();
-        String url = endpointConfigured ? endpoint : ENDPOINT_PLACEHOLDER;
-        endpointField.setText(endpointConfigured ? endpoint : "Gateway URL is not configured");
-        copyEndpoint.setDisable(!endpointConfigured);
-        apiKeyCard.setEndpoint(endpoint);
-        claudeCodeSnippet.setText(claudeCodeCommand(endpoint, KEY_PLACEHOLDER));
-        jsonSnippet.setText("""
+  /** Shows the public MCP endpoint, or a hint when the desktop client has no gateway URL. */
+  public void setEndpoint(String endpoint) {
+    boolean endpointConfigured = endpoint != null && !endpoint.isBlank();
+    String url = endpointConfigured ? endpoint : ENDPOINT_PLACEHOLDER;
+    endpointField.setText(endpointConfigured ? endpoint : "Gateway URL is not configured");
+    copyEndpoint.setDisable(!endpointConfigured);
+    apiKeyCard.setEndpoint(endpoint);
+    claudeCodeSnippet.setText(claudeCodeCommand(endpoint, KEY_PLACEHOLDER));
+    jsonSnippet.setText("""
                 {
                   "mcpServers": {
                     "mcp-relay": {
@@ -111,50 +111,50 @@ public final class McpGatewayContent extends ContentView {
                     }
                   }
                 }""".formatted(url, KEY_PLACEHOLDER));
-    }
+  }
 
-    /** Shows how many MCP servers and tools the gateway currently exposes to the user. */
-    public void showMcpkitSummary(int mcpCount, int toolCount) {
-        toolsTile.setValue(Integer.toString(toolCount));
-        toolsTile.setCaption("from " + mcpCount + (mcpCount == 1 ? " MCP" : " MCPs")
-                + " in your MCP kit");
-    }
+  /** Shows how many MCP servers and tools the gateway currently exposes to the user. */
+  public void showMcpkitSummary(int mcpCount, int toolCount) {
+    toolsTile.setValue(Integer.toString(toolCount));
+    toolsTile.setCaption("from " + mcpCount + (mcpCount == 1 ? " MCP" : " MCPs")
+        + " in your MCP kit");
+  }
 
-    /** Returns the API key card, which has its own binder. */
-    public ApiKeyCard getApiKeyCard() {
-        return apiKeyCard;
-    }
+  /** Returns the API key card, which has its own binder. */
+  public ApiKeyCard getApiKeyCard() {
+    return apiKeyCard;
+  }
 
-    /**
-     * Builds the Claude Code command that adds this gateway. A missing endpoint falls back to a
-     * placeholder host.
-     */
-    static String claudeCodeCommand(String endpoint, String apiKey) {
-        String url = endpoint == null || endpoint.isBlank()
-                ? ENDPOINT_PLACEHOLDER : endpoint;
-        return "claude mcp add --transport http mcp-relay " + url
-                + " --header \"Authorization: Bearer " + apiKey + "\"";
-    }
+  /**
+   * Builds the Claude Code command that adds this gateway. A missing endpoint falls back to a
+   * placeholder host.
+   */
+  static String claudeCodeCommand(String endpoint, String apiKey) {
+    String url = endpoint == null || endpoint.isBlank()
+        ? ENDPOINT_PLACEHOLDER : endpoint;
+    return "claude mcp add --transport http mcp-relay " + url
+        + " --header \"Authorization: Bearer " + apiKey + "\"";
+  }
 
-    // ====== Rendering Helpers ======
+  // ====== Rendering Helpers ======
 
-    private static VBox snippet(String title, TextArea area, Button copy) {
-        Label label = new Label(title);
-        label.getStyleClass().add("snippet-title");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox top = new HBox(8, label, spacer, copy);
-        top.setAlignment(Pos.CENTER_LEFT);
-        return new VBox(6, top, area);
-    }
+  private static VBox snippet(String title, TextArea area, Button copy) {
+    Label label = new Label(title);
+    label.getStyleClass().add("snippet-title");
+    Region spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+    HBox top = new HBox(8, label, spacer, copy);
+    top.setAlignment(Pos.CENTER_LEFT);
+    return new VBox(6, top, area);
+  }
 
-    private static TextArea snippetArea(int rows) {
-        TextArea area = new TextArea();
-        area.setEditable(false);
-        area.setFocusTraversable(false);
-        area.setWrapText(rows == 1);
-        area.setPrefRowCount(rows == 1 ? 2 : rows);
-        area.getStyleClass().add("snippet");
-        return area;
-    }
+  private static TextArea snippetArea(int rows) {
+    TextArea area = new TextArea();
+    area.setEditable(false);
+    area.setFocusTraversable(false);
+    area.setWrapText(rows == 1);
+    area.setPrefRowCount(rows == 1 ? 2 : rows);
+    area.getStyleClass().add("snippet");
+    return area;
+  }
 }

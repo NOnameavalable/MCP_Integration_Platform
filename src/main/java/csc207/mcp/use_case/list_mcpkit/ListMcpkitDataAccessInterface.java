@@ -4,5 +4,5 @@ import csc207.mcp.entity.McpServer;
 import java.util.List;
 
 public interface ListMcpkitDataAccessInterface {
-    List<McpServer> getMcpkitByUserId(String userId);
+  List<McpServer> getMcpkitByUserId(String userId);
 }

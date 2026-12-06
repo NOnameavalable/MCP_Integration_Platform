@@ -25,245 +25,245 @@ import javafx.scene.layout.VBox;
  * the user's recent tool calls through the MCP Gateway.
  */
 public final class UsageContent extends ContentView {
-    /** Column widths of the call table: time, MCP, tool, key, latency, status. */
-    private static final double[] COLUMN_PERCENTS = {16, 18, 27, 16, 11, 12};
+  /** Column widths of the call table: time, MCP, tool, key, latency, status. */
+  private static final double[] COLUMN_PERCENTS = {16, 18, 27, 16, 11, 12};
 
-    private final ScrollingPage page;
-    private final StatTile successTile = new StatTile("usage-stat-success", "SUCCESS RATE");
-    private final StatTile latencyTile = new StatTile("usage-stat-latency", "AVG LATENCY");
-    private final Label usageCount = new Label("—");
-    private final Label usageCaption = new Label();
-    private final UsageChart usageChart = new UsageChart();
-    private final ToggleGroup rangeGroup = new ToggleGroup();
-    private final ToggleButton hourlyToggle = new ToggleButton("Hourly");
-    private final ToggleButton dailyToggle = new ToggleButton("Daily");
-    private final Label historyCaption = new Label();
-    private final Label historyMessage = new Label();
-    private final GridPane callTable = new GridPane();
-    private final VBox emptyHistory = new VBox(6);
-    private final Button refresh = new Button("Refresh");
-    private Runnable onRefresh;
-    private Runnable onShown;
-    /** The last history shown; switching the range re-renders it without loading again. */
-    private CallHistoryState shownState = CallHistoryState.initial();
+  private final ScrollingPage page;
+  private final StatTile successTile = new StatTile("usage-stat-success", "SUCCESS RATE");
+  private final StatTile latencyTile = new StatTile("usage-stat-latency", "AVG LATENCY");
+  private final Label usageCount = new Label("—");
+  private final Label usageCaption = new Label();
+  private final UsageChart usageChart = new UsageChart();
+  private final ToggleGroup rangeGroup = new ToggleGroup();
+  private final ToggleButton hourlyToggle = new ToggleButton("Hourly");
+  private final ToggleButton dailyToggle = new ToggleButton("Daily");
+  private final Label historyCaption = new Label();
+  private final Label historyMessage = new Label();
+  private final GridPane callTable = new GridPane();
+  private final VBox emptyHistory = new VBox(6);
+  private final Button refresh = new Button("Refresh");
+  private Runnable onRefresh;
+  private Runnable onShown;
+  /** The last history shown; switching the range re-renders it without loading again. */
+  private CallHistoryState shownState = CallHistoryState.initial();
 
-    /** Builds a standalone page; actions do nothing until callbacks are bound. */
-    public UsageContent() {
-        DashboardStyles.addTo(this);
+  /** Builds a standalone page; actions do nothing until callbacks are bound. */
+  public UsageContent() {
+    DashboardStyles.addTo(this);
 
-        page = new ScrollingPage(header(), statsRow(), usageCard(), historyCard());
-        page.setId("usage-page");
-        setFillingBodyContent(page);
+    page = new ScrollingPage(header(), statsRow(), usageCard(), historyCard());
+    page.setId("usage-page");
+    setFillingBodyContent(page);
 
-        parentProperty().addListener((observable, before, parent) -> {
-            if (parent != null && onShown != null) {
-                onShown.run();
-            }
-        });
-        showHistory(CallHistoryState.initial());
+    parentProperty().addListener((observable, before, parent) -> {
+      if (parent != null && onShown != null) {
+        onShown.run();
+      }
+    });
+    showHistory(CallHistoryState.initial());
+  }
+
+  // ====== Sections ======
+
+  private PageHeader header() {
+    refresh.getStyleClass().addAll("btn", "btn-secondary");
+    refresh.setId("usage-refresh");
+    refresh.setOnAction(event -> {
+      if (onRefresh != null) {
+        onRefresh.run();
+      }
+    });
+    return new PageHeader("Usage", "Tool calls your agents made through the MCP Gateway.",
+        refresh);
+  }
+
+  private Node statsRow() {
+    // The two tiles share the row equally.
+    for (StatTile tile : List.of(successTile, latencyTile)) {
+      tile.setMinWidth(0);
+      tile.setMaxWidth(Double.MAX_VALUE);
+      HBox.setHgrow(tile, Priority.ALWAYS);
     }
+    return new HBox(14, successTile, latencyTile);
+  }
 
-    // ====== Sections ======
-
-    private PageHeader header() {
-        refresh.getStyleClass().addAll("btn", "btn-secondary");
-        refresh.setId("usage-refresh");
-        refresh.setOnAction(event -> {
-            if (onRefresh != null) {
-                onRefresh.run();
-            }
-        });
-        return new PageHeader("Usage", "Tool calls your agents made through the MCP Gateway.",
-                refresh);
+  private Node usageCard() {
+    hourlyToggle.setToggleGroup(rangeGroup);
+    dailyToggle.setToggleGroup(rangeGroup);
+    hourlyToggle.setId("usage-range-hourly");
+    dailyToggle.setId("usage-range-daily");
+    hourlyToggle.setSelected(true);
+    for (ToggleButton toggle : List.of(hourlyToggle, dailyToggle)) {
+      toggle.getStyleClass().add("segment");
+      toggle.setFocusTraversable(false);
     }
+    rangeGroup.selectedToggleProperty().addListener((observable, before, selected) -> {
+      if (selected == null) {
+        // Clicking the selected segment again keeps it selected.
+        rangeGroup.selectToggle(before);
+        return;
+      }
+      // Both ranges are already loaded, so switching only changes what is drawn.
+      renderRange();
+    });
+    HBox segmented = new HBox(hourlyToggle, dailyToggle);
+    segmented.getStyleClass().add("segmented");
 
-    private Node statsRow() {
-        // The two tiles share the row equally.
-        for (StatTile tile : List.of(successTile, latencyTile)) {
-            tile.setMinWidth(0);
-            tile.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(tile, Priority.ALWAYS);
-        }
-        return new HBox(14, successTile, latencyTile);
+    usageCount.setId("usage-count");
+    usageCount.getStyleClass().add("stat-value");
+    usageCaption.setId("usage-caption");
+    usageCaption.getStyleClass().add("muted");
+    HBox summary = new HBox(8, usageCount, usageCaption);
+    summary.setAlignment(Pos.BASELINE_LEFT);
+
+    usageChart.setId("usage-chart");
+    HBox legend = new HBox(16, legendItem("Succeeded", "usage-chart-success"),
+        legendItem("Failed", "usage-chart-failed"));
+    legend.setAlignment(Pos.CENTER);
+    Label title = new Label("Calls");
+    title.getStyleClass().add("card-title");
+    Region spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+    HBox top = new HBox(8, title, spacer, segmented);
+    top.setAlignment(Pos.CENTER_LEFT);
+    VBox card = new VBox(top, summary, usageChart, legend);
+    card.getStyleClass().add("card");
+    return card;
+  }
+
+  private Node historyCard() {
+    historyCaption.getStyleClass().add("muted");
+    historyMessage.setId("usage-history-message");
+    historyMessage.getStyleClass().add("error-text");
+    historyMessage.setWrapText(true);
+    callTable.setId("usage-call-table");
+    callTable.getStyleClass().add("data-table");
+    for (double percent : COLUMN_PERCENTS) {
+      ColumnConstraints column = new ColumnConstraints();
+      column.setPercentWidth(percent);
+      callTable.getColumnConstraints().add(column);
     }
+    Label emptyTitle = new Label("No calls yet");
+    emptyTitle.getStyleClass().add("empty-title");
+    Label emptyText = new Label("Connect a client on the MCP Gateway page and call a tool. "
+        + "Each call shows up here with its latency and result.");
+    emptyText.getStyleClass().add("muted");
+    emptyText.setWrapText(true);
+    emptyHistory.getChildren().addAll(emptyTitle, emptyText);
+    emptyHistory.setId("usage-history-empty");
+    emptyHistory.getStyleClass().add("empty-note");
+    Label title = new Label("Recent calls");
+    title.getStyleClass().add("card-title");
+    VBox card = new VBox(title, historyCaption, historyMessage, callTable, emptyHistory);
+    card.getStyleClass().add("card");
+    return card;
+  }
 
-    private Node usageCard() {
-        hourlyToggle.setToggleGroup(rangeGroup);
-        dailyToggle.setToggleGroup(rangeGroup);
-        hourlyToggle.setId("usage-range-hourly");
-        dailyToggle.setId("usage-range-daily");
-        hourlyToggle.setSelected(true);
-        for (ToggleButton toggle : List.of(hourlyToggle, dailyToggle)) {
-            toggle.getStyleClass().add("segment");
-            toggle.setFocusTraversable(false);
-        }
-        rangeGroup.selectedToggleProperty().addListener((observable, before, selected) -> {
-            if (selected == null) {
-                // Clicking the selected segment again keeps it selected.
-                rangeGroup.selectToggle(before);
-                return;
-            }
-            // Both ranges are already loaded, so switching only changes what is drawn.
-            renderRange();
-        });
-        HBox segmented = new HBox(hourlyToggle, dailyToggle);
-        segmented.getStyleClass().add("segmented");
+  // ====== Public API ======
 
-        usageCount.setId("usage-count");
-        usageCount.getStyleClass().add("stat-value");
-        usageCaption.setId("usage-caption");
-        usageCaption.getStyleClass().add("muted");
-        HBox summary = new HBox(8, usageCount, usageCaption);
-        summary.setAlignment(Pos.BASELINE_LEFT);
+  /**
+   * Renders statistics, the usage chart, and recent calls from {@code state}, using the range
+   * the user has selected.
+   */
+  public void showHistory(CallHistoryState state) {
+    shownState = Objects.requireNonNull(state);
+    boolean loaded = state.loaded();
+    renderRange();
+    historyCaption.setText(state.rows().isEmpty() ? "" : "Newest first");
 
-        usageChart.setId("usage-chart");
-        HBox legend = new HBox(16, legendItem("Succeeded", "usage-chart-success"),
-                legendItem("Failed", "usage-chart-failed"));
-        legend.setAlignment(Pos.CENTER);
-        Label title = new Label("Calls");
-        title.getStyleClass().add("card-title");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox top = new HBox(8, title, spacer, segmented);
-        top.setAlignment(Pos.CENTER_LEFT);
-        VBox card = new VBox(top, summary, usageChart, legend);
-        card.getStyleClass().add("card");
-        return card;
+    historyMessage.setText(state.errorMessage());
+    historyMessage.setVisible(state.hasError());
+    historyMessage.setManaged(state.hasError());
+
+    renderRows(state.rows());
+    boolean empty = loaded && state.rows().isEmpty();
+    emptyHistory.setVisible(empty);
+    emptyHistory.setManaged(empty);
+  }
+
+  /**
+   * Disables Refresh while a request is running, so only one runs at a time, and enables it
+   * again once it has finished. The range toggle stays usable, since switching loads nothing.
+   */
+  public void setRefreshing(boolean refreshing) {
+    refresh.setDisable(refreshing);
+    refresh.setText(refreshing ? "Refreshing…" : "Refresh");
+  }
+
+  /** Binds the refresh button. */
+  public void setOnRefresh(Runnable callback) {
+    onRefresh = callback;
+  }
+
+  /** Runs {@code callback} each time the page is placed in the window. */
+  public void setOnShown(Runnable callback) {
+    onShown = callback;
+  }
+
+  // ====== Rendering Helpers ======
+
+  /** Draws the statistics and chart of the selected range from the last history shown. */
+  private void renderRange() {
+    CallHistoryState.RangeUsage usage =
+        dailyToggle.isSelected() ? shownState.daily() : shownState.hourly();
+    successTile.setValue(usage.successRate());
+    latencyTile.setValue(usage.averageLatency());
+    successTile.setCaption(usage.statCaption());
+    latencyTile.setCaption(usage.statCaption());
+    usageCount.setText(usage.callCount());
+    usageCaption.setText(usage.usageCaption());
+    usageChart.setData(usage.bars(), usage.chartMax());
+  }
+
+  private void renderRows(List<CallHistoryState.Row> rows) {
+    callTable.getChildren().clear();
+    boolean hasRows = !rows.isEmpty();
+    callTable.setVisible(hasRows);
+    callTable.setManaged(hasRows);
+    if (!hasRows) {
+      return;
     }
-
-    private Node historyCard() {
-        historyCaption.getStyleClass().add("muted");
-        historyMessage.setId("usage-history-message");
-        historyMessage.getStyleClass().add("error-text");
-        historyMessage.setWrapText(true);
-        callTable.setId("usage-call-table");
-        callTable.getStyleClass().add("data-table");
-        for (double percent : COLUMN_PERCENTS) {
-            ColumnConstraints column = new ColumnConstraints();
-            column.setPercentWidth(percent);
-            callTable.getColumnConstraints().add(column);
-        }
-        Label emptyTitle = new Label("No calls yet");
-        emptyTitle.getStyleClass().add("empty-title");
-        Label emptyText = new Label("Connect a client on the MCP Gateway page and call a tool. "
-                + "Each call shows up here with its latency and result.");
-        emptyText.getStyleClass().add("muted");
-        emptyText.setWrapText(true);
-        emptyHistory.getChildren().addAll(emptyTitle, emptyText);
-        emptyHistory.setId("usage-history-empty");
-        emptyHistory.getStyleClass().add("empty-note");
-        Label title = new Label("Recent calls");
-        title.getStyleClass().add("card-title");
-        VBox card = new VBox(title, historyCaption, historyMessage, callTable, emptyHistory);
-        card.getStyleClass().add("card");
-        return card;
+    String[] headings = {"TIME", "MCP", "TOOL", "KEY", "LATENCY", "STATUS"};
+    for (int column = 0; column < headings.length; column++) {
+      callTable.add(cell(headings[column], "table-heading"), column, 0);
     }
-
-    // ====== Public API ======
-
-    /**
-     * Renders statistics, the usage chart, and recent calls from {@code state}, using the range
-     * the user has selected.
-     */
-    public void showHistory(CallHistoryState state) {
-        shownState = Objects.requireNonNull(state);
-        boolean loaded = state.loaded();
-        renderRange();
-        historyCaption.setText(state.rows().isEmpty() ? "" : "Newest first");
-
-        historyMessage.setText(state.errorMessage());
-        historyMessage.setVisible(state.hasError());
-        historyMessage.setManaged(state.hasError());
-
-        renderRows(state.rows());
-        boolean empty = loaded && state.rows().isEmpty();
-        emptyHistory.setVisible(empty);
-        emptyHistory.setManaged(empty);
+    for (int i = 0; i < rows.size(); i++) {
+      CallHistoryState.Row row = rows.get(i);
+      int line = i + 1;
+      callTable.add(cell(row.time(), "cell-text-muted"), 0, line);
+      callTable.add(cell(row.mcpName(), "cell-text"), 1, line);
+      callTable.add(cell(row.toolName(), "cell-text-code"), 2, line);
+      callTable.add(cell(row.keyPrefix(), "cell-text-code"), 3, line);
+      callTable.add(cell(row.latency(), "cell-text"), 4, line);
+      Label status = new Label(row.status());
+      status.getStyleClass().addAll("status-pill",
+          row.success() ? "status-ok" : "status-bad");
+      HBox statusCell = new HBox(status);
+      statusCell.getStyleClass().add("grid-cell");
+      statusCell.setAlignment(Pos.CENTER_LEFT);
+      statusCell.setMinWidth(0);
+      callTable.add(statusCell, 5, line);
     }
+  }
 
-    /**
-     * Disables Refresh while a request is running, so only one runs at a time, and enables it
-     * again once it has finished. The range toggle stays usable, since switching loads nothing.
-     */
-    public void setRefreshing(boolean refreshing) {
-        refresh.setDisable(refreshing);
-        refresh.setText(refreshing ? "Refreshing…" : "Refresh");
-    }
+  private static Region cell(String text, String styleClass) {
+    Label label = new Label(text);
+    label.getStyleClass().add(styleClass);
+    label.setMinWidth(0);
+    HBox box = new HBox(label);
+    box.getStyleClass().add("grid-cell");
+    box.setAlignment(Pos.CENTER_LEFT);
+    box.setMinWidth(0);
+    return box;
+  }
 
-    /** Binds the refresh button. */
-    public void setOnRefresh(Runnable callback) {
-        onRefresh = callback;
-    }
-
-    /** Runs {@code callback} each time the page is placed in the window. */
-    public void setOnShown(Runnable callback) {
-        onShown = callback;
-    }
-
-    // ====== Rendering Helpers ======
-
-    /** Draws the statistics and chart of the selected range from the last history shown. */
-    private void renderRange() {
-        CallHistoryState.RangeUsage usage =
-                dailyToggle.isSelected() ? shownState.daily() : shownState.hourly();
-        successTile.setValue(usage.successRate());
-        latencyTile.setValue(usage.averageLatency());
-        successTile.setCaption(usage.statCaption());
-        latencyTile.setCaption(usage.statCaption());
-        usageCount.setText(usage.callCount());
-        usageCaption.setText(usage.usageCaption());
-        usageChart.setData(usage.bars(), usage.chartMax());
-    }
-
-    private void renderRows(List<CallHistoryState.Row> rows) {
-        callTable.getChildren().clear();
-        boolean hasRows = !rows.isEmpty();
-        callTable.setVisible(hasRows);
-        callTable.setManaged(hasRows);
-        if (!hasRows) {
-            return;
-        }
-        String[] headings = {"TIME", "MCP", "TOOL", "KEY", "LATENCY", "STATUS"};
-        for (int column = 0; column < headings.length; column++) {
-            callTable.add(cell(headings[column], "table-heading"), column, 0);
-        }
-        for (int i = 0; i < rows.size(); i++) {
-            CallHistoryState.Row row = rows.get(i);
-            int line = i + 1;
-            callTable.add(cell(row.time(), "cell-text-muted"), 0, line);
-            callTable.add(cell(row.mcpName(), "cell-text"), 1, line);
-            callTable.add(cell(row.toolName(), "cell-text-code"), 2, line);
-            callTable.add(cell(row.keyPrefix(), "cell-text-code"), 3, line);
-            callTable.add(cell(row.latency(), "cell-text"), 4, line);
-            Label status = new Label(row.status());
-            status.getStyleClass().addAll("status-pill",
-                    row.success() ? "status-ok" : "status-bad");
-            HBox statusCell = new HBox(status);
-            statusCell.getStyleClass().add("grid-cell");
-            statusCell.setAlignment(Pos.CENTER_LEFT);
-            statusCell.setMinWidth(0);
-            callTable.add(statusCell, 5, line);
-        }
-    }
-
-    private static Region cell(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        label.setMinWidth(0);
-        HBox box = new HBox(label);
-        box.getStyleClass().add("grid-cell");
-        box.setAlignment(Pos.CENTER_LEFT);
-        box.setMinWidth(0);
-        return box;
-    }
-
-    private static HBox legendItem(String text, String swatchClass) {
-        Region swatch = new Region();
-        swatch.getStyleClass().addAll("legend-swatch", swatchClass);
-        Label label = new Label(text);
-        label.getStyleClass().add("muted");
-        HBox item = new HBox(6, swatch, label);
-        item.setAlignment(Pos.CENTER_LEFT);
-        return item;
-    }
+  private static HBox legendItem(String text, String swatchClass) {
+    Region swatch = new Region();
+    swatch.getStyleClass().addAll("legend-swatch", swatchClass);
+    Label label = new Label(text);
+    label.getStyleClass().add("muted");
+    HBox item = new HBox(6, swatch, label);
+    item.setAlignment(Pos.CENTER_LEFT);
+    return item;
+  }
 }

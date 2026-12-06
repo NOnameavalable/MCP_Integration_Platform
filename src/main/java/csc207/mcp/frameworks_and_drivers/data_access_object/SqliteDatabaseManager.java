@@ -9,27 +9,27 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class SqliteDatabaseManager {
-    private final String dbUrl;
+  private final String dbUrl;
 
-    public SqliteDatabaseManager(String dbFilePath) {
-        this.dbUrl = "jdbc:sqlite:" + dbFilePath;
-        ensureParentDirectoryExists(dbFilePath);
+  public SqliteDatabaseManager(String dbFilePath) {
+    this.dbUrl = "jdbc:sqlite:" + dbFilePath;
+    ensureParentDirectoryExists(dbFilePath);
+  }
+
+  private void ensureParentDirectoryExists(String dbFilePath) {
+    Path dbPath = Path.of(dbFilePath);
+    Path parentDir = dbPath.getParent();
+    if (parentDir != null) {
+      try {
+        Files.createDirectories(parentDir);
+      } catch (IOException e) {
+        throw new RuntimeException("Failed to create parent directory: " + parentDir, e);
+      }
     }
+  }
 
-    private void ensureParentDirectoryExists(String dbFilePath) {
-        Path dbPath = Path.of(dbFilePath);
-        Path parentDir = dbPath.getParent();
-        if (parentDir != null) {
-            try {
-                Files.createDirectories(parentDir);
-            } catch (IOException e) {
-                throw new RuntimeException("Failed to create parent directory: " + parentDir, e);
-            }
-        }
-    }
-
-    public void initializeTables() {
-        String createTableSql = """
+  public void initializeTables() {
+    String createTableSql = """
                     CREATE TABLE IF NOT EXISTS users (
                         user_id TEXT PRIMARY KEY,
                         username TEXT NOT NULL UNIQUE,
@@ -38,7 +38,7 @@ public class SqliteDatabaseManager {
                     )
                 """;
 
-        String createApiKeysTable = """
+    String createApiKeysTable = """
                     CREATE TABLE IF NOT EXISTS api_keys (
                         key_id TEXT PRIMARY KEY,
                         owner_user_id TEXT NOT NULL,
@@ -51,7 +51,7 @@ public class SqliteDatabaseManager {
                     );
                 """;
 
-        String createMcpServersTable = """
+    String createMcpServersTable = """
                     CREATE TABLE IF NOT EXISTS mcp_servers (
                         mcp_id TEXT PRIMARY KEY,
                         name TEXT NOT NULL UNIQUE,
@@ -60,7 +60,7 @@ public class SqliteDatabaseManager {
                     );
                 """;
 
-        String createToolsTable = """
+    String createToolsTable = """
                     CREATE TABLE IF NOT EXISTS tools (
                         mcp_id TEXT NOT NULL,
                         name TEXT NOT NULL,
@@ -71,7 +71,7 @@ public class SqliteDatabaseManager {
                 );
                 """;
 
-        String createUserMcpkitTable = """
+    String createUserMcpkitTable = """
                     CREATE TABLE IF NOT EXISTS user_mcpkit (
                         user_id TEXT NOT NULL,
                         mcp_id TEXT NOT NULL,
@@ -81,8 +81,8 @@ public class SqliteDatabaseManager {
                     );
                 """;
 
-        // MCP fields are copied, not foreign keys, so history survives catalog changes.
-        String createCallRecordsTable = """
+    // MCP fields are copied, not foreign keys, so history survives catalog changes.
+    String createCallRecordsTable = """
                     CREATE TABLE IF NOT EXISTS call_records (
                         record_id INTEGER PRIMARY KEY AUTOINCREMENT,
                         user_id TEXT NOT NULL,
@@ -97,8 +97,8 @@ public class SqliteDatabaseManager {
                     );
                 """;
 
-        // Hourly totals outlive the per-user call_records cap, so the usage chart stays exact.
-        String createCallUsageTable = """
+    // Hourly totals outlive the per-user call_records cap, so the usage chart stays exact.
+    String createCallUsageTable = """
                     CREATE TABLE IF NOT EXISTS call_usage_hourly (
                         user_id TEXT NOT NULL,
                         hour_start TEXT NOT NULL,
@@ -110,34 +110,34 @@ public class SqliteDatabaseManager {
                     );
                 """;
 
-        try (Connection conn = DriverManager.getConnection(dbUrl);
-                Statement stmt = conn.createStatement()) {
-            stmt.execute("PRAGMA journal_mode = WAL;");
-            stmt.execute("PRAGMA busy_timeout = 5000;");
-            stmt.execute(createTableSql);
-            // Also upgrades existing tables; conflicting accounts are never deleted.
-            stmt.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique "
-                    + "ON users(trim(email) COLLATE NOCASE)");
-            stmt.execute(createApiKeysTable);
-            stmt.execute(createMcpServersTable);
-            stmt.execute(createToolsTable);
-            stmt.execute(createUserMcpkitTable);
-            stmt.execute(createCallRecordsTable);
-            stmt.execute("CREATE INDEX IF NOT EXISTS call_records_user_recent "
-                    + "ON call_records(user_id, record_id DESC)");
-            stmt.execute(createCallUsageTable);
-        } catch (SQLException e) {
-            throw new RuntimeException("Failed to initialize tables", e);
-        }
+    try (Connection conn = DriverManager.getConnection(dbUrl);
+        Statement stmt = conn.createStatement()) {
+      stmt.execute("PRAGMA journal_mode = WAL;");
+      stmt.execute("PRAGMA busy_timeout = 5000;");
+      stmt.execute(createTableSql);
+      // Also upgrades existing tables; conflicting accounts are never deleted.
+      stmt.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique "
+          + "ON users(trim(email) COLLATE NOCASE)");
+      stmt.execute(createApiKeysTable);
+      stmt.execute(createMcpServersTable);
+      stmt.execute(createToolsTable);
+      stmt.execute(createUserMcpkitTable);
+      stmt.execute(createCallRecordsTable);
+      stmt.execute("CREATE INDEX IF NOT EXISTS call_records_user_recent "
+          + "ON call_records(user_id, record_id DESC)");
+      stmt.execute(createCallUsageTable);
+    } catch (SQLException e) {
+      throw new RuntimeException("Failed to initialize tables", e);
     }
+  }
 
-    public Connection getConnection() throws SQLException {
-        Connection conn = DriverManager.getConnection(dbUrl);
-        try (Statement stmt = conn.createStatement()) {
-            stmt.execute("PRAGMA foreign_keys = ON;");
-            stmt.execute("PRAGMA busy_timeout = 5000;");
-        }
-        return conn;
+  public Connection getConnection() throws SQLException {
+    Connection conn = DriverManager.getConnection(dbUrl);
+    try (Statement stmt = conn.createStatement()) {
+      stmt.execute("PRAGMA foreign_keys = ON;");
+      stmt.execute("PRAGMA busy_timeout = 5000;");
     }
+    return conn;
+  }
 
 }

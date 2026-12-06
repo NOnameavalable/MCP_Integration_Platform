@@ -5,13 +5,13 @@ import java.util.Objects;
 
 /** Triggers loading all marketplace MCP servers. */
 public final class LoadMcpsController {
-    private final LoadMcpsInputBoundary loadMcpsInteractor;
+  private final LoadMcpsInputBoundary loadMcpsInteractor;
 
-    public LoadMcpsController(LoadMcpsInputBoundary loadMcpsInteractor) {
-        this.loadMcpsInteractor = Objects.requireNonNull(loadMcpsInteractor);
-    }
+  public LoadMcpsController(LoadMcpsInputBoundary loadMcpsInteractor) {
+    this.loadMcpsInteractor = Objects.requireNonNull(loadMcpsInteractor);
+  }
 
-    public void execute() {
-        loadMcpsInteractor.execute();
-    }
+  public void execute() {
+    loadMcpsInteractor.execute();
+  }
 }

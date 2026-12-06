@@ -13,34 +13,34 @@ import java.util.function.Supplier;
 
 /** Assembles signup dependencies; callers may inject a DAO for testing. */
 public final class SignupFactory {
-    private SignupFactory() {}
+  private SignupFactory() {}
 
-    /** Production entry point; resolves remote configuration when registration is submitted. */
-    public static WiredController<SignupController> create(
-            SignupViewModel viewModel, NoticeViewModel notices) {
-        return assemble(remoteDataAccess(), new SignupPresenter(viewModel, notices));
-    }
+  /** Production entry point; resolves remote configuration when registration is submitted. */
+  public static WiredController<SignupController> create(
+      SignupViewModel viewModel, NoticeViewModel notices) {
+    return assemble(remoteDataAccess(), new SignupPresenter(viewModel, notices));
+  }
 
-    /** Testing entry point with an injected DAO and custom UI dispatcher. */
-    public static WiredController<SignupController> create(
-            SignupDataAccessInterface dataAccess,
-            SignupViewModel viewModel,
-            NoticeViewModel notices,
-            Consumer<Runnable> uiDispatcher) {
-        return assemble(dataAccess, new SignupPresenter(viewModel, notices, uiDispatcher));
-    }
+  /** Testing entry point with an injected DAO and custom UI dispatcher. */
+  public static WiredController<SignupController> create(
+      SignupDataAccessInterface dataAccess,
+      SignupViewModel viewModel,
+      NoticeViewModel notices,
+      Consumer<Runnable> uiDispatcher) {
+    return assemble(dataAccess, new SignupPresenter(viewModel, notices, uiDispatcher));
+  }
 
-    private static SignupDataAccessInterface remoteDataAccess() {
-        Supplier<HttpUserDataAccessObject> delegate =
-                RemoteDbClientSupplier.lazyDao("registration", HttpUserDataAccessObject::new);
-        return user -> delegate.get().save(user);
-    }
+  private static SignupDataAccessInterface remoteDataAccess() {
+    Supplier<HttpUserDataAccessObject> delegate =
+        RemoteDbClientSupplier.lazyDao("registration", HttpUserDataAccessObject::new);
+    return user -> delegate.get().save(user);
+  }
 
-    private static WiredController<SignupController> assemble(
-            SignupDataAccessInterface dataAccess, SignupPresenter presenter) {
-        SignupInteractor interactor =
-                new SignupInteractor(dataAccess, presenter, new Pbkdf2PasswordHasher());
-        return new WiredController<>(
-                new SignupController(interactor), presenter::prepareRequestFailureView);
-    }
+  private static WiredController<SignupController> assemble(
+      SignupDataAccessInterface dataAccess, SignupPresenter presenter) {
+    SignupInteractor interactor =
+        new SignupInteractor(dataAccess, presenter, new Pbkdf2PasswordHasher());
+    return new WiredController<>(
+        new SignupController(interactor), presenter::prepareRequestFailureView);
+  }
 }

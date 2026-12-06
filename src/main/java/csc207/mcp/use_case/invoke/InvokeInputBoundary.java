@@ -7,15 +7,15 @@ package csc207.mcp.use_case.invoke;
  */
 public interface InvokeInputBoundary {
 
-    /**
-     * Checks {@code apiKey} for a request that needs no tool data, such as a protocol handshake.
-     * The presenter receives {@code prepareAuthorized} or {@code prepareUnauthorized}.
-     */
-    void authorize(String apiKey);
+  /**
+   * Checks {@code apiKey} for a request that needs no tool data, such as a protocol handshake.
+   * The presenter receives {@code prepareAuthorized} or {@code prepareUnauthorized}.
+   */
+  void authorize(String apiKey);
 
-    /** Lists all tools in the mcpkit of the user who owns {@code apiKey}. */
-    void listTools(String apiKey);
+  /** Lists all tools in the mcpkit of the user who owns {@code apiKey}. */
+  void listTools(String apiKey);
 
-    /** Finds the server owning the requested tool in the key owner's mcpkit and executes it. */
-    void callTool(InvokeInputData inputData);
+  /** Finds the server owning the requested tool in the key owner's mcpkit and executes it. */
+  void callTool(InvokeInputData inputData);
 }

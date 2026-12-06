@@ -13,9 +13,9 @@ import java.util.List;
  * @param averageDurationMillis mean duration of calls in the range, or 0 when there are none
  */
 public record UsageSummary(UsageRange range, List<UsageSlot> slots, int callCount,
-        int successCount, long averageDurationMillis) {
-    /** Copies the slots so the summary cannot change. */
-    public UsageSummary {
-        slots = slots == null ? List.of() : List.copyOf(slots);
-    }
+    int successCount, long averageDurationMillis) {
+  /** Copies the slots so the summary cannot change. */
+  public UsageSummary {
+    slots = slots == null ? List.of() : List.copyOf(slots);
+  }
 }

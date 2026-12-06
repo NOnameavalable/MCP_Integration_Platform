@@ -16,141 +16,141 @@ import org.json.JSONObject;
  * a 401 if the key is not valid.
  */
 public class InvokePresenter implements InvokeOutputBoundary {
-    public static final int RPC_PARSE_ERROR = -32700;
-    public static final int RPC_INVALID_REQUEST = -32600;
-    public static final int RPC_METHOD_NOT_FOUND = -32601;
-    public static final int RPC_INVALID_PARAMS = -32602;
-    public static final int RPC_INTERNAL_ERROR = -32603;
+  public static final int RPC_PARSE_ERROR = -32700;
+  public static final int RPC_INVALID_REQUEST = -32600;
+  public static final int RPC_METHOD_NOT_FOUND = -32601;
+  public static final int RPC_INVALID_PARAMS = -32602;
+  public static final int RPC_INTERNAL_ERROR = -32603;
 
-    static final String DOWNSTREAM_UNAVAILABLE_MESSAGE = "Downstream MCP server unavailable";
-    static final String DOWNSTREAM_TIMEOUT_MESSAGE = "Downstream MCP server timed out";
+  static final String DOWNSTREAM_UNAVAILABLE_MESSAGE = "Downstream MCP server unavailable";
+  static final String DOWNSTREAM_TIMEOUT_MESSAGE = "Downstream MCP server timed out";
 
-    private Object requestId;
-    private InvokeResponse response;
+  private Object requestId;
+  private InvokeResponse response;
 
-    void setRequestId(Object requestId) {
-        this.requestId = requestId;
+  void setRequestId(Object requestId) {
+    this.requestId = requestId;
+  }
+
+  /**
+   * Keeps the reply the gateway prepared for a request that needs no tool data, such as
+   * {@code initialize} or {@code ping}.
+   */
+  @Override
+  public void prepareAuthorized() {
+    // The protocol reply is already in place; a valid key leaves it unchanged.
+  }
+
+  @Override
+  public void prepareUnauthorized(String message) {
+    this.response = new InvokeResponse("401", message);
+  }
+
+  @Override
+  public void prepareToolList(List<McpData.ToolData> tools) {
+    JSONArray toolsArray = new JSONArray();
+    for (McpData.ToolData tool : tools) {
+      JSONObject toolJson = new JSONObject();
+      toolJson.put("name", tool.name());
+      toolJson.put("description", tool.description());
+      toolJson.put("inputSchema", new JSONObject(tool.inputSchema()));
+      toolsArray.put(toolJson);
     }
 
-    /**
-     * Keeps the reply the gateway prepared for a request that needs no tool data, such as
-     * {@code initialize} or {@code ping}.
-     */
-    @Override
-    public void prepareAuthorized() {
-        // The protocol reply is already in place; a valid key leaves it unchanged.
-    }
+    JSONObject result = new JSONObject();
+    result.put("tools", toolsArray);
+    this.response = new InvokeResponse("200", jsonRpcResult(result));
+  }
 
-    @Override
-    public void prepareUnauthorized(String message) {
-        this.response = new InvokeResponse("401", message);
-    }
+  @Override
+  public void prepareToolCallResult(ToolCallResult result) {
+    this.response =
+        new InvokeResponse("200", jsonRpcResult(new JSONObject(result.resultJson())));
+  }
 
-    @Override
-    public void prepareToolList(List<McpData.ToolData> tools) {
-        JSONArray toolsArray = new JSONArray();
-        for (McpData.ToolData tool : tools) {
-            JSONObject toolJson = new JSONObject();
-            toolJson.put("name", tool.name());
-            toolJson.put("description", tool.description());
-            toolJson.put("inputSchema", new JSONObject(tool.inputSchema()));
-            toolsArray.put(toolJson);
-        }
+  @Override
+  public void prepareToolNotFound(String toolName) {
+    prepareRpcError(requestId, RPC_INVALID_PARAMS, "Unknown tool: " + toolName);
+  }
 
-        JSONObject result = new JSONObject();
-        result.put("tools", toolsArray);
-        this.response = new InvokeResponse("200", jsonRpcResult(result));
-    }
+  @Override
+  public void prepareDownstreamUnavailable() {
+    prepareRpcError(requestId, RPC_INTERNAL_ERROR, DOWNSTREAM_UNAVAILABLE_MESSAGE);
+  }
 
-    @Override
-    public void prepareToolCallResult(ToolCallResult result) {
-        this.response =
-                new InvokeResponse("200", jsonRpcResult(new JSONObject(result.resultJson())));
-    }
+  @Override
+  public void prepareDownstreamTimeout() {
+    prepareRpcError(requestId, RPC_INTERNAL_ERROR, DOWNSTREAM_TIMEOUT_MESSAGE);
+  }
 
-    @Override
-    public void prepareToolNotFound(String toolName) {
-        prepareRpcError(requestId, RPC_INVALID_PARAMS, "Unknown tool: " + toolName);
-    }
+  @Override
+  public void prepareInternalError() {
+    prepareRpcError(requestId, RPC_INTERNAL_ERROR, "Internal error");
+  }
 
-    @Override
-    public void prepareDownstreamUnavailable() {
-        prepareRpcError(requestId, RPC_INTERNAL_ERROR, DOWNSTREAM_UNAVAILABLE_MESSAGE);
-    }
+  void prepareInitialize() {
+    JSONObject serverInfo = new JSONObject();
+    serverInfo.put("name", "mcp-integration-platform");
+    serverInfo.put("version", "1.0.0");
 
-    @Override
-    public void prepareDownstreamTimeout() {
-        prepareRpcError(requestId, RPC_INTERNAL_ERROR, DOWNSTREAM_TIMEOUT_MESSAGE);
-    }
+    JSONObject capabilities = new JSONObject();
+    capabilities.put("tools", new JSONObject());
 
-    @Override
-    public void prepareInternalError() {
-        prepareRpcError(requestId, RPC_INTERNAL_ERROR, "Internal error");
-    }
+    JSONObject result = new JSONObject();
+    result.put("protocolVersion", "2024-11-05");
+    result.put("capabilities", capabilities);
+    result.put("serverInfo", serverInfo);
 
-    void prepareInitialize() {
-        JSONObject serverInfo = new JSONObject();
-        serverInfo.put("name", "mcp-integration-platform");
-        serverInfo.put("version", "1.0.0");
+    this.response = new InvokeResponse("200", jsonRpcResult(result));
+  }
 
-        JSONObject capabilities = new JSONObject();
-        capabilities.put("tools", new JSONObject());
+  void preparePing() {
+    this.response = new InvokeResponse("200", jsonRpcResult(new JSONObject()));
+  }
 
-        JSONObject result = new JSONObject();
-        result.put("protocolVersion", "2024-11-05");
-        result.put("capabilities", capabilities);
-        result.put("serverInfo", serverInfo);
+  void prepareNoContent() {
+    this.response = new InvokeResponse("202", null);
+  }
 
-        this.response = new InvokeResponse("200", jsonRpcResult(result));
-    }
+  void prepareParseError() {
+    prepareRpcError(null, RPC_PARSE_ERROR, "Parse error");
+  }
 
-    void preparePing() {
-        this.response = new InvokeResponse("200", jsonRpcResult(new JSONObject()));
-    }
+  void prepareInvalidRequest(Object id) {
+    prepareRpcError(id, RPC_INVALID_REQUEST, "Invalid Request");
+  }
 
-    void prepareNoContent() {
-        this.response = new InvokeResponse("202", null);
-    }
+  void prepareMethodNotFound(String method) {
+    prepareRpcError(requestId, RPC_METHOD_NOT_FOUND, "Method not found: " + method);
+  }
 
-    void prepareParseError() {
-        prepareRpcError(null, RPC_PARSE_ERROR, "Parse error");
-    }
+  void prepareInvalidParams(String message) {
+    prepareRpcError(requestId, RPC_INVALID_PARAMS, message);
+  }
 
-    void prepareInvalidRequest(Object id) {
-        prepareRpcError(id, RPC_INVALID_REQUEST, "Invalid Request");
-    }
+  private void prepareRpcError(Object id, int code, String message) {
+    JSONObject error = new JSONObject();
+    error.put("code", code);
+    error.put("message", message);
 
-    void prepareMethodNotFound(String method) {
-        prepareRpcError(requestId, RPC_METHOD_NOT_FOUND, "Method not found: " + method);
-    }
+    JSONObject envelope = new JSONObject();
+    envelope.put("jsonrpc", "2.0");
+    envelope.put("id", id == null ? JSONObject.NULL : id);
+    envelope.put("error", error);
 
-    void prepareInvalidParams(String message) {
-        prepareRpcError(requestId, RPC_INVALID_PARAMS, message);
-    }
+    this.response = new InvokeResponse("200", envelope.toString());
+  }
 
-    private void prepareRpcError(Object id, int code, String message) {
-        JSONObject error = new JSONObject();
-        error.put("code", code);
-        error.put("message", message);
+  private String jsonRpcResult(JSONObject result) {
+    JSONObject envelope = new JSONObject();
+    envelope.put("jsonrpc", "2.0");
+    envelope.put("id", requestId == null ? JSONObject.NULL : requestId);
+    envelope.put("result", result);
+    return envelope.toString();
+  }
 
-        JSONObject envelope = new JSONObject();
-        envelope.put("jsonrpc", "2.0");
-        envelope.put("id", id == null ? JSONObject.NULL : id);
-        envelope.put("error", error);
-
-        this.response = new InvokeResponse("200", envelope.toString());
-    }
-
-    private String jsonRpcResult(JSONObject result) {
-        JSONObject envelope = new JSONObject();
-        envelope.put("jsonrpc", "2.0");
-        envelope.put("id", requestId == null ? JSONObject.NULL : requestId);
-        envelope.put("result", result);
-        return envelope.toString();
-    }
-
-    /** Returns the formatted gateway response produced for the current request. */
-    public InvokeResponse getResponse() {
-        return this.response;
-    }
+  /** Returns the formatted gateway response produced for the current request. */
+  public InvokeResponse getResponse() {
+    return this.response;
+  }
 }

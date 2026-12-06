@@ -4,5 +4,5 @@ import csc207.mcp.entity.Mcp;
 import java.util.List;
 
 public interface LoadMcpsDataAccessInterface {
-    List<Mcp> loadAllMcps();
+  List<Mcp> loadAllMcps();
 }
