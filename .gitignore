@@ -13,8 +13,6 @@ data/
 
 # Keep personal documentation local and allow shared project documentation.
 /docs/*
-!/docs/user-stories.md
-!/docs/use-cases.md
 !/docs/needs-change.md
 !/docs/.gitkeep
 
