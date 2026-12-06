@@ -29,93 +29,93 @@ import org.junit.jupiter.api.Test;
 
 /** Drives the sidebar account button through its binder: log in and the user card. */
 class AccountButtonTest {
-  private final Session session = new Session();
-  private final AtomicBoolean loginShown = new AtomicBoolean();
-  private FixedSidebar sidebar;
-  private Stage stage;
+    private final Session session = new Session();
+    private final AtomicBoolean loginShown = new AtomicBoolean();
+    private FixedSidebar sidebar;
+    private Stage stage;
 
-  @BeforeAll
-  static void startToolkit() {
-    FxToolkit.start();
-  }
+    @BeforeAll
+    static void startToolkit() {
+        FxToolkit.start();
+    }
 
-  @BeforeEach
-  void showSidebar() throws Exception {
-    fx(() -> {
-      sidebar = new FixedSidebar(() -> { }, () -> { });
-      new AccountButtonBinder(sidebar.getAccountButton(), session,
-          () -> loginShown.set(true)).bind();
-      stage = new Stage();
-      stage.setScene(new Scene(new HBox(sidebar), 300, 600));
-      stage.show();
-    });
-  }
+    @BeforeEach
+    void showSidebar() throws Exception {
+        fx(() -> {
+            sidebar = new FixedSidebar(() -> { }, () -> { });
+            new AccountButtonBinder(sidebar.getAccountButton(), session,
+                    () -> loginShown.set(true)).bind();
+            stage = new Stage();
+            stage.setScene(new Scene(new HBox(sidebar), 300, 600));
+            stage.show();
+        });
+    }
 
-  @AfterEach
-  void closeSidebar() {
-    Platform.runLater(() -> stage.close());
-  }
+    @AfterEach
+    void closeSidebar() {
+        Platform.runLater(() -> stage.close());
+    }
 
-  @Test
-  void accountButtonSitsAtTheBottomOfTheRail() throws Exception {
-    fx(() -> {
-      List<Node> children = sidebar.getChildren();
-      assertSame(sidebar.getAccountButton(), children.getLast());
-      sidebar.applyCss();
-      sidebar.layout();
-      double bottom = sidebar.getAccountButton().getBoundsInParent().getMaxY();
-      assertTrue(bottom > sidebar.getHeight() - 40, "the button is pushed to the bottom");
-    });
-  }
+    @Test
+    void accountButtonSitsAtTheBottomOfTheRail() throws Exception {
+        fx(() -> {
+            List<Node> children = sidebar.getChildren();
+            assertSame(sidebar.getAccountButton(), children.getLast());
+            sidebar.applyCss();
+            sidebar.layout();
+            double bottom = sidebar.getAccountButton().getBoundsInParent().getMaxY();
+            assertTrue(bottom > sidebar.getHeight() - 40, "the button is pushed to the bottom");
+        });
+    }
 
-  @Test
-  void signedOutClickOpensTheLoginPage() throws Exception {
-    fx(() -> {
-      assertTrue(button().getGraphic() instanceof ImageView, "signed out shows the user icon");
-      button().fire();
-      assertTrue(loginShown.get());
-      assertFalse(menu().isShowing(), "no menu while signed out");
-    });
-  }
+    @Test
+    void signedOutClickOpensTheLoginPage() throws Exception {
+        fx(() -> {
+            assertTrue(button().getGraphic() instanceof ImageView, "signed out shows the user icon");
+            button().fire();
+            assertTrue(loginShown.get());
+            assertFalse(menu().isShowing(), "no menu while signed out");
+        });
+    }
 
-  @Test
-  void signedInShowsTheInitialAndAMenuWithTheUser() throws Exception {
-    fx(() -> session.login("u1", "alice", "alice@example.test"));
-    fx(() -> {
-      assertEquals("A", ((Label) button().getGraphic()).getText());
-      button().fire();
-      assertTrue(menu().isShowing(), "signed in opens the account menu");
-      assertFalse(loginShown.get());
-      Node header = ((CustomMenuItem) menu().getItems().getFirst()).getContent();
-      assertEquals("alice", ((Label) header.lookup("#account-menu-name")).getText());
-      assertEquals("alice@example.test",
-          ((Label) header.lookup("#account-menu-email")).getText());
-      assertEquals(1, menu().getItems().size(), "the card only shows the user");
-    });
-    fx(session::logout);
-    fx(() -> {
-      assertTrue(button().getGraphic() instanceof ImageView, "the user icon is back");
-      assertFalse(menu().isShowing(), "signing out closes the menu");
-    });
-  }
+    @Test
+    void signedInShowsTheInitialAndAMenuWithTheUser() throws Exception {
+        fx(() -> session.login("u1", "alice", "alice@example.test"));
+        fx(() -> {
+            assertEquals("A", ((Label) button().getGraphic()).getText());
+            button().fire();
+            assertTrue(menu().isShowing(), "signed in opens the account menu");
+            assertFalse(loginShown.get());
+            Node header = ((CustomMenuItem) menu().getItems().getFirst()).getContent();
+            assertEquals("alice", ((Label) header.lookup("#account-menu-name")).getText());
+            assertEquals("alice@example.test",
+                    ((Label) header.lookup("#account-menu-email")).getText());
+            assertEquals(1, menu().getItems().size(), "the card only shows the user");
+        });
+        fx(session::logout);
+        fx(() -> {
+            assertTrue(button().getGraphic() instanceof ImageView, "the user icon is back");
+            assertFalse(menu().isShowing(), "signing out closes the menu");
+        });
+    }
 
-  @Test
-  void aNameStartingWithAnEmojiKeepsTheWholeEmoji() throws Exception {
-    fx(() -> session.login("u2", "😀bob", ""));
-    fx(() -> assertEquals("😀", ((Label) button().getGraphic()).getText()));
-  }
+    @Test
+    void aNameStartingWithAnEmojiKeepsTheWholeEmoji() throws Exception {
+        fx(() -> session.login("u2", "😀bob", ""));
+        fx(() -> assertEquals("😀", ((Label) button().getGraphic()).getText()));
+    }
 
-  private Button button() {
-    return (Button) sidebar.getAccountButton().getChildren().getFirst();
-  }
+    private Button button() {
+        return (Button) sidebar.getAccountButton().getChildren().getFirst();
+    }
 
-  private ContextMenu menu() {
-    return sidebar.getAccountButton().menu();
-  }
+    private ContextMenu menu() {
+        return sidebar.getAccountButton().menu();
+    }
 
-  private static void fx(Runnable action) throws Exception {
-    FutureTask<Void> task = new FutureTask<>(action, null);
-    Platform.runLater(task);
-    task.get(15, TimeUnit.SECONDS);
-  }
+    private static void fx(Runnable action) throws Exception {
+        FutureTask<Void> task = new FutureTask<>(action, null);
+        Platform.runLater(task);
+        task.get(15, TimeUnit.SECONDS);
+    }
 }

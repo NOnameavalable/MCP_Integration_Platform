@@ -11,28 +11,28 @@ import java.util.Objects;
  * reach the page, which {@link PageNavigator} enforces.
  */
 public final class McpGatewayPageBinder implements PageBinder {
-  private final McpGatewayContent view;
-  private final McpkitViewModel mcpkitModel;
-  private final String endpoint;
+    private final McpGatewayContent view;
+    private final McpkitViewModel mcpkitModel;
+    private final String endpoint;
 
-  /** Creates a binder for {@code view}; {@code endpoint} may be null when not configured. */
-  public McpGatewayPageBinder(McpGatewayContent view, McpkitViewModel mcpkitModel,
-      String endpoint) {
-    this.view = Objects.requireNonNull(view);
-    this.mcpkitModel = Objects.requireNonNull(mcpkitModel);
-    this.endpoint = endpoint;
-  }
+    /** Creates a binder for {@code view}; {@code endpoint} may be null when not configured. */
+    public McpGatewayPageBinder(McpGatewayContent view, McpkitViewModel mcpkitModel,
+            String endpoint) {
+        this.view = Objects.requireNonNull(view);
+        this.mcpkitModel = Objects.requireNonNull(mcpkitModel);
+        this.endpoint = endpoint;
+    }
 
-  @Override
-  public void bind() {
-    view.setEndpoint(endpoint);
+    @Override
+    public void bind() {
+        view.setEndpoint(endpoint);
 
-    mcpkitModel.stateProperty().addListener((observable, before, state) -> renderMcpkit(state));
-    renderMcpkit(mcpkitModel.getState());
-  }
+        mcpkitModel.stateProperty().addListener((observable, before, state) -> renderMcpkit(state));
+        renderMcpkit(mcpkitModel.getState());
+    }
 
-  private void renderMcpkit(McpkitState state) {
-    McpkitState shown = state == null ? new McpkitState() : state;
-    view.showMcpkitSummary(shown.getMcpCount(), shown.getToolCount());
-  }
+    private void renderMcpkit(McpkitState state) {
+        McpkitState shown = state == null ? new McpkitState() : state;
+        view.showMcpkitSummary(shown.getMcpCount(), shown.getToolCount());
+    }
 }
