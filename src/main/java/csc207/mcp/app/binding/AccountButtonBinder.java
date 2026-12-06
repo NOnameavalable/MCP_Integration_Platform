@@ -5,9 +5,8 @@ import csc207.mcp.interface_adapter.Session;
 import java.util.Objects;
 
 /**
- * Connects the sidebar's account button to the session: log in, the profile dialog, and log out.
- * Logging out only changes what the app shows, so it calls the session directly instead of a use
- * case.
+ * Connects the sidebar's account button to the session: log in, and the signed-in user's name
+ * and email.
  */
 public final class AccountButtonBinder implements PageBinder {
     private final AccountButton view;
@@ -24,16 +23,13 @@ public final class AccountButtonBinder implements PageBinder {
     @Override
     public void bind() {
         view.setOnLogin(showLogin);
-        view.setOnProfile(() -> view.showProfile(session.getUserId(), session.getUsername(),
-                session.getEmail()));
-        view.setOnLogout(session::logout);
         session.addAuthStateListener(loggedIn -> render());
         render();
     }
 
     private void render() {
         if (session.isLoggedIn()) {
-            view.showSignedIn(session.getUsername());
+            view.showSignedIn(session.getUsername(), session.getEmail());
         } else {
             view.showSignedOut();
         }

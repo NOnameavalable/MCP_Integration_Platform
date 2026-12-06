@@ -72,6 +72,48 @@
     -fx-font-weight: bold;
 }
 
+/* ====== Account Menu ====== */
+/* A white card next to the account button showing who is signed in. */
+#account-menu {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14;
+    -fx-border-color: #E4E7EC;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.14), 20, 0, 0, 6);
+}
+
+#account-menu .account-menu-header,
+#account-menu .account-menu-header:focused {
+    -fx-background-color: transparent;
+    -fx-padding: 6 8 8 8;
+}
+
+#account-menu .account-menu-header .account-menu-name {
+    -fx-text-fill: #18181B;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+#account-menu .account-menu-header .account-menu-email {
+    -fx-text-fill: #6B7280;
+    -fx-font-size: 12px;
+}
+
+#account-menu .account-menu-header .account-avatar {
+    -fx-text-fill: #FFFFFF;
+}
+
+.account-avatar-large {
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-max-width: 34;
+    -fx-max-height: 34;
+    -fx-background-radius: 17;
+    -fx-font-size: 14px;
+}
+
 .navigation-button {
     -fx-alignment: center-left;
     -fx-graphic-text-gap: 12;

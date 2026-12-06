@@ -2,7 +2,6 @@ package csc207.mcp.frameworks_and_drivers.view.navigation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -18,10 +17,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
-import javafx.scene.control.Dialog;
+import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
@@ -30,7 +27,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Drives the sidebar account button through its binder: log in, menu, profile, and log out. */
+/** Drives the sidebar account button through its binder: log in and the user card. */
 class AccountButtonTest {
   private final Session session = new Session();
   private final AtomicBoolean loginShown = new AtomicBoolean();
@@ -82,35 +79,23 @@ class AccountButtonTest {
   }
 
   @Test
-  void signedInShowsTheInitialAndAMenuThatLogsOut() throws Exception {
+  void signedInShowsTheInitialAndAMenuWithTheUser() throws Exception {
     fx(() -> session.login("u1", "alice", "alice@example.test"));
     fx(() -> {
       assertEquals("A", ((Label) button().getGraphic()).getText());
       button().fire();
       assertTrue(menu().isShowing(), "signed in opens the account menu");
       assertFalse(loginShown.get());
-      assertEquals("Signed in as alice", menu().getItems().getFirst().getText());
-      item("Log out").fire();
+      Node header = ((CustomMenuItem) menu().getItems().getFirst()).getContent();
+      assertEquals("alice", ((Label) header.lookup("#account-menu-name")).getText());
+      assertEquals("alice@example.test",
+          ((Label) header.lookup("#account-menu-email")).getText());
+      assertEquals(1, menu().getItems().size(), "the card only shows the user");
     });
+    fx(session::logout);
     fx(() -> {
-      assertFalse(session.isLoggedIn(), "Log out ends the session");
       assertTrue(button().getGraphic() instanceof ImageView, "the user icon is back");
-      assertFalse(menu().isShowing());
-    });
-  }
-
-  @Test
-  void profileDialogShowsTheUser() throws Exception {
-    fx(() -> {
-      Dialog<Void> dialog = AccountButton.profileDialog("u1", "alice", "alice@example.test");
-      Node content = dialog.getDialogPane().getContent();
-      assertEquals("alice", ((TextField) content.lookup("#profile-username")).getText());
-      assertEquals("alice@example.test", ((TextField) content.lookup("#profile-email")).getText());
-      assertEquals("u1", ((TextField) content.lookup("#profile-user-id")).getText());
-      Dialog<Void> missing = AccountButton.profileDialog("u2", "bob", null);
-      assertEquals("", ((TextField) missing.getDialogPane().getContent()
-          .lookup("#profile-email")).getText(), "a missing email shows as blank");
-      assertNull(dialog.getHeaderText());
+      assertFalse(menu().isShowing(), "signing out closes the menu");
     });
   }
 
@@ -120,11 +105,6 @@ class AccountButtonTest {
 
   private ContextMenu menu() {
     return sidebar.getAccountButton().menu();
-  }
-
-  private MenuItem item(String text) {
-    return menu().getItems().stream().filter(item -> text.equals(item.getText())).findFirst()
-        .orElseThrow();
   }
 
   private static void fx(Runnable action) throws Exception {
