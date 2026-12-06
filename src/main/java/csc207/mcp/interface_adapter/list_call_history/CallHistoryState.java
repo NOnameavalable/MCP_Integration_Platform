@@ -1,6 +1,5 @@
 package csc207.mcp.interface_adapter.list_call_history;
 
-import csc207.mcp.use_case.list_call_history.UsageRange;
 import java.util.List;
 
 /**
@@ -42,14 +41,6 @@ public record CallHistoryState(boolean loaded, String errorMessage, List<Row> ro
     /** Returns whether the last load failed. */
     public boolean hasError() {
         return !errorMessage.isEmpty();
-    }
-
-    /** Returns the usage of {@code range}. */
-    public RangeUsage usage(UsageRange range) {
-        return switch (range) {
-            case HOURLY -> hourly;
-            case DAILY -> daily;
-        };
     }
 
     /**

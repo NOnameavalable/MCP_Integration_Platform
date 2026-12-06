@@ -5,7 +5,6 @@ import csc207.mcp.frameworks_and_drivers.view.component.PageHeader;
 import csc207.mcp.frameworks_and_drivers.view.component.ScrollingPage;
 import csc207.mcp.frameworks_and_drivers.view.component.StatTile;
 import csc207.mcp.interface_adapter.list_call_history.CallHistoryState;
-import csc207.mcp.use_case.list_call_history.UsageRange;
 import java.util.List;
 import java.util.Objects;
 import javafx.geometry.Pos;
@@ -205,8 +204,8 @@ public final class UsageContent extends ContentView {
 
     /** Draws the statistics and chart of the selected range from the last history shown. */
     private void renderRange() {
-        CallHistoryState.RangeUsage usage = shownState.usage(
-                dailyToggle.isSelected() ? UsageRange.DAILY : UsageRange.HOURLY);
+        CallHistoryState.RangeUsage usage =
+                dailyToggle.isSelected() ? shownState.daily() : shownState.hourly();
         successTile.setValue(usage.successRate());
         latencyTile.setValue(usage.averageLatency());
         successTile.setCaption(usage.statCaption());
