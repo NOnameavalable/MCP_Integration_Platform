@@ -168,6 +168,40 @@
     -fx-background-color: #FEE4E2;
 }
 
+/* ====== Dialogs ====== */
+/* Dialogs opened from dashboard pages; replaces Modena's gray header and button bar. */
+.app-dialog {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 0;
+}
+
+.app-dialog > .header-panel {
+    -fx-background-color: #FFFFFF;
+    -fx-background-insets: 0;
+    -fx-padding: 22 24 6 24;
+}
+
+.app-dialog > .header-panel > .label {
+    -fx-text-fill: #333943;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+/* An Alert's message is a label with the content class. */
+.app-dialog > .content.label {
+    -fx-text-fill: #4B5563;
+    -fx-font-size: 13px;
+    -fx-padding: 6 24 8 24;
+}
+
+.app-dialog .dialog-body {
+    -fx-padding: 6 24 8 24;
+}
+
+.app-dialog > .button-bar > .container {
+    -fx-padding: 14 24 22 24;
+}
+
 /* ====== Status Pills ====== */
 .status-pill {
     -fx-background-radius: 999px;

@@ -4,11 +4,15 @@ import csc207.mcp.frameworks_and_drivers.view.component.CopyButton;
 import csc207.mcp.frameworks_and_drivers.view.component.DashboardStyles;
 import java.time.Instant;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Control;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -23,6 +27,17 @@ import javafx.scene.layout.VBox;
  * Claude Code command, and is never kept in the card.
  */
 public final class ApiKeyCard extends VBox {
+    /*
+     * The dialogs use their own button types: JavaFX's built-in ones (ButtonType.CLOSE, CANCEL,
+     * OK) take their labels from the system language, and the rest of the app is in English.
+     */
+    /** Closes the one-time dialog that shows a new key. */
+    static final ButtonType CLOSE = new ButtonType("Close", ButtonData.CANCEL_CLOSE);
+    /** Dismisses the revoke confirmation without revoking. */
+    static final ButtonType CANCEL = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
+    /** Confirms revoking the key. */
+    static final ButtonType CONFIRM_REVOKE = new ButtonType("OK", ButtonData.OK_DONE);
+
     private final Button create = new Button("Create API key");
     private final TextField keyId = new TextField();
     private final Button revoke = new Button("Revoke key");
@@ -133,10 +148,10 @@ public final class ApiKeyCard extends VBox {
     public void showCreatedKey(String id, String rawKey) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("API key created");
+        dialog.setHeaderText("API key created");
         if (getScene() != null) {
             dialog.initOwner(getScene().getWindow());
         }
-        DashboardStyles.addTo(dialog.getDialogPane());
         TextField secret = readOnlyField(rawKey);
         TextField identifier = readOnlyField(id);
         TextArea command = new TextArea(McpGatewayContent.claudeCodeCommand(endpoint, rawKey));
@@ -145,17 +160,22 @@ public final class ApiKeyCard extends VBox {
         command.setWrapText(true);
         command.setPrefRowCount(3);
         command.getStyleClass().add("snippet");
-        Button copyCommand = new CopyButton(command::getText);
-        copyCommand.setId("api-key-dialog-copy-command");
 
         Label note = new Label("Save your API key now. You cannot view it again. "
                 + "Keep the Key ID if you may want to revoke the key later.");
+        note.getStyleClass().add("muted");
         note.setWrapText(true);
-        dialog.getDialogPane().setContent(new VBox(12, note,
-                field("API key", secret), field("Key ID", identifier),
-                commandField(command, copyCommand)));
-        dialog.getDialogPane().setPrefWidth(560);
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        VBox body = new VBox(14, note,
+                snippet("API key", secret, copyButton("key", secret::getText)),
+                snippet("Key ID", identifier, copyButton("id", identifier::getText)),
+                snippet("Claude Code", command, copyButton("command", command::getText)));
+        body.getStyleClass().add("dialog-body");
+        DialogPane pane = dialog.getDialogPane();
+        pane.setContent(body);
+        pane.setPrefWidth(560);
+        pane.getButtonTypes().add(CLOSE);
+        style(pane);
+        pane.lookupButton(CLOSE).getStyleClass().addAll("btn", "btn-primary");
         dialog.setOnHidden(event -> {
             secret.clear();
             identifier.clear();
@@ -172,14 +192,33 @@ public final class ApiKeyCard extends VBox {
         }
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
                 "Agents using this key will lose access. Revoke it?",
-                ButtonType.CANCEL, ButtonType.OK);
+                CANCEL, CONFIRM_REVOKE);
+        confirmation.setTitle("Revoke API key");
         confirmation.setHeaderText("Revoke API key");
+        // The default question-mark icon is Modena's, not the app's.
+        confirmation.setGraphic(null);
         if (getScene() != null) {
             confirmation.initOwner(getScene().getWindow());
         }
-        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+        DialogPane pane = confirmation.getDialogPane();
+        style(pane);
+        pane.lookupButton(CANCEL).getStyleClass().addAll("btn", "btn-secondary");
+        pane.lookupButton(CONFIRM_REVOKE).getStyleClass().addAll("btn", "btn-danger");
+        if (confirmation.showAndWait().orElse(CANCEL) == CONFIRM_REVOKE) {
             onRevoke.accept(keyId.getText().strip());
         }
+    }
+
+    /** Gives a dialog the app's look instead of the default JavaFX one. */
+    private static void style(DialogPane pane) {
+        DashboardStyles.addTo(pane);
+        pane.getStyleClass().add("app-dialog");
+    }
+
+    private static Button copyButton(String name, Supplier<String> text) {
+        Button copy = new CopyButton(text);
+        copy.setId("api-key-dialog-copy-" + name);
+        return copy;
     }
 
     private void updateActions() {
@@ -194,20 +233,15 @@ public final class ApiKeyCard extends VBox {
         return field;
     }
 
-    private static VBox field(String title, TextField input) {
+    /** A titled value with its Copy button on the title row. */
+    private static VBox snippet(String title, Control value, Button copy) {
         Label label = new Label(title);
         label.getStyleClass().add("snippet-title");
-        label.setLabelFor(input);
-        return new VBox(6, label, input);
-    }
-
-    private static VBox commandField(TextArea command, Button copy) {
-        Label label = new Label("Claude Code");
-        label.getStyleClass().add("snippet-title");
+        label.setLabelFor(value);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         HBox top = new HBox(8, label, spacer, copy);
         top.setAlignment(Pos.CENTER_LEFT);
-        return new VBox(6, top, command);
+        return new VBox(6, top, value);
     }
 }

@@ -45,6 +45,8 @@ class ApiKeyCardTest {
 
     private static ApiKeyCard view;
     private static Stage stage;
+    /** The last confirmation dialog the test answered, as "title | button labels". */
+    private static final AtomicReference<String> lastConfirmation = new AtomicReference<>();
 
     @BeforeAll
     static void startToolkit() {
@@ -147,7 +149,15 @@ class ApiKeyCardTest {
                         assertTrue(command.getText().matches(
                                 ".*Authorization: Bearer mcp_[^<>\"]+\".*"),
                                 "the command contains the real key, not the placeholder");
-                        ((Button) pane.lookupButton(ButtonType.CLOSE)).fire();
+                        for (String copy : List.of("key", "id", "command")) {
+                            assertTrue(pane.lookup("#api-key-dialog-copy-" + copy) != null,
+                                    "the dialog has a Copy button for the " + copy);
+                        }
+                        Button close = (Button) pane.lookupButton(ApiKeyCard.CLOSE);
+                        assertEquals("Close", close.getText(), "the close label is English");
+                        assertTrue(pane.getStyleClass().contains("app-dialog"),
+                                "the dialog uses the app's dialog style");
+                        close.fire();
                         for (var node : pane.getContent().lookupAll(".text-field")) {
                             assertTrue(((TextField) node).getText().isEmpty(),
                                     "the dialog releases the secret and ID");
@@ -164,6 +174,8 @@ class ApiKeyCardTest {
                 assertEquals("API key created", lastToast(toasts), "creation is shown as a toast");
                 confirmRevoke(saved.get().getKeyId(), false);
                 assertTrue(queued.get() == null, "cancel does not invoke the use case");
+                assertEquals("Revoke API key | Cancel OK", lastConfirmation.get(),
+                        "the revoke confirmation has an English title and buttons");
                 confirmRevoke(saved.get().getKeyId(), true);
                 assertEquals("Revoking key…", button("revoke").getText(), "revoke busy label");
                 assertEquals("Create API key", button("create").getText(),
@@ -251,7 +263,7 @@ class ApiKeyCardTest {
 
     private static void confirmRevoke(String id, boolean accept) {
         input().setText(id);
-        answerDialog(accept ? ButtonType.OK : ButtonType.CANCEL);
+        answerDialog(accept ? ApiKeyCard.CONFIRM_REVOKE : ApiKeyCard.CANCEL);
         button("revoke").fire();
     }
 
@@ -275,12 +287,22 @@ class ApiKeyCardTest {
                                 && dialogPane(window) instanceof DialogPane pane
                                 && pane.lookupButton(choice) instanceof Button choiceButton) {
                             clicked.set(true);
+                            lastConfirmation.set(describe((Stage) window, pane));
                             choiceButton.fire();
                         }
                     }
                 });
             }
         });
+    }
+
+    /** Summarizes a dialog as "title | button labels" so a test can check its wording. */
+    private static String describe(Stage window, DialogPane pane) {
+        StringBuilder text = new StringBuilder(window.getTitle()).append(" |");
+        for (ButtonType type : pane.getButtonTypes()) {
+            text.append(' ').append(((Button) pane.lookupButton(type)).getText());
+        }
+        return text.toString();
     }
 
     /** Finds a dialog's pane; JavaFX may wrap it, so it is not always the scene root. */
