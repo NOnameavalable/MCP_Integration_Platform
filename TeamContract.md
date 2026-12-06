@@ -9,10 +9,10 @@ This contract sets out observable, measurable, and specific expectations for how
 
 Each team member leads distinct end-to-end features while sharing responsibility for testing, Clean Architecture compliance, documentation, and final presentation preparation:
 
-- **Bingyi Li (`NOnameavalable`)**: JavaFX desktop application shell and visual design, Home marketplace and MCP card/detail views, `LoadMcps` use case, `McpkitContent` view, shared toast notification and error-messaging system, Passive View + `PageBinder` architecture design, and UI/architecture PR reviews.
-- **Zhiyi Zhang (`Zhiyi1214`)**: Core domain entities, SQLite and HTTP DAO layer, `McpGatewayServer` and `GatewayLauncher`, `Invoke` use case and `McpSdkToolExecutor`, `ListMcpkit` / `RemoveFromMcpkit` / `ListCallHistory` backend, `McpGatewayContent`, `UsageContent` / `UsageChart`, and `DashboardLayout` components, JUnit 5 + Surefire migration, Checkstyle CI setup, and cloud/Docker deployment.
+- **Bingyi Li (`NOnameavalable`)**: JavaFX desktop application shell and visual design, Home marketplace and MCP card/detail views, `LoadMcps`, `ListMcpkit`, and `AddToMcpkit` use cases, `McpkitContent` view, shared toast notification and error-messaging system, Passive View + `PageBinder` architecture design, and UI/architecture PR reviews.
+- **Zhiyi Zhang (`Zhiyi1214`)**: Core domain entities, SQLite and HTTP DAO layer, `McpGatewayServer` and `GatewayLauncher`, `Invoke` use case and `McpSdkToolExecutor`, `RemoveFromMcpkit` / `ListCallHistory` backend, `McpGatewayContent`, `UsageContent` / `UsageChart`, and `DashboardLayout` components, JUnit 5 + Surefire migration, Checkstyle CI setup, and cloud/Docker deployment.
 - **Mingyang Xu (`Savannah278`)**: `Signup`, `CreateApiKey`, and `RevokeApiKey` use cases and views (`SignupContent`, `AccountContent`, `ApiKeyCard`), User and ApiKey entities and their unit tests, desktop request executor refactoring, project documentation (`README.md`), and protocol/Clean Architecture PR reviews.
-- **Jiaheng Wu (`AaaaRs`)**: `Login`, `SearchMarket`, and `AddToMcpkit` use cases, `LoginContent` view, `PageBinder` refactoring (`HomePageBinder`, `LoginPageBinder`, `SignupPageBinder`), Account/Gateway UI integration, and PR reviews.
+- **Jiaheng Wu (`AaaaRs`)**: `Login` and `SearchMarket` use cases, `LoginContent` view, `PageBinder` refactoring (`HomePageBinder`, `LoginPageBinder`, `SignupPageBinder`), Account/Gateway UI integration, and PR reviews.
 
 **Shared responsibilities:**
 - Implement JUnit 5 unit and integration tests for owned interactors and components, targeting full Entity and Use Case line coverage.

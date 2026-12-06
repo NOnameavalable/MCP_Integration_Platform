@@ -36,7 +36,7 @@ As a logged-in user, I want to remove a server from my MCP kit, so that my key c
 
 ### User Story 9: Invoke Tools
 
-As a user who has configured my API key in an MCP-compatible client, I want my AI assistant to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
+As a user who has configured my API key in an AI agent, I want my AI agent to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
 
 ### User Story 10: View Usage History
 
