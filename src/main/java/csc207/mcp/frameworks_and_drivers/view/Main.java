@@ -69,16 +69,14 @@ import javafx.stage.Stage;
 public class Main extends Application {
     // ===== 1. Shared State & Infrastructure =====
     private final Session session = new Session();
-    private final ExecutorService signupWorker = Executors.newSingleThreadExecutor(action -> {
-        Thread worker = new Thread(action, "signup-worker");
-        worker.setDaemon(true);
-        return worker;
-    });
-    private final ExecutorService loadMcpsWorker = Executors.newSingleThreadExecutor(action -> {
-        Thread worker = new Thread(action, "load-mcps-worker");
-        worker.setDaemon(true);
-        return worker;
-    });
+    private final ExecutorService virtualRequests = Executors.newSingleThreadExecutor(
+            Thread.ofVirtual().name("desktop-requests").factory());
+    private final ExecutorService mcpkitMutations = Executors.newSingleThreadExecutor(
+            Thread.ofVirtual().name("mcpkit-mutations").factory());
+    private final ExecutorService loadMcpkitWorker = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().daemon().name("load-mcpkit-worker").factory());
+    private final ExecutorService loadMcpsWorker = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().daemon().name("load-mcps-worker").factory());
     private final MarketViewModel marketViewModel = new MarketViewModel();
     private final McpkitViewModel mcpkitViewModel = new McpkitViewModel();
     /** Shared by the presenters; its notices are shown as toasts. */
@@ -106,25 +104,24 @@ public class Main extends Application {
         Runnable showLogin = () -> root.setCenter(login);
         var signupWired = SignupFactory.create(signupModel, notices);
         PageBinder signupBinder = new SignupPageBinder(signup, signupWired.controller(),
-                signupModel, signupWired.onRequestFailure(), showLogin, signupWorker);
+                signupModel, signupWired.onRequestFailure(), showLogin, virtualRequests);
         signupBinder.bind();
         PageBinder loginBinder = new LoginPageBinder(login, loginWired.controller(), loginModel,
-                loginWired.onRequestFailure(), session, () -> root.setCenter(signup));
+                loginWired.onRequestFailure(), session, () -> root.setCenter(signup), virtualRequests);
         loginBinder.bind();
 
         // -- Home & Marketplace --
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketViewModel);
-        var listMcpkitWired = ListMcpkitFactory.create(mcpkitViewModel);
-        var addToMcpkitWired = AddToMcpkitFactory.create(notices, mcpkitViewModel, session);
+        var listMcpkitRequests = ListMcpkitFactory.remoteRequests(mcpkitViewModel);
+        var addToMcpkitRequests = AddToMcpkitFactory.remoteRequests(notices, mcpkitViewModel);
         SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
         var searchMarketController = SearchMarketFactory.create(searchMarketModel);
         PageBinder homeBinder = new HomePageBinder(home, marketViewModel,
                 loadMcpsWired.controller(), loadMcpsWired.onRequestFailure(), searchMarketModel,
-                searchMarketController, mcpkitViewModel, addToMcpkitWired.controller(),
-                addToMcpkitWired.onRequestFailure(), session,
-                showLogin, () -> root.setCenter(signup), loadMcpsWorker);
+                searchMarketController, mcpkitViewModel, addToMcpkitRequests, session,
+                showLogin, () -> root.setCenter(signup), loadMcpsWorker, mcpkitMutations);
         homeBinder.bind();
 
         // -- Account --
@@ -134,11 +131,10 @@ public class Main extends Application {
 
         // -- MCP kit (Mcpkit) --
         McpkitContent mcpkit = new McpkitContent();
-        var removeFromMcpkitWired = RemoveFromMcpkitFactory.create(notices, mcpkitViewModel);
+        var removeFromMcpkitRequests = RemoveFromMcpkitFactory.remoteRequests(notices, mcpkitViewModel);
         PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
-                removeFromMcpkitWired.controller(), removeFromMcpkitWired.onRequestFailure(),
-                session, showLogin, () -> root.setCenter(home));
+                listMcpkitRequests, removeFromMcpkitRequests, session, showLogin,
+                () -> root.setCenter(home), loadMcpkitWorker, mcpkitMutations);
         mcpkitBinder.bind();
 
         // -- MCP Gateway --
@@ -154,7 +150,8 @@ public class Main extends Application {
         var revokeKeyWired = RevokeApiKeyFactory.create(revokeKeyModel, notices);
         PageBinder apiKeyBinder = new ApiKeyBinder(gateway.getApiKeyCard(), session, showLogin,
                 createKeyWired.controller(), revokeKeyWired.controller(), createKeyModel,
-                revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure());
+                revokeKeyModel, createKeyWired.onRequestFailure(), revokeKeyWired.onRequestFailure(),
+                virtualRequests);
         apiKeyBinder.bind();
 
         // -- Usage (Call History) --
@@ -163,7 +160,7 @@ public class Main extends Application {
         var callHistoryWired = ListCallHistoryFactory.create(callHistoryModel);
         PageBinder usageBinder = new UsagePageBinder(usage, session, showLogin,
                 callHistoryWired.controller(), callHistoryModel,
-                callHistoryWired.onRequestFailure());
+                callHistoryWired.onRequestFailure(), virtualRequests);
         usageBinder.bind();
 
         // ===== 3. Cross-Page State & Startup =====
@@ -223,7 +220,9 @@ public class Main extends Application {
      */
     @Override
     public void stop() {
-        signupWorker.shutdownNow();
+        virtualRequests.shutdownNow();
+        mcpkitMutations.shutdownNow();
+        loadMcpkitWorker.shutdownNow();
         loadMcpsWorker.shutdownNow();
     }
 

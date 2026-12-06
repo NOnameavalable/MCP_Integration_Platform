@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import csc207.mcp.entity.McpServer;
-import csc207.mcp.interface_adapter.Session;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitController;
 import csc207.mcp.interface_adapter.add_to_mcpkit.AddToMcpkitPresenter;
 import csc207.mcp.interface_adapter.notice.CommonNotices;
@@ -91,8 +90,6 @@ class AddToMcpkitTest {
     @Test
     void controllerAndPresentation() {
         Dao dao = new Dao();
-        Session session = new Session();
-        session.login("u1", "user", "user@example.com");
         McpkitViewModel model = new McpkitViewModel();
         McpData existingData = new McpData("existing", "Existing", "", "https://existing.example.com/mcp", List.of());
         model.setState(new McpkitState("", false, List.of(existingData)));
@@ -104,10 +101,10 @@ class AddToMcpkitTest {
         notices.setListener(shown::add);
         AddToMcpkitPresenter presenter = new AddToMcpkitPresenter(notices, model, queue::add);
         AddToMcpkitController controller =
-                new AddToMcpkitController(new AddToMcpkitInteractor(dao, presenter), session);
+                new AddToMcpkitController(new AddToMcpkitInteractor(dao, presenter));
 
-        controller.execute("m1");
-        assertEquals(1, dao.saves, "server ID and session reach the DAO");
+        controller.execute("u1", "m1");
+        assertEquals(1, dao.saves, "server ID and user ID reach the DAO");
         assertEquals(NoticeType.SUCCESS, shown.get(0).type(), "success shows a success toast");
         assertTrue(queue.size() == 1 && listUpdates.get() == 0
                 && model.getState().getMcpkitList().equals(List.of(existingData)),
@@ -117,13 +114,12 @@ class AddToMcpkitTest {
                 "success shows the MCP kit returned by the save");
         assertEquals(1, listUpdates.get(), "a successful add updates the MCP kit list once");
 
-        controller.execute("m1");
+        controller.execute("u1", "m1");
         assertEquals(NoticeType.INFO, shown.get(1).type(), "a duplicate is information, not an error");
         assertTrue(queue.isEmpty() && listUpdates.get() == 1, "a failed add leaves the MCP kit list alone");
 
-        session.logout();
         int previousLookups = dao.lookups;
-        controller.execute("m1");
+        controller.execute(null, "m1");
         assertEquals(previousLookups, dao.lookups, "controller uses the current session on each call");
         assertEquals(NoticeType.ERROR, shown.get(2).type());
 

@@ -94,6 +94,8 @@ public final class StatusPreviewApp extends Application {
     private static ListMcpkitDataAccessInterface mcpkitDao;
 
     private final ExecutorService requests = Executors.newVirtualThreadPerTaskExecutor();
+    private final ExecutorService kitMutations =
+            Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
 
     /**
      * Opens the app with the given fake marketplace and MCP kit DAOs.
@@ -156,15 +158,14 @@ public final class StatusPreviewApp extends Application {
         ExpandedMcpCardOverlay expandedCardOverlay = new ExpandedMcpCardOverlay();
         HomeContent home = new HomeContent(expandedCardOverlay);
         var loadMcpsWired = LoadMcpsFactory.create(marketDao, marketViewModel, fx);
-        var addToMcpkitWired = AddToMcpkitFactory.create(
-                noAddDao(), notices, mcpkitViewModel, session, fx);
+        var addDao = noAddDao();
         SearchMarketViewModel searchMarketModel = new SearchMarketViewModel();
         var searchMarketController = SearchMarketFactory.create(searchMarketModel, fx);
         new HomePageBinder(home, marketViewModel, loadMcpsWired.controller(),
                 loadMcpsWired.onRequestFailure(), searchMarketModel, searchMarketController,
-                mcpkitViewModel, addToMcpkitWired.controller(),
-                addToMcpkitWired.onRequestFailure(), session, showLogin,
-                () -> root.setCenter(signup), requests).bind();
+                mcpkitViewModel, dispatch -> AddToMcpkitFactory.create(
+                        addDao, notices, mcpkitViewModel, dispatch),
+                session, showLogin, () -> root.setCenter(signup), requests, kitMutations).bind();
 
         // -- Account --
         AccountContent account = new AccountContent();
@@ -172,13 +173,11 @@ public final class StatusPreviewApp extends Application {
 
         // -- MCP kit: the scenario's MCP kit DAO --
         McpkitContent mcpkit = new McpkitContent();
-        var listMcpkitWired = ListMcpkitFactory.create(mcpkitDao, mcpkitViewModel, fx);
-        var removeWired = RemoveFromMcpkitFactory.create(
-                noRemoveDao(), notices, mcpkitViewModel, fx);
-        new McpkitPageBinder(mcpkit, mcpkitViewModel, listMcpkitWired.controller(),
-                listMcpkitWired.onRequestFailure(), removeWired.controller(),
-                removeWired.onRequestFailure(), session, showLogin,
-                () -> root.setCenter(home), requests).bind();
+        var removeDao = noRemoveDao();
+        new McpkitPageBinder(mcpkit, mcpkitViewModel,
+                dispatch -> ListMcpkitFactory.create(mcpkitDao, mcpkitViewModel, dispatch),
+                dispatch -> RemoveFromMcpkitFactory.create(removeDao, notices, mcpkitViewModel, dispatch),
+                session, showLogin, () -> root.setCenter(home), requests, kitMutations).bind();
 
         // -- MCP Gateway & API keys: keys are created and revoked nowhere --
         McpGatewayContent gateway = new McpGatewayContent();
@@ -249,6 +248,7 @@ public final class StatusPreviewApp extends Application {
     @Override
     public void stop() {
         requests.shutdownNow();
+        kitMutations.shutdownNow();
     }
 
     private static void loadFonts() throws IOException {

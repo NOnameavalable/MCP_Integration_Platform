@@ -1,5 +1,6 @@
 package csc207.mcp.app.binding;
 
+import csc207.mcp.app.WiredController;
 import csc207.mcp.frameworks_and_drivers.view.content.HomeContent;
 import csc207.mcp.interface_adapter.MarketViewModel;
 import csc207.mcp.interface_adapter.Session;
@@ -14,6 +15,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -27,32 +30,33 @@ public final class HomePageBinder extends AsyncPageBinder {
   private final SearchMarketViewModel searchModel;
   private final SearchMarketController searchController;
   private final McpkitViewModel mcpkitModel;
-  private final AddToMcpkitController addToMcpkitController;
-  private final Runnable onAddToMcpkitFailure;
+  private final Function<Consumer<Runnable>, WiredController<AddToMcpkitController>> addRequests;
+  private final Executor mcpkitMutations;
   private final Session session;
   private final Runnable showLogin;
   private final Runnable showSignup;
+  private boolean loadingMarket;
   private String currentQuery = "";
   private Set<String> addedMcpIds = Set.of();
 
   /**
-   * Creates a binder with marketplace search and add-to-MCP kit wiring using the caller's
-   * background executor.
+   * Creates a binder with separate executors for marketplace loads and MCP kit changes.
    */
   public HomePageBinder(HomeContent view, MarketViewModel model, LoadMcpsController controller,
       Runnable onRequestFailure, SearchMarketViewModel searchModel,
       SearchMarketController searchController, McpkitViewModel mcpkitModel,
-      AddToMcpkitController addToMcpkitController, Runnable onAddToMcpkitFailure,
-      Session session, Runnable showLogin, Runnable showSignup, Executor executor) {
-    super(executor, onRequestFailure);
+      Function<Consumer<Runnable>, WiredController<AddToMcpkitController>> addRequests,
+      Session session, Runnable showLogin, Runnable showSignup, Executor marketLoads,
+      Executor mcpkitMutations) {
+    super(marketLoads, onRequestFailure);
     this.view = Objects.requireNonNull(view);
     this.model = Objects.requireNonNull(model);
     this.controller = Objects.requireNonNull(controller);
     this.searchModel = Objects.requireNonNull(searchModel);
     this.searchController = Objects.requireNonNull(searchController);
     this.mcpkitModel = Objects.requireNonNull(mcpkitModel);
-    this.addToMcpkitController = Objects.requireNonNull(addToMcpkitController);
-    this.onAddToMcpkitFailure = Objects.requireNonNull(onAddToMcpkitFailure);
+    this.addRequests = Objects.requireNonNull(addRequests);
+    this.mcpkitMutations = Objects.requireNonNull(mcpkitMutations);
     this.session = Objects.requireNonNull(session);
     this.showLogin = Objects.requireNonNull(showLogin);
     this.showSignup = Objects.requireNonNull(showSignup);
@@ -74,13 +78,19 @@ public final class HomePageBinder extends AsyncPageBinder {
     syncAddedMcps(mcpkitModel.getState());
 
     view.setOnRetry(this::loadMarket);
-    model.stateProperty().addListener((observable, before, state) -> renderMarket(state));
-    renderMarket(model.getState());
-    runAsync(controller::execute);
+    model.stateProperty().addListener((observable, before, state) -> {
+      loadingMarket = false;
+      renderMarket(state);
+    });
+    loadMarket();
   }
 
-  /** Reloads the catalog after a failure; the presenter's next state replaces the loading view. */
+  /** Loads the catalog on startup or retry using the same executor. */
   private void loadMarket() {
+    if (loadingMarket) {
+      return;
+    }
+    loadingMarket = true;
     view.showLoading();
     runAsync(controller::execute);
   }
@@ -102,13 +112,9 @@ public final class HomePageBinder extends AsyncPageBinder {
       showLogin.run();
       return;
     }
-    runAsync(() -> {
-      try {
-        addToMcpkitController.execute(serverId);
-      } catch (RuntimeException failure) {
-        onAddToMcpkitFailure.run();
-      }
-    });
+    var request = addRequests.apply(guardedUiUpdates(() -> userId.equals(session.getUserId())));
+    runAsyncOn(mcpkitMutations, () -> request.controller().execute(userId, serverId),
+        request.onRequestFailure());
   }
 
   private void syncAddedMcps(McpkitState state) {
@@ -122,6 +128,9 @@ public final class HomePageBinder extends AsyncPageBinder {
 
   private void handleSearch(String query) {
     currentQuery = query == null ? "" : query.trim();
+    if (loadingMarket) {
+      return;
+    }
     if (currentQuery.isEmpty()) {
       renderMarket(model.getState());
       return;

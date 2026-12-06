@@ -81,15 +81,15 @@ public final class McpkitContentPreview {
             session.login("preview-user", "preview", "preview@example.test");
             List<McpServer> savedMcpkit = new ArrayList<>(
                     dummyMcpkitDao().getMcpkitByUserId("preview-user"));
-            var listMcpkitWired = ListMcpkitFactory.create(
-                    userId -> List.copyOf(savedMcpkit), mcpkitViewModel, Runnable::run);
-            var removeWired = RemoveFromMcpkitFactory.create(
-                    inMemoryRemoveDao(savedMcpkit), new csc207.mcp.interface_adapter.notice.NoticeViewModel(),
-                    mcpkitViewModel, Runnable::run);
+            var notices = new csc207.mcp.interface_adapter.notice.NoticeViewModel();
+            var removeDao = inMemoryRemoveDao(savedMcpkit);
             PageBinder mcpkitBinder = new McpkitPageBinder(mcpkit, mcpkitViewModel,
-                    listMcpkitWired.controller(), listMcpkitWired.onRequestFailure(),
-                    removeWired.controller(), removeWired.onRequestFailure(), session,
-                    () -> root.setCenter(login), () -> root.setCenter(home), Runnable::run);
+                    dispatch -> ListMcpkitFactory.create(
+                            userId -> List.copyOf(savedMcpkit), mcpkitViewModel, dispatch),
+                    dispatch -> RemoveFromMcpkitFactory.create(
+                            removeDao, notices, mcpkitViewModel, dispatch),
+                    session, () -> root.setCenter(login), () -> root.setCenter(home),
+                    Runnable::run, Runnable::run);
             mcpkitBinder.bind();
 
             Header header = new PlatformHeader();
