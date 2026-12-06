@@ -29,7 +29,7 @@ public class InvokeInteractor implements InvokeInputBoundary {
   /** Creates an interactor that does not record call history. */
   public InvokeInteractor(InvokeDataAccessInterface dataAccess, McpToolExecutor toolExecutor,
       ApiKeyHasher keyHasher, InvokeOutputBoundary presenter) {
-    this(dataAccess, toolExecutor, keyHasher, record -> { }, presenter);
+    this(dataAccess, toolExecutor, keyHasher, record -> {}, presenter);
   }
 
   /** Creates an interactor that records every routed tool call through {@code callRecords}. */

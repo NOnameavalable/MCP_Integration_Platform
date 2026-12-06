@@ -25,16 +25,20 @@ public class McpGatewayServer {
   private final GatewayHandler handler;
   private final Semaphore semaphore;
 
+  /** Creates the gateway server on {@code port} with its MCP and internal database endpoints. */
   public McpGatewayServer(GatewayHandler handler, int port, int maxConcurrent,
       SqliteDatabaseManager databaseManager, String internalSecret) throws IOException {
     Objects.requireNonNull(databaseManager, "databaseManager must not be null");
-    String validatedSecret = DbHttpSupport.requireSecret(internalSecret);
+    final String validatedSecret = DbHttpSupport.requireSecret(internalSecret);
 
-    SqliteUserDataAccessObject userDao = new SqliteUserDataAccessObject(databaseManager);
-    SqliteApiKeyDataAccessObject apiKeyDao = new SqliteApiKeyDataAccessObject(databaseManager);
-    SqliteMcpkitDataAccessObject mcpkitDao = new SqliteMcpkitDataAccessObject(databaseManager);
-    SqliteLoadMcpsDataAccessObject loadMcpsDao = new SqliteLoadMcpsDataAccessObject(databaseManager);
-    SqliteCallRecordDataAccessObject callRecordDao =
+    final SqliteUserDataAccessObject userDao = new SqliteUserDataAccessObject(databaseManager);
+    final SqliteApiKeyDataAccessObject apiKeyDao =
+        new SqliteApiKeyDataAccessObject(databaseManager);
+    final SqliteMcpkitDataAccessObject mcpkitDao =
+        new SqliteMcpkitDataAccessObject(databaseManager);
+    final SqliteLoadMcpsDataAccessObject loadMcpsDao =
+        new SqliteLoadMcpsDataAccessObject(databaseManager);
+    final SqliteCallRecordDataAccessObject callRecordDao =
         new SqliteCallRecordDataAccessObject(databaseManager);
 
     this.handler = handler;
@@ -128,10 +132,12 @@ public class McpGatewayServer {
     return server.getAddress().getPort();
   }
 
+  /** Starts accepting requests. */
   public void start() {
     server.start();
   }
 
+  /** Stops the server at once. */
   public void stop() {
     server.stop(0);
   }

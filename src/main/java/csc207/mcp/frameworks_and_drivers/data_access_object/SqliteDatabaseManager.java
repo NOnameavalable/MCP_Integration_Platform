@@ -8,9 +8,11 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+/** Opens connections to the SQLite database file and creates its tables. */
 public class SqliteDatabaseManager {
   private final String dbUrl;
 
+  /** Uses the database at {@code dbFilePath}, creating its parent directory if needed. */
   public SqliteDatabaseManager(String dbFilePath) {
     this.dbUrl = "jdbc:sqlite:" + dbFilePath;
     ensureParentDirectoryExists(dbFilePath);
@@ -28,6 +30,7 @@ public class SqliteDatabaseManager {
     }
   }
 
+  /** Creates any tables that do not exist yet. */
   public void initializeTables() {
     String createTableSql = """
                     CREATE TABLE IF NOT EXISTS users (
@@ -131,6 +134,7 @@ public class SqliteDatabaseManager {
     }
   }
 
+  /** Opens a new connection to the database; the caller closes it. */
   public Connection getConnection() throws SQLException {
     Connection conn = DriverManager.getConnection(dbUrl);
     try (Statement stmt = conn.createStatement()) {

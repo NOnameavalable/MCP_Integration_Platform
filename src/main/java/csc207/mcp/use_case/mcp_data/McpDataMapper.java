@@ -22,19 +22,19 @@ public final class McpDataMapper {
     return new McpData(mcp.getMcpId(), mcp.getMcpName(), mcp.getDescription(), mcp.getUrl(), tools);
   }
 
+  /** Converts a Tool entity to McpData.ToolData. */
+  public static McpData.ToolData from(Tool tool) {
+    Objects.requireNonNull(tool, "tool");
+    return new McpData.ToolData(tool.getName(), tool.getDescription(), tool.getInputSchema(),
+        parameterNames(tool.getInputSchema()));
+  }
+
   /** Converts a list of MCP entities to an immutable list of McpData. */
   public static List<McpData> fromAll(List<? extends Mcp> mcps) {
     if (mcps == null || mcps.isEmpty()) {
       return List.of();
     }
     return mcps.stream().map(McpDataMapper::from).toList();
-  }
-
-  /** Converts a Tool entity to McpData.ToolData. */
-  public static McpData.ToolData from(Tool tool) {
-    Objects.requireNonNull(tool, "tool");
-    return new McpData.ToolData(tool.getName(), tool.getDescription(), tool.getInputSchema(),
-        parameterNames(tool.getInputSchema()));
   }
 
   /** Returns the sorted keys of the schema's top-level {@code properties} object. */

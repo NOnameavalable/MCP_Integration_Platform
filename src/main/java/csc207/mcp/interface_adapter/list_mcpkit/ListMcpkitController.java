@@ -9,10 +9,12 @@ import csc207.mcp.use_case.list_mcpkit.ListMcpkitInputData;
 public class ListMcpkitController {
   private final ListMcpkitInputBoundary interactor;
 
+  /** Creates a controller that sends list requests to {@code interactor}. */
   public ListMcpkitController(ListMcpkitInputBoundary interactor) {
     this.interactor = interactor;
   }
 
+  /** Requests the MCP kit of user {@code userId}. */
   public void execute(String userId) {
     ListMcpkitInputData inputdata = new ListMcpkitInputData(userId);
     interactor.listMcpkit(inputdata);

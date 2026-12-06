@@ -3,7 +3,6 @@ package csc207.mcp.frameworks_and_drivers.data_access_object;
 import csc207.mcp.entity.ApiKey;
 import csc207.mcp.use_case.create_api_key.CreateApiKeyDataAccessInterface;
 import csc207.mcp.use_case.revoke_api_key.RevokeApiKeyDataAccessInterface;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,6 +15,7 @@ public class SqliteApiKeyDataAccessObject
     implements CreateApiKeyDataAccessInterface, RevokeApiKeyDataAccessInterface {
   private final SqliteDatabaseManager dbManager;
 
+  /** Creates a DAO that stores API keys through {@code dbManager}. */
   public SqliteApiKeyDataAccessObject(SqliteDatabaseManager dbManager) {
     this.dbManager = dbManager;
   }
@@ -74,7 +74,8 @@ public class SqliteApiKeyDataAccessObject
 
   @Override
   public void revoke(String keyId, String ownerUserId) {
-    String sql = "UPDATE api_keys SET revoked_at = COALESCE(revoked_at, ?) WHERE key_id = ? AND owner_user_id = ?";
+    String sql = "UPDATE api_keys SET revoked_at = COALESCE(revoked_at, ?)"
+        + " WHERE key_id = ? AND owner_user_id = ?";
     try (Connection conn = dbManager.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql)) {
       ps.setString(1, Instant.now().toString());

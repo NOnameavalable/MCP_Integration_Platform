@@ -21,6 +21,7 @@ public final class HttpDbClient {
   private final String internalSecret;
   private final HttpClient httpClient;
 
+  /** Creates a client for the gateway database endpoints at {@code baseUrl}. */
   public HttpDbClient(String baseUrl, String internalSecret) {
     if (baseUrl == null || baseUrl.isBlank()) {
       throw new IllegalArgumentException("baseUrl must not be blank");
@@ -47,12 +48,15 @@ public final class HttpDbClient {
 
     HttpResponse<String> response;
     try {
-      response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+      response = httpClient.send(request,
+          HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new DataAccessException(Kind.UNREACHABLE, "Interrupted while calling remote database endpoint: " + path, e);
+      throw new DataAccessException(Kind.UNREACHABLE,
+          "Interrupted while calling remote database endpoint: " + path, e);
     } catch (IOException e) {
-      throw new DataAccessException(Kind.UNREACHABLE, "Failed to reach remote database endpoint: " + path, e);
+      throw new DataAccessException(Kind.UNREACHABLE,
+          "Failed to reach remote database endpoint: " + path, e);
     }
 
     int status = response.statusCode();

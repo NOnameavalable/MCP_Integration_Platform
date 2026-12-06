@@ -13,6 +13,7 @@ import org.json.JSONObject;
 public final class HttpLoadMcpsDataAccessObject implements LoadMcpsDataAccessInterface {
   private final HttpDbClient client;
 
+  /** Creates a DAO that reaches the gateway database through {@code client}. */
   public HttpLoadMcpsDataAccessObject(HttpDbClient client) {
     this.client = Objects.requireNonNull(client, "client must not be null");
   }

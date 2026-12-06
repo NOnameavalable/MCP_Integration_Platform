@@ -1,7 +1,7 @@
 package csc207.mcp.interface_adapter.create_api_key;
 
-import java.util.Objects;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.logging.Logger;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;

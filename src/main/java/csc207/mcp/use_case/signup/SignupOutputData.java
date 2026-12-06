@@ -8,13 +8,22 @@ public final class SignupOutputData {
   private final String username;
   private final String email;
 
+  /** Creates the result of a successful signup. */
   public SignupOutputData(String userId, String username, String email) {
     this.userId = Objects.requireNonNull(userId);
     this.username = Objects.requireNonNull(username);
     this.email = Objects.requireNonNull(email);
   }
 
-  public String getUserId() { return userId; }
-  public String getUsername() { return username; }
-  public String getEmail() { return email; }
+  public String getUserId() {
+    return userId;
+  }
+
+  public String getUsername() {
+    return username;
+  }
+
+  public String getEmail() {
+    return email;
+  }
 }

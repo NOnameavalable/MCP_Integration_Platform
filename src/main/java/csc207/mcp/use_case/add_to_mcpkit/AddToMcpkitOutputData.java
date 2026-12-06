@@ -7,6 +7,7 @@ import java.util.List;
 public final class AddToMcpkitOutputData {
   private final List<McpData> mcpkitList;
 
+  /** Creates the result of an add, holding the user's MCP kit afterwards. */
   public AddToMcpkitOutputData(List<McpData> mcpkitList) {
     this.mcpkitList = mcpkitList == null ? List.of() : List.copyOf(mcpkitList);
   }

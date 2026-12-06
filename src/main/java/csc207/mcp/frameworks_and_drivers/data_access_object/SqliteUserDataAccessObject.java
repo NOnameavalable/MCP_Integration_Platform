@@ -13,6 +13,7 @@ public class SqliteUserDataAccessObject
     implements SignupDataAccessInterface, LoginDataAccessInterface {
   private final SqliteDatabaseManager dbManager;
 
+  /** Creates a DAO that stores users through {@code dbManager}. */
   public SqliteUserDataAccessObject(SqliteDatabaseManager dbManager) {
     this.dbManager = dbManager;
   }
@@ -38,7 +39,8 @@ public class SqliteUserDataAccessObject
 
   @Override
   public User findByIdentifier(String identifier) {
-    String sql = "SELECT user_id, username, email, password_hash FROM users WHERE username = ? OR trim(email) = trim(?) COLLATE NOCASE";
+    String sql = "SELECT user_id, username, email, password_hash FROM users"
+        + " WHERE username = ? OR trim(email) = trim(?) COLLATE NOCASE";
     try (Connection conn = dbManager.getConnection();
         PreparedStatement ps = conn.prepareStatement(sql)) {
       ps.setString(1, identifier);

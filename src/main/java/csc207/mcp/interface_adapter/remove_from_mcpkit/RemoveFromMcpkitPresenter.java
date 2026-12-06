@@ -23,6 +23,7 @@ public class RemoveFromMcpkitPresenter implements RemoveFromMcpkitOutputBoundary
   private final McpkitViewModel mcpkitViewModel;
   private final Consumer<Runnable> uiDispatcher;
 
+  /** Creates a presenter that updates the view models on the JavaFX application thread. */
   public RemoveFromMcpkitPresenter(NoticeViewModel notices, McpkitViewModel mcpkitViewModel) {
     this(notices, mcpkitViewModel, RemoveFromMcpkitPresenter::dispatchToJavaFx);
   }

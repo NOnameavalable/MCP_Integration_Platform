@@ -152,8 +152,8 @@ public final class ApiKeyCard extends VBox {
     if (getScene() != null) {
       dialog.initOwner(getScene().getWindow());
     }
-    TextField secret = readOnlyField(rawKey);
-    TextField identifier = readOnlyField(id);
+    final TextField secret = readOnlyField(rawKey);
+    final TextField identifier = readOnlyField(id);
     TextArea command = new TextArea(McpGatewayContent.claudeCodeCommand(endpoint, rawKey));
     command.setId("api-key-dialog-command");
     command.setEditable(false);

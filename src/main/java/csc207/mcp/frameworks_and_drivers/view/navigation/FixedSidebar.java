@@ -1,5 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.navigation;
 
+import java.util.Objects;
 import javafx.scene.control.Button;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
@@ -7,8 +8,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-
-import java.util.Objects;
 
 /**
  * Permanent narrow (50 px) icon rail housing the Home navigation button and the toggle button for
@@ -28,7 +27,8 @@ public class FixedSidebar extends Sidebar {
    */
   public FixedSidebar(Runnable onToggle, Runnable onHome) {
     getStyleClass().add("fixed-sidebar");
-    var homeIconUrl = Objects.requireNonNull(FixedSidebar.class.getResource("/icons/lucide/house.png"));
+    var homeIconUrl = Objects.requireNonNull(
+        FixedSidebar.class.getResource("/icons/lucide/house.png"));
     ImageView homeIcon = new ImageView(new Image(homeIconUrl.toExternalForm()));
     homeIcon.setFitWidth(20);
     homeIcon.setFitHeight(20);
@@ -43,7 +43,8 @@ public class FixedSidebar extends Sidebar {
     setPrefWidth(WIDTH);
     setMaxWidth(WIDTH);
 
-    var iconUrl = Objects.requireNonNull(FixedSidebar.class.getResource("/icons/lucide/panel-left.png"));
+    var iconUrl = Objects.requireNonNull(
+        FixedSidebar.class.getResource("/icons/lucide/panel-left.png"));
     ImageView icon = new ImageView(new Image(iconUrl.toExternalForm()));
     icon.setFitWidth(20);
     icon.setFitHeight(20);

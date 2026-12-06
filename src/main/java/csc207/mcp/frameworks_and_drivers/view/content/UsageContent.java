@@ -167,7 +167,7 @@ public final class UsageContent extends ContentView {
    */
   public void showHistory(CallHistoryState state) {
     shownState = Objects.requireNonNull(state);
-    boolean loaded = state.loaded();
+    final boolean loaded = state.loaded();
     renderRange();
     historyCaption.setText(state.rows().isEmpty() ? "" : "Newest first");
 

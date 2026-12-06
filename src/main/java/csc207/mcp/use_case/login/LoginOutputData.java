@@ -8,6 +8,7 @@ public class LoginOutputData {
   private final String username;
   private final String email;
 
+  /** Creates the result of a successful login. */
   public LoginOutputData(String userId, String username, String email) {
     this.userId = userId;
     this.username = username;

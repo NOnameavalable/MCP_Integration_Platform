@@ -15,10 +15,13 @@ public final class CreateApiKeyInteractor implements CreateApiKeyInputBoundary {
   private final Clock clock;
   private final Supplier<String> keyIdGenerator;
 
+  /** Creates an interactor that uses the system clock and random UUIDs for key IDs. */
   public CreateApiKeyInteractor(CreateApiKeyDataAccessInterface dataAccess,
       CreateApiKeyOutputBoundary presenter, ApiKeyCredentials credentials) {
     this(dataAccess, presenter, credentials, Clock.systemUTC(), () -> UUID.randomUUID().toString());
   }
+
+  /** Creates an interactor with the given clock and key ID generator, for tests. */
   public CreateApiKeyInteractor(CreateApiKeyDataAccessInterface dataAccess,
       CreateApiKeyOutputBoundary presenter, ApiKeyCredentials credentials,
       Clock clock, Supplier<String> keyIdGenerator) {
@@ -28,6 +31,7 @@ public final class CreateApiKeyInteractor implements CreateApiKeyInputBoundary {
     this.clock = Objects.requireNonNull(clock);
     this.keyIdGenerator = Objects.requireNonNull(keyIdGenerator);
   }
+
   @Override public void execute(CreateApiKeyInputData input) {
     String owner = input == null ? null : input.getUserId();
     if (owner == null || owner.isBlank()) {
@@ -42,7 +46,9 @@ public final class CreateApiKeyInteractor implements CreateApiKeyInputBoundary {
         throw new IllegalStateException("Invalid generated credential");
       }
       String hash = credentials.hashSecret(secret);
-      if (secret.equals(hash)) { throw new IllegalStateException("Secret must not be stored as its hash"); }
+      if (secret.equals(hash)) {
+        throw new IllegalStateException("Secret must not be stored as its hash");
+      }
       key = new ApiKey(keyIdGenerator.get(), owner, hash, secret.substring(0, 12), clock.instant());
     } catch (RuntimeException failure) {
       // Do not expose implementation errors or credential material to the UI.

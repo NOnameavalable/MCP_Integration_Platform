@@ -6,7 +6,6 @@ import csc207.mcp.use_case.add_to_mcpkit.AddToMcpkitDataAccessInterface;
 import csc207.mcp.use_case.list_mcpkit.ListMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveFromMcpkitDataAccessInterface;
 import csc207.mcp.use_case.remove_from_mcpkit.RemoveResult;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -20,6 +19,7 @@ public class SqliteMcpkitDataAccessObject
     AddToMcpkitDataAccessInterface {
   private final SqliteDatabaseManager dbManager;
 
+  /** Creates a DAO that stores MCP kits through {@code dbManager}. */
   public SqliteMcpkitDataAccessObject(SqliteDatabaseManager dbManager) {
     this.dbManager = dbManager;
   }

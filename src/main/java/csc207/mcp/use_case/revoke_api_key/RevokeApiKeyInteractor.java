@@ -10,6 +10,10 @@ public final class RevokeApiKeyInteractor implements RevokeApiKeyInputBoundary {
   private final RevokeApiKeyDataAccessInterface dataAccess;
   private final RevokeApiKeyOutputBoundary presenter;
 
+  /**
+   * Creates an interactor that revokes through {@code dataAccess} and reports to {@code
+   * presenter}.
+   */
   public RevokeApiKeyInteractor(RevokeApiKeyDataAccessInterface dataAccess,
       RevokeApiKeyOutputBoundary presenter) {
     this.dataAccess = Objects.requireNonNull(dataAccess);

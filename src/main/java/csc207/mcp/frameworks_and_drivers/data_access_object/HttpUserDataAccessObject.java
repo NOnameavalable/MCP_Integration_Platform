@@ -1,10 +1,10 @@
 package csc207.mcp.frameworks_and_drivers.data_access_object;
 
 import csc207.mcp.entity.User;
+import csc207.mcp.use_case.common.DataAccessException;
 import csc207.mcp.use_case.login.LoginDataAccessInterface;
 import csc207.mcp.use_case.signup.SignupDataAccessInterface;
 import java.util.Objects;
-import csc207.mcp.use_case.common.DataAccessException;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -13,6 +13,7 @@ public final class HttpUserDataAccessObject
     implements SignupDataAccessInterface, LoginDataAccessInterface {
   private final HttpDbClient client;
 
+  /** Creates a DAO that reaches the gateway database through {@code client}. */
   public HttpUserDataAccessObject(HttpDbClient client) {
     this.client = Objects.requireNonNull(client, "client must not be null");
   }

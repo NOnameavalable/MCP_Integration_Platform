@@ -1,8 +1,8 @@
 package csc207.mcp.interface_adapter.login;
 
 import csc207.mcp.interface_adapter.notice.CommonNotices;
-import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.interface_adapter.notice.Notice;
+import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.login.LoginFailure;
 import csc207.mcp.use_case.login.LoginOutputBoundary;
 import csc207.mcp.use_case.login.LoginOutputData;

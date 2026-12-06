@@ -11,10 +11,12 @@ import java.util.Objects;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+/** Internal {@code /db/mcps} endpoint that lets the desktop client load the marketplace. */
 public final class LoadMcpsDbHttpHandler implements HttpHandler {
   private final SqliteLoadMcpsDataAccessObject loadMcpsDao;
   private final String internalSecret;
 
+  /** Creates a handler that accepts only requests carrying {@code internalSecret}. */
   public LoadMcpsDbHttpHandler(SqliteLoadMcpsDataAccessObject loadMcpsDao, String internalSecret) {
     this.loadMcpsDao = Objects.requireNonNull(loadMcpsDao, "loadMcpsDao must not be null");
     this.internalSecret = DbHttpSupport.requireSecret(internalSecret);

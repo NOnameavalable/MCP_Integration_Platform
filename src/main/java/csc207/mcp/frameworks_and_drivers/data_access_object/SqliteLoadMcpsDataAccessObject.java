@@ -15,6 +15,7 @@ import java.util.Objects;
 public final class SqliteLoadMcpsDataAccessObject implements LoadMcpsDataAccessInterface {
   private final SqliteDatabaseManager dbManager;
 
+  /** Creates a DAO that reads through {@code dbManager}. */
   public SqliteLoadMcpsDataAccessObject(SqliteDatabaseManager dbManager) {
     this.dbManager = Objects.requireNonNull(dbManager, "dbManager must not be null");
   }

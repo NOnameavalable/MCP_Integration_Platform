@@ -7,6 +7,7 @@ public final class SignupInputData {
   private final String password;
   private final String repeatPassword;
 
+  /** Creates a signup request from the values the user typed. */
   public SignupInputData(String username, String email, String password, String repeatPassword) {
     this.username = username;
     this.email = email;
@@ -14,8 +15,19 @@ public final class SignupInputData {
     this.repeatPassword = repeatPassword;
   }
 
-  public String getUsername() { return username; }
-  public String getEmail() { return email; }
-  public String getPassword() { return password; }
-  public String getRepeatPassword() { return repeatPassword; }
+  public String getUsername() {
+    return username;
+  }
+
+  public String getEmail() {
+    return email;
+  }
+
+  public String getPassword() {
+    return password;
+  }
+
+  public String getRepeatPassword() {
+    return repeatPassword;
+  }
 }

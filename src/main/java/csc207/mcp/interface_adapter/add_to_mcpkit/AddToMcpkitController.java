@@ -8,10 +8,12 @@ import java.util.Objects;
 public final class AddToMcpkitController {
   private final AddToMcpkitInputBoundary interactor;
 
+  /** Creates a controller that sends add requests to {@code interactor}. */
   public AddToMcpkitController(AddToMcpkitInputBoundary interactor) {
     this.interactor = Objects.requireNonNull(interactor);
   }
 
+  /** Adds the MCP server {@code serverId} to the MCP kit of user {@code userId}. */
   public void execute(String userId, String serverId) {
     interactor.excute(new AddToMcpkitInputData(userId, serverId));
   }

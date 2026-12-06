@@ -9,6 +9,10 @@ public class RemoveFromMcpkitInteractor implements RemoveFromMcpkitInputBoundary
   private final RemoveFromMcpkitDataAccessInterface dataAccess;
   private final RemoveFromMcpkitOutputBoundary presenter;
 
+  /**
+   * Creates an interactor that removes through {@code dataAccess} and reports to {@code
+   * presenter}.
+   */
   public RemoveFromMcpkitInteractor(RemoveFromMcpkitDataAccessInterface dataAccess,
       RemoveFromMcpkitOutputBoundary presenter) {
     this.dataAccess = Objects.requireNonNull(dataAccess);

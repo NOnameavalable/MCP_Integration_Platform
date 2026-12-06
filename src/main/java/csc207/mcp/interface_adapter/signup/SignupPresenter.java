@@ -6,9 +6,9 @@ import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.signup.SignupFailure;
 import csc207.mcp.use_case.signup.SignupOutputBoundary;
 import csc207.mcp.use_case.signup.SignupOutputData;
-import javafx.application.Platform;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javafx.application.Platform;
 
 /**
  * Updates JavaFX-observable signup state on the UI thread.

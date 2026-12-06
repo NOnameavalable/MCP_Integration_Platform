@@ -7,8 +7,8 @@ import javafx.beans.binding.DoubleBinding;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.value.ObservableDoubleValue;
 import javafx.geometry.HPos;
-import javafx.geometry.VPos;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -289,11 +289,11 @@ public final class OverlayLayer extends Pane {
     double x = easing.interpolate((getWidth() - expandedWidth) / 2,
         COLLAPSED_SEARCH_LEFT_INSET, approachProgress);
     double height = easing.interpolate(searchHeight, buttonHeight, rowProgress);
-    double yAtRowEntry = Math.max(buttonBottom,
+    double rowEntryY = Math.max(buttonBottom,
         startHeight - resizeDistance * enterRowAt - searchHeight);
     double y = progress <= enterRowAt
         ? Math.max(buttonBottom, getHeight() - searchHeight)
-        : easing.interpolate(yAtRowEntry, CONTENT_TOP, rowProgress);
+        : easing.interpolate(rowEntryY, CONTENT_TOP, rowProgress);
     searchBar.resizeRelocate(x, y, width, height);
   }
 }

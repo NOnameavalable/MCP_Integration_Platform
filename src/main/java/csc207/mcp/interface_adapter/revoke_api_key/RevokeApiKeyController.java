@@ -7,6 +7,14 @@ import java.util.Objects;
 /** The application supplies the authenticated user ID from login state. */
 public final class RevokeApiKeyController {
   private final RevokeApiKeyInputBoundary useCase;
-  public RevokeApiKeyController(RevokeApiKeyInputBoundary useCase) { this.useCase = Objects.requireNonNull(useCase); }
-  public void execute(String userId, String keyId) { useCase.execute(new RevokeApiKeyInputData(userId, keyId)); }
+
+  /** Creates a controller that sends revoke requests to {@code useCase}. */
+  public RevokeApiKeyController(RevokeApiKeyInputBoundary useCase) {
+    this.useCase = Objects.requireNonNull(useCase);
+  }
+
+  /** Revokes the API key {@code keyId} owned by user {@code userId}. */
+  public void execute(String userId, String keyId) {
+    useCase.execute(new RevokeApiKeyInputData(userId, keyId));
+  }
 }

@@ -14,7 +14,7 @@ import javafx.application.Platform;
  */
 public final class NoticeViewModel {
   private final Consumer<Runnable> uiDispatcher;
-  private Consumer<Notice> listener = notice -> { };
+  private Consumer<Notice> listener = notice -> {};
 
   /** Creates a view model that delivers notices on the JavaFX application thread. */
   public NoticeViewModel() {

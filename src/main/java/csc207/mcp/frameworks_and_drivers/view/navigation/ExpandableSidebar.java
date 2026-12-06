@@ -1,5 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.navigation;
 
+import java.util.Objects;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -13,8 +14,6 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
-
-import java.util.Objects;
 
 /**
  * Animated navigation sidebar that slides between a responsive expanded width and a fully collapsed

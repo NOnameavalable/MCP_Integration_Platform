@@ -12,10 +12,12 @@ import java.util.Objects;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+/** Internal {@code /db/mcpkit} endpoints that let the desktop client read and change MCP kits. */
 public final class McpkitDbHttpHandler implements HttpHandler {
   private final SqliteMcpkitDataAccessObject mcpkitDao;
   private final String internalSecret;
 
+  /** Creates a handler that accepts only requests carrying {@code internalSecret}. */
   public McpkitDbHttpHandler(SqliteMcpkitDataAccessObject mcpkitDao, String internalSecret) {
     this.mcpkitDao = Objects.requireNonNull(mcpkitDao, "mcpkitDao must not be null");
     this.internalSecret = DbHttpSupport.requireSecret(internalSecret);

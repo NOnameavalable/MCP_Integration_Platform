@@ -14,6 +14,7 @@ import org.json.JSONObject;
 public final class HttpCallRecordDataAccessObject implements ListCallHistoryDataAccessInterface {
   private final HttpDbClient client;
 
+  /** Creates a DAO that reaches the gateway database through {@code client}. */
   public HttpCallRecordDataAccessObject(HttpDbClient client) {
     this.client = Objects.requireNonNull(client, "client must not be null");
   }

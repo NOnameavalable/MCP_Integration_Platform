@@ -6,9 +6,9 @@ import csc207.mcp.interface_adapter.notice.NoticeViewModel;
 import csc207.mcp.use_case.create_api_key.CreateApiKeyFailure;
 import csc207.mcp.use_case.create_api_key.CreateApiKeyOutputBoundary;
 import csc207.mcp.use_case.create_api_key.CreateApiKeyOutputData;
-import javafx.application.Platform;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javafx.application.Platform;
 
 /**
  * Publishes API key creation results on the JavaFX thread. The transient creation DTO containing

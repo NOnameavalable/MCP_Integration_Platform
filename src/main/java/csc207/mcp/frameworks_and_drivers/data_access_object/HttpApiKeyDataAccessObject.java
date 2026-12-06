@@ -13,6 +13,7 @@ public final class HttpApiKeyDataAccessObject
     implements CreateApiKeyDataAccessInterface, RevokeApiKeyDataAccessInterface {
   private final HttpDbClient client;
 
+  /** Creates a DAO that reaches the gateway database through {@code client}. */
   public HttpApiKeyDataAccessObject(HttpDbClient client) {
     this.client = Objects.requireNonNull(client, "client must not be null");
   }

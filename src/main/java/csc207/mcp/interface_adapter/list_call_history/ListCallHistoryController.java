@@ -8,6 +8,7 @@ import java.util.Objects;
 public class ListCallHistoryController {
   private final ListCallHistoryInputBoundary interactor;
 
+  /** Creates a controller that sends call history requests to {@code interactor}. */
   public ListCallHistoryController(ListCallHistoryInputBoundary interactor) {
     this.interactor = Objects.requireNonNull(interactor, "interactor must not be null");
   }

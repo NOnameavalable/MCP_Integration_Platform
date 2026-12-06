@@ -96,7 +96,7 @@ public final class McpGatewayContent extends ContentView {
   /** Shows the public MCP endpoint, or a hint when the desktop client has no gateway URL. */
   public void setEndpoint(String endpoint) {
     boolean endpointConfigured = endpoint != null && !endpoint.isBlank();
-    String url = endpointConfigured ? endpoint : ENDPOINT_PLACEHOLDER;
+    final String url = endpointConfigured ? endpoint : ENDPOINT_PLACEHOLDER;
     endpointField.setText(endpointConfigured ? endpoint : "Gateway URL is not configured");
     copyEndpoint.setDisable(!endpointConfigured);
     apiKeyCard.setEndpoint(endpoint);

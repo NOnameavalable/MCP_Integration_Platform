@@ -169,8 +169,8 @@ public final class HomeContent extends ContentView {
   public void showNoMatch(String query) {
     clearCards();
     status.showEmpty("search-x", "No matching servers",
-        "Nothing matches \u201c" + Objects.requireNonNull(query).trim()
-            + "\u201d. Try a different keyword.");
+        "Nothing matches \u201c" + Objects.requireNonNull(query).trim() // left double quote
+            + "\u201d. Try a different keyword."); // right double quote
   }
 
   /**

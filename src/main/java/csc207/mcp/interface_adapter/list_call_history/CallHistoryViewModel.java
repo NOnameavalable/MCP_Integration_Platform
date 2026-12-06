@@ -17,6 +17,7 @@ public class CallHistoryViewModel {
     return state.get();
   }
 
+  /** Returns the read-only call history state that the usage page observes. */
   public ReadOnlyObjectProperty<CallHistoryState> stateProperty() {
     return state.getReadOnlyProperty();
   }

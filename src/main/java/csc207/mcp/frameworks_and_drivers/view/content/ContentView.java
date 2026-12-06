@@ -1,7 +1,6 @@
 package csc207.mcp.frameworks_and_drivers.view.content;
 
 import java.util.Objects;
-
 import javafx.scene.Node;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;

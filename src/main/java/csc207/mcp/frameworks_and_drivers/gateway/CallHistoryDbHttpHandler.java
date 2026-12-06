@@ -17,6 +17,7 @@ public final class CallHistoryDbHttpHandler implements HttpHandler {
   private final SqliteCallRecordDataAccessObject callRecordDao;
   private final String internalSecret;
 
+  /** Creates a handler that accepts only requests carrying {@code internalSecret}. */
   public CallHistoryDbHttpHandler(SqliteCallRecordDataAccessObject callRecordDao,
       String internalSecret) {
     this.callRecordDao = Objects.requireNonNull(callRecordDao, "callRecordDao must not be null");
