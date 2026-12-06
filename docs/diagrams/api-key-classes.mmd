@@ -1,37 +1,42 @@
 classDiagram
-class AccountContent {
- -VBox profile
- -VBox signedOut
- -Label heading
- -TextField username
- -TextField email
- -TextField userId
- -TextField keyId
- -Label message
- -Label metadata
+class McpGatewayContent {
+ -ApiKeyCard apiKeyCard
+ +McpGatewayContent()
+ +setLoggedIn(boolean loggedIn) void
+ +setEndpoint(String endpoint) void
+ +showMcpkitSummary(int mcpCount, int toolCount) void
+ +getApiKeyCard() ApiKeyCard
+ ~claudeCodeCommand(String endpoint, String apiKey) String
+ +setOnLogin(Runnable callback) void
+}
+class ApiKeyCard {
  -Button create
+ -TextField keyId
  -Button revoke
- -Button login
+ -Label metadata
+ -Label message
+ -String endpoint
  -Runnable onCreate
  -Consumer~String~ onRevoke
  -boolean busy
- +AccountContent()
- -value(String id) TextField
- -field(String title, TextField input) VBox
- +renderProfile(String id, String name, String address) void
- +showKeyProgress(boolean creating, boolean revoking) void
- +showKeyMetadata(String id, String prefix, Instant createdAt) void
- +clearRevokeKeyId() void
+ +ApiKeyCard()
+ +setEndpoint(String endpoint) void
  +setOnCreateKey(Runnable callback) void
  +setOnRevokeKey(Consumer~String~ callback) void
- +setOnLogin(Runnable callback) void
- +setBusy(boolean value) void
- -updateActions() void
+ +showKeyProgress(boolean creating, boolean revoking) void
+ +showKeyMetadata(String id, String prefix, Instant createdAt) void
  +showMessage(String text) void
+ +clearRevokeKeyId() void
+ +reset() void
  +showCreatedKey(String id, String rawKey) void
+ -confirmRevoke() void
+ -updateActions() void
+ -readOnlyField(String text) TextField
+ -field(String title, TextField input) VBox
+ -commandField(TextArea command, Button copy) VBox
 }
-class AccountPageBinder {
- -AccountContent view
+class ApiKeyBinder {
+ -ApiKeyCard view
  -Session session
  -Runnable showLogin
  -CreateApiKeyController create
@@ -39,10 +44,9 @@ class AccountPageBinder {
  -CreateApiKeyViewModel creation
  -RevokeApiKeyViewModel revocation
  -Runnable onRevokeFailure
- +AccountPageBinder(AccountContent view, Session session, Runnable showLogin, CreateApiKeyController create, RevokeApiKeyController revoke, CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation, Runnable onCreateFailure, Runnable onRevokeFailure)
- +AccountPageBinder(AccountContent view, Session session, Runnable showLogin, CreateApiKeyController create, RevokeApiKeyController revoke, CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation, Runnable onCreateFailure, Runnable onRevokeFailure, Executor executor)
+ +ApiKeyBinder(ApiKeyCard view, Session session, Runnable showLogin, CreateApiKeyController create, RevokeApiKeyController revoke, CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation, Runnable onCreateFailure, Runnable onRevokeFailure)
+ +ApiKeyBinder(ApiKeyCard view, Session session, Runnable showLogin, CreateApiKeyController create, RevokeApiKeyController revoke, CreateApiKeyViewModel creation, RevokeApiKeyViewModel revocation, Runnable onCreateFailure, Runnable onRevokeFailure, Executor executor)
  +bind() void
- -renderProfile() void
 }
 class ApiKey {
  -String keyId
@@ -100,25 +104,27 @@ class CreateApiKeyInteractor {
 class CreateApiKeyOutputBoundary {
  <<interface>>
  +prepareSuccessView(CreateApiKeyOutputData outputData) void
- +prepareFailView(String errorMessage) void
+ +prepareFailView(CreateApiKeyFailure failure) void
 }
 class CreateApiKeyPresenter {
  -CreateApiKeyViewModel viewModel
+ -NoticeViewModel notices
  -Consumer~Runnable~ uiDispatcher
- +CreateApiKeyPresenter(CreateApiKeyViewModel viewModel)
- +CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, Consumer~Runnable~ uiDispatcher)
+ +CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, NoticeViewModel notices)
+ +CreateApiKeyPresenter(CreateApiKeyViewModel viewModel, NoticeViewModel notices, Consumer~Runnable~ uiDispatcher)
  +prepareSuccessView(CreateApiKeyOutputData output) void
- +prepareFailView(String errorMessage) void
+ +prepareFailView(CreateApiKeyFailure failure) void
  +prepareRequestFailureView() void
+ -showAsToast(Notice notice) void
  -dispatchToJavaFx(Runnable action) void
 }
 class CreateApiKeyViewModel {
  -ReadOnlyObjectWrapper~Result~ state
- -Consumer~CreateApiKeyOutputData~ onKeyCreated
- +setOnKeyCreated(Consumer~CreateApiKeyOutputData~ listener) void
+ -KeyCreatedListener onKeyCreated
+ +setOnKeyCreated(KeyCreatedListener listener) void
  +stateProperty() ReadOnlyObjectProperty~Result~
  +getState() Result
- ~showSuccess(CreateApiKeyOutputData output) void
+ ~showSuccess(String keyId, String displayPrefix, Instant createdAt, String rawKey) void
  ~showFailure(String errorMessage) void
 }
 class HttpApiKeyDataAccessObject {
@@ -152,16 +158,18 @@ class RevokeApiKeyInteractor {
 class RevokeApiKeyOutputBoundary {
  <<interface>>
  +prepareSuccessView(RevokeApiKeyOutputData outputData) void
- +prepareFailView(String errorMessage) void
+ +prepareFailView(RevokeApiKeyFailure failure) void
 }
 class RevokeApiKeyPresenter {
  -RevokeApiKeyViewModel viewModel
+ -NoticeViewModel notices
  -Consumer~Runnable~ uiDispatcher
- +RevokeApiKeyPresenter(RevokeApiKeyViewModel viewModel)
- +RevokeApiKeyPresenter(RevokeApiKeyViewModel viewModel, Consumer~Runnable~ uiDispatcher)
+ +RevokeApiKeyPresenter(RevokeApiKeyViewModel viewModel, NoticeViewModel notices)
+ +RevokeApiKeyPresenter(RevokeApiKeyViewModel viewModel, NoticeViewModel notices, Consumer~Runnable~ uiDispatcher)
  +prepareSuccessView(RevokeApiKeyOutputData output) void
- +prepareFailView(String errorMessage) void
+ +prepareFailView(RevokeApiKeyFailure failure) void
  +prepareRequestFailureView() void
+ -showAsToast(Notice notice) void
  -dispatchToJavaFx(Runnable action) void
 }
 class RevokeApiKeyViewModel {
@@ -216,9 +224,11 @@ HttpApiKeyDataAccessObject ..|> CreateApiKeyDataAccessInterface
 HttpApiKeyDataAccessObject ..|> RevokeApiKeyDataAccessInterface
 SqliteApiKeyDataAccessObject ..|> CreateApiKeyDataAccessInterface
 SqliteApiKeyDataAccessObject ..|> RevokeApiKeyDataAccessInterface
-AccountPageBinder --> AccountContent
-AccountPageBinder --> Session
-AccountPageBinder --> CreateApiKeyController
-AccountPageBinder --> RevokeApiKeyController
-AccountPageBinder --> CreateApiKeyViewModel
-AccountPageBinder --> RevokeApiKeyViewModel
+McpGatewayContent --> ApiKeyCard
+ApiKeyCard ..> McpGatewayContent : builds setup command
+ApiKeyBinder --> ApiKeyCard
+ApiKeyBinder --> Session
+ApiKeyBinder --> CreateApiKeyController
+ApiKeyBinder --> RevokeApiKeyController
+ApiKeyBinder --> CreateApiKeyViewModel
+ApiKeyBinder --> RevokeApiKeyViewModel

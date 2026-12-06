@@ -3,8 +3,8 @@
 ```mermaid
 sequenceDiagram
 actor User
-participant View as AccountContent
-participant Binder as AccountPageBinder
+participant View as ApiKeyCard
+participant Binder as ApiKeyBinder
 participant Session
 participant Controller as RevokeApiKeyController
 participant UC as RevokeApiKeyInteractor
@@ -12,7 +12,7 @@ participant DAO as HttpApiKeyDataAccessObject
 participant Server as ApiKeyDbHttpHandler / SQLite DAO
 participant Presenter as RevokeApiKeyPresenter
 participant VM as RevokeApiKeyViewModel
-User->>View: Enter Key ID and choose Revoke
+User->>View: Enter Key ID and select Revoke key in Gateway
 View-->>User: Ask for confirmation
 alt User cancels
  Note over User,View: No use-case request
@@ -45,7 +45,8 @@ else User confirms
  end
  Presenter->>VM: Publish result on JavaFX thread
  VM-->>Binder: State listener
- Binder->>View: Finish progress and display result
+ Binder->>View: Finish progress
+ Presenter-->>User: Revocation result toast
  opt Successful or already revoked
   Binder->>View: Clear Key ID input
  end

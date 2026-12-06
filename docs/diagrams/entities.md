@@ -44,19 +44,8 @@ class McpServer {
  +McpServer(String name, String description, String url)
  +McpServer(String name, String description, String mcpId, String url)
  +addTool(Tool tool) void
- +removeTool(String toolName) boolean
  +equals(Object obj) boolean
  +hashCode() int
-}
-class Mcpkit {
- -String userId
- -List~McpServer~ mcpServers
- +Mcpkit(String userId)
- +addTool(McpServer mcpServer) boolean
- +removeTool(McpServer mcpServer) boolean
- +mcpkitGetter() List~McpServer~
- +userIdGetter() String
- +contains(McpServer mcpServer) boolean
 }
 class Tool {
  +String DEFAULT_INPUT_SCHEMA
@@ -75,19 +64,35 @@ class User {
  -String username
  -String email
  -String passwordHash
- -Mcpkit mcpkit
  +User(String userId, String username, String email, String passwordHash)
- +User(String userId, String username, String email, String passwordHash, Mcpkit mcpkit)
  +getUserId() String
  +getUsername() String
  +getEmail() String
  +getPasswordHash() String
- +getMcpkit() Mcpkit
  -requireNonBlank(String value, String fieldName) String
 }
-User "1" --> "1" Mcpkit : owns
+class CallRecord {
+ -String userId
+ -String keyPrefix
+ -String mcpId
+ -String mcpName
+ -String toolName
+ -Instant startedAt
+ -long durationMillis
+ -Outcome outcome
+ +CallRecord(String userId, String keyPrefix, String mcpId, String mcpName, String toolName, Instant startedAt, long durationMillis, Outcome outcome)
+ +getUserId() String
+ +getKeyPrefix() String
+ +getMcpId() String
+ +getMcpName() String
+ +getToolName() String
+ +getStartedAt() Instant
+ +getDurationMillis() long
+ +getOutcome() Outcome
+}
 ApiKey "0..*" ..> "1" User : ownerUserId identifies
-Mcpkit "0..*" o-- "0..*" McpServer : selects
+CallRecord "0..*" ..> "1" User : userId identifies
+User "0..*" -- "0..*" McpServer : saved in MCP kit
 McpServer --|> Mcp
 Mcp "1" o-- "0..*" Tool : provides
 ```

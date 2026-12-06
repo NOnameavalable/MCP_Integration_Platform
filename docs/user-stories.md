@@ -1,5 +1,7 @@
 # User Stories
 
+[Back to README](../README.md#user-stories)
+
 ### User Story 1: Signup
 
 As a new user, I want to register with a username, email address, and password so that I can have my own account for managing my MCP kit and API keys.
@@ -34,4 +36,8 @@ As a logged-in user, I want to remove a server from my MCP kit, so that my key c
 
 ### User Story 9: Invoke Tools
 
-As a user who has configured my key in Claude Desktop, I want my AI assistant to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
+As a user who has configured my API key in an MCP-compatible client, I want my AI assistant to call the tools in my MCP kit through the platform gateway and get the results back, so that I don't have to connect to each MCP server separately.
+
+### User Story 10: View Usage History
+
+As a signed-in user, I want to see recent tool calls and their usage statistics so that I can check how my MCP tools are being used.

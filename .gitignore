@@ -11,9 +11,10 @@ target/
 data/
 *.db
 
-# Keep personal documentation local; share user stories and the team change list.
+# Keep personal documentation local and allow shared project documentation.
 /docs/*
 !/docs/user-stories.md
+!/docs/use-cases.md
 !/docs/needs-change.md
 !/docs/.gitkeep
 
