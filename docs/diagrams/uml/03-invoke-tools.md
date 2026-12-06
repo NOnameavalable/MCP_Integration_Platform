@@ -17,18 +17,18 @@ class GatewayHandler {
 }
 class InvokeInputBoundary {
  <<interface>>
- +authenticate(String) void
- +listTools(AuthenticatedCaller) void
+ +authorize(String) void
+ +listTools(String) void
  +callTool(InvokeInputData) void
 }
 class InvokeInteractor {
- +authenticate(String) void
- +listTools(AuthenticatedCaller) void
+ +authorize(String) void
+ +listTools(String) void
  +callTool(InvokeInputData) void
 }
 class InvokeOutputBoundary {
  <<interface>>
- +prepareAuthorized(AuthenticatedCaller) void
+ +prepareAuthorized() void
  +prepareUnauthorized(String) void
  +prepareToolList(List~McpData.ToolData~) void
  +prepareToolCallResult(ToolCallResult) void
@@ -43,7 +43,7 @@ class InvokePresenter {
  +int RPC_METHOD_NOT_FOUND
  +int RPC_INVALID_PARAMS
  +int RPC_INTERNAL_ERROR
- +prepareAuthorized(AuthenticatedCaller) void
+ +prepareAuthorized() void
  +prepareUnauthorized(String) void
  +prepareToolList(List~McpData.ToolData~) void
  +prepareToolCallResult(ToolCallResult) void
@@ -87,6 +87,14 @@ class McpSdkToolExecutor {
  +splitUrl(String) SplitUrl
  +SplitUrl(String, String) record
  +close() void
+}
+class ToolExecutionException {
+ +getFailure() ToolFailure
+}
+class ToolFailure {
+ <<enumeration>>
+ UNAVAILABLE
+ TIMEOUT
 }
 class ApiKeyHasher {
  <<interface>>
@@ -140,6 +148,8 @@ InvokeInteractor --> CallRecordDataAccessInterface
 InvokeInteractor --> InvokeDataAccessInterface
 InvokeInteractor --> InvokeOutputBoundary
 InvokeInteractor --> McpToolExecutor
+InvokeInteractor ..> ToolExecutionException
+InvokeInteractor ..> ToolFailure
 InvokeInteractor ..> ApiKey
 InvokeInteractor ..> McpServer
 InvokeInteractor ..> Tool
@@ -151,6 +161,8 @@ SqliteInvokeDataAccessObject ..> ApiKey : creates
 SqliteCallRecordDataAccessObject ..|> CallRecordDataAccessInterface
 SqliteCallRecordDataAccessObject ..> CallRecord : creates
 McpSdkToolExecutor ..|> McpToolExecutor
+McpSdkToolExecutor ..> ToolExecutionException : creates
+ToolExecutionException --> ToolFailure
 InvokeFactory --> ApiKeyHasher
 InvokeFactory ..> GatewayHandler : creates
 InvokeFactory ..> InvokeInteractor : creates
@@ -170,6 +182,8 @@ style CallRecordDataAccessInterface stroke:#D4AC0D,stroke-width:3px
 style SqliteCallRecordDataAccessObject stroke:#3498DB,stroke-width:3px
 style McpToolExecutor stroke:#D4AC0D,stroke-width:3px
 style McpSdkToolExecutor stroke:#3498DB,stroke-width:3px
+style ToolExecutionException stroke:#D4AC0D,stroke-width:3px
+style ToolFailure stroke:#D4AC0D,stroke-width:3px
 style ApiKeyHasher stroke:#D4AC0D,stroke-width:3px
 style ApiKey stroke:#E67E22,stroke-width:3px
 style McpServer stroke:#E67E22,stroke-width:3px
