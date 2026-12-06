@@ -85,5 +85,5 @@ By adding their name below (and approving the pull request merging this contract
 |---|---|---|---|---|
 | Bingyi Li | `NOnameavalable` | `ricbli.li@mail.utoronto.ca` | | 2026-12-05 |
 | Zhiyi Zhang | `Zhiyi1214` | `zhiyi.zhang@mail.utoronto.ca` | Zhiyi Zhang | 2026-12-05 |
-| Mingyang Xu | `Savannah278` | `savannah.xu@mail.utoronto.ca` | Mingyang Xu | 2026-12-07 |
+| Mingyang Xu | `Savannah278` | `savannah.xu@mail.utoronto.ca` | Mingyang Xu | 2026-12-05 |
 | Jiaheng Wu | `AaaaRs` | `jiahenggg.wu@mail.utoronto.ca` | | 2026-12-05 |
