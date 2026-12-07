@@ -22,6 +22,10 @@ html,body{height:100%;overflow:hidden;background:#9aa1ab;font-family:Inter,-appl
 .slide.active .rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
 .slide.active .rise:nth-child(2){animation-delay:.06s}.slide.active .rise:nth-child(3){animation-delay:.12s}.slide.active .rise:nth-child(4){animation-delay:.18s}.slide.active .rise:nth-child(5){animation-delay:.24s}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* click-to-highlight steps (data-hl on slide, data-on on parts) */
+[data-on]{transition:opacity .35s,filter .35s,color .35s}
+.hl-dim{opacity:.45!important;filter:grayscale(1)}
+.hl-em{color:var(--ink2)!important;font-weight:600}
 
 .pill{align-self:flex-start;font:600 13px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;background:rgba(255,255,255,.78);border:1px solid #D1D5DB;padding:7px 14px;border-radius:999px;color:var(--ink);margin-bottom:20px}
 h1,h2,.aw{font-family:Audiowide,sans-serif;font-weight:400;color:var(--ink);filter:drop-shadow(0 0 10px rgba(var(--sky),.28))}
@@ -1012,12 +1016,12 @@ presenter.<span class="w">prepareSuccessView</span>(<span class="g">new AddToMcp
 </section>
 
 <!-- ARCH 3 · BINDER 1/3 -->
-<section class="slide" data-fx="dust" data-speaker="Jiaheng · Binder 1/3 (0:50)" data-presenter="Jiaheng Wu">
+<section class="slide" data-fx="dust" data-speaker="Jiaheng · Binder 1/3 (0:50)" data-presenter="Jiaheng Wu" data-hl="2">
   <div class="pill rise">Passive View + PageBinder · 1 / 3</div>
   <h2 class="rise">One page, many use cases. <span class="hl">Who holds the wires?</span></h2>
   <p class="sub rise">Home needs LoadMcps, SearchMarket and AddToMcpkit — plus the Session.</p>
   <div class="grid rise" style="grid-template-columns:1fr 1fr;margin-top:30px;flex:1">
-    <div class="card" style="border-color:#F5A3A3">
+    <div class="card" data-on="1 2" style="border-color:#F5A3A3">
       <span class="tag" style="color:var(--red)">Without a binder</span>
       <h3 style="margin-top:12px">The view becomes a god class</h3>
       <div class="node" style="margin:20px auto 16px;width:60%;border-top:4px solid var(--c-fd)"><b>HomeContent</b><span>draws cards… and wires everything</span></div>
@@ -1029,7 +1033,7 @@ presenter.<span class="w">prepareSuccessView</span>(<span class="g">new AddToMcp
       </div>
       <p style="margin-top:16px">7 collaborators in one constructor. Two reasons to change: layout <em>and</em> wiring.</p>
     </div>
-    <div class="card" style="border-color:#86D19A">
+    <div class="card" data-on="2" style="border-color:#86D19A">
       <span class="tag" style="color:var(--green)">With a binder · SRP</span>
       <h3 style="margin-top:12px">Draw vs. connect, split in two</h3>
       <div class="flow" style="margin-top:34px">
@@ -1052,11 +1056,11 @@ presenter.<span class="w">prepareSuccessView</span>(<span class="g">new AddToMcp
 </section>
 
 <!-- ARCH 3 · BINDER 2/3 -->
-<section class="slide" data-fx="dust" data-speaker="Jiaheng · Binder 2/3 (0:50)" data-presenter="Jiaheng Wu">
+<section class="slide" data-fx="dust" data-speaker="Jiaheng · Binder 2/3 (0:50)" data-presenter="Jiaheng Wu" data-hl="2">
   <div class="pill rise">Passive View + PageBinder · 2 / 3</div>
   <h2 class="rise">You saw the card turn <span class="hl">"Added"</span>. Here's how.</h2>
   <p class="sub rise">The click belongs to Home, but the "added" state lives in another use case's view model.</p>
-  <div class="card rise" style="margin-top:30px">
+  <div class="card rise" data-on="1 2" style="margin-top:30px">
     <span class="tag">In · user action</span>
     <div class="flow" style="margin-top:34px">
       <div class="node" style="border-top:4px solid var(--c-fd)"><b>HomeContent</b><span>Add pressed</span></div>
@@ -1066,7 +1070,7 @@ presenter.<span class="w">prepareSuccessView</span>(<span class="g">new AddToMcp
       <div class="node" style="border-top:4px solid var(--c-ia)"><b>AddToMcpkitController</b><span>→ interactor</span></div>
     </div>
   </div>
-  <div class="card rise" style="margin-top:18px">
+  <div class="card rise" data-on="2" style="margin-top:18px">
     <span class="tag">Out · result</span>
     <div class="flow" style="margin-top:34px;flex-direction:row-reverse">
       <div class="node" style="border-top:4px solid var(--c-ia)"><b>McpkitViewModel</b><span>state property</span></div>
@@ -1076,17 +1080,17 @@ presenter.<span class="w">prepareSuccessView</span>(<span class="g">new AddToMcp
       <div class="node" style="border-top:4px solid var(--c-fd)"><b>Card → "Added"</b><span>view re-renders</span></div>
     </div>
   </div>
-  <p class="rise" style="margin-top:22px;font-size:19px;color:var(--muted)">The view never learns that <code>McpkitViewModel</code> exists — it just receives a <code>Set&lt;String&gt;</code> of ids.</p>
+  <p class="rise" data-on="2" data-em="2" style="margin-top:22px;font-size:19px;color:var(--muted)">The view never learns that <code>McpkitViewModel</code> exists — it just receives a <code>Set&lt;String&gt;</code> of ids.</p>
   <p class="rise" style="margin-top:6px;font-size:14px;color:var(--muted)">Arrows = dependencies. The binder knows the view and the view models; neither knows the binder.</p>
   <div class="foot"><span class="brand">MCP Platform</span><span>Reason 2 · Cross-use-case sync without coupling</span></div>
 </section>
 
 <!-- ARCH 3 · BINDER 3/3 -->
-<section class="slide" data-fx="dust" data-speaker="Jiaheng · Binder 3/3 (0:30)" data-presenter="Jiaheng Wu">
+<section class="slide" data-fx="dust" data-speaker="Jiaheng · Binder 3/3 (0:30)" data-presenter="Jiaheng Wu" data-hl="2">
   <div class="pill rise">Passive View + PageBinder · 3 / 3</div>
   <h2 class="rise">No controller dependency. <span class="hl">Bugs are easy to find.</span></h2>
   <div class="grid rise" style="grid-template-columns:1fr 1fr;margin-top:36px;flex:1">
-    <div class="card" style="border-color:#F5A3A3">
+    <div class="card" data-on="1 2" style="border-color:#F5A3A3">
       <span class="tag" style="color:var(--red)">View holds the controllers</span>
       <h3 style="margin-top:12px">A view test fails. Where's the bug?</h3>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:26px">
@@ -1094,7 +1098,7 @@ presenter.<span class="w">prepareSuccessView</span>(<span class="g">new AddToMcp
       </div>
       <p style="margin-top:22px">One test runs everything, so any layer could be the cause.</p>
     </div>
-    <div class="card" style="border-color:#86D19A">
+    <div class="card" data-on="2" style="border-color:#86D19A">
       <span class="tag" style="color:var(--green)">Passive View + Binder</span>
       <h3 style="margin-top:12px">Each test covers one piece</h3>
       <div style="display:flex;flex-direction:column;gap:12px;margin-top:22px">
@@ -1778,6 +1782,22 @@ addEventListener('mousemove',e=>{const r=frameEl.getBoundingClientRect(),k=r.hei
 })();
 
 addEventListener('resize',fit);fit();show((parseInt(location.hash.slice(1))||1)-1);requestAnimationFrame(frame);
+
+/* ---------- click-to-highlight steps (Binder slides) ---------- */
+document.querySelectorAll('.slide[data-hl]').forEach(sec=>{
+  const max=+sec.dataset.hl, parts=[...sec.querySelectorAll('[data-on]')]; let n=0;
+  const has=(v,k)=>(v||'').split(' ').includes(String(k));
+  function set(k){n=k;sec.dataset.n=n;sec.dataset.step=n+1;sec.dataset.more=n<max?'1':'0';
+    parts.forEach(p=>{p.classList.toggle('hl-dim',!has(p.dataset.on,n));p.classList.toggle('hl-em',has(p.dataset.em,n))});
+    if(typeof hud==='function'&&sec.classList.contains('active'))hud()}
+  document.addEventListener('keydown',e=>{
+    if(!sec.classList.contains('active')||e.shiftKey) return;
+    if((e.key==='ArrowRight'||e.key==='PageDown')&&n<max){set(n+1);e.preventDefault();e.stopImmediatePropagation()}
+    else if((e.key==='ArrowLeft'||e.key==='PageUp')&&n>0){set(n-1);e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  const base=show; show=function(i){base(i);if(sec.classList.contains('active'))set(0)};
+  set(0);
+});
 </script>
 </body>
 </html>
