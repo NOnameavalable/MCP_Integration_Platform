@@ -440,15 +440,66 @@ from its one-time dialog and save the Key ID for revocation.
 
 ## Entities
 
-| Entity | Purpose |
-| --- | --- |
-| `User` | Account identity, email, and password hash. |
-| `ApiKey` | Key owner, verification hash, display prefix, and usage or revocation timestamps. |
-| `Mcp` and `McpServer` | Marketplace server metadata and its collection of tools. |
-| `Tool` | Callable tool name, description, and input schema. |
-| `CallRecord` | Gateway call history, including the tool, key prefix, outcome, and duration. |
+All entities are in `src/main/java/csc207/mcp/entity`. Getters return the field of the same name.
 
-An MCP kit is a persisted association between a user and selected MCP servers.
+### `User`
+
+A registered account.
+
+- **Instance variables:** `userId: String`, `username: String`, `email: String`, `passwordHash: String`. All are final and must not be blank.
+- **Methods:** `getUserId()`, `getUsername()`, `getEmail()`, `getPasswordHash()`.
+
+### `ApiKey`
+
+A credential that lets an MCP client call the gateway for its owner.
+
+- **Instance variables:** `keyId: String`, `ownerUserId: String`, `keyHash: String`,
+  `displayPrefix: String`, `createdAt: Instant`, `lastUsedAt: Instant` (null until used),
+  `revokedAt: Instant` (null while active).
+- **Methods:**
+  - Getters for every field.
+  - `isActive(): boolean`: true while the key has not been revoked.
+  - `belongsTo(String userId): boolean`: checks ownership.
+  - `revoke(Instant at)`: revokes the key. Revoking an already revoked key has no effect.
+  - `markUsed(Instant at)`: records a use. It is rejected for a revoked key.
+
+### `Mcp`
+
+A marketplace MCP server and its tools.
+
+- **Instance variables:** `name: String`, `description: String`, `mcpId: String`, `url: String`, `tools: List<Tool>`.
+- **Methods:** `getMcpName()`, `getDescription()`, `getMcpId()`, `getUrl()`, `getTools()`.
+
+### `McpServer` (extends `Mcp`)
+
+An MCP server built up tool by tool, as stored in a user's MCP kit.
+
+- **Instance variables:** inherited from `Mcp`. A constructor without an ID generates a random UUID.
+- **Methods:**
+  - `addTool(Tool tool)`: adds a tool unless one with the same name is already present.
+  - `equals` and `hashCode`: compare by `mcpId`.
+
+### `Tool`
+
+A callable tool exposed by an MCP server.
+
+- **Instance variables:** `name: String`, `description: String` (empty if none), `inputSchema: String`.
+  A JSON Schema; it defaults to `DEFAULT_INPUT_SCHEMA`, an empty object schema.
+- **Methods:**
+  - `getName()`, `getDescription()`, `getInputSchema()`.
+  - `equals` and `hashCode`: compare by `name`.
+
+### `CallRecord`
+
+One tool call routed through the gateway, used by Usage.
+
+- **Instance variables:** `userId: String`, `keyPrefix: String`, `mcpId: String`, `mcpName: String`,
+  `toolName: String`, `startedAt: Instant`, `durationMillis: long` (not negative), `outcome: Outcome`.
+- **Nested enum `Outcome`:** values `SUCCESS`, `TOOL_ERROR`, `TIMEOUT`, `UNAVAILABLE`, `INTERNAL_ERROR`.
+  `isSuccess()` returns true only for `SUCCESS`.
+- **Methods:** getters for every field.
+
+An MCP kit is not a separate entity: it is a persisted association between a user and the MCP servers they selected.
 
 ## API Usage
 

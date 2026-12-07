@@ -10,8 +10,8 @@ This contract sets out observable, measurable, and specific expectations for how
 Each team member leads distinct end-to-end features while sharing responsibility for testing, Clean Architecture compliance, documentation, and final presentation preparation:
 
 - **Bingyi Li (`NOnameavalable`)**: JavaFX desktop application shell and visual design, Home marketplace and MCP card/detail views, `LoadMcps`, `ListMcpkit`, and `AddToMcpkit` use cases, `McpkitContent` view, shared toast notification and error-messaging system, Passive View + `PageBinder` architecture design, and UI/architecture PR reviews.
-- **Zhiyi Zhang (`Zhiyi1214`)**: Core domain entities, SQLite and HTTP DAO layer, `McpGatewayServer` and `GatewayLauncher`, `Invoke` use case and `McpSdkToolExecutor`, `RemoveFromMcpkit` / `ListCallHistory` backend, `McpGatewayContent`, `UsageContent` / `UsageChart`, and `DashboardLayout` components, JUnit 5 + Surefire migration, Checkstyle CI setup, and cloud/Docker deployment and PR reviews.
-- **Mingyang Xu (`Savannah278`)**: `Signup`, `CreateApiKey`, and `RevokeApiKey` use cases and views (`SignupContent`, `AccountContent`, `ApiKeyCard`), User and ApiKey entities and their unit tests, desktop request executor refactoring, project documentation (`README.md`), and protocol/Clean Architecture PR reviews.
+- **Zhiyi Zhang (`Zhiyi1214`)**: Core domain entities, SQLite and HTTP DAO layer, `McpGatewayServer` and `GatewayLauncher`, `Invoke` use case and `McpSdkToolExecutor`, `RemoveFromMcpkit` / `ListCallHistory` backend, `McpGatewayContent`, `UsageContent` / `UsageChart`, and the dashboard components (`PageHeader`, `StatTile`, `ScrollingPage`, `DashboardStyles`) that replaced `DashboardLayout`, JUnit 5 + Surefire migration, Checkstyle CI setup, and cloud/Docker deployment and PR reviews.
+- **Mingyang Xu (`Savannah278`)**: `Signup`, `CreateApiKey`, and `RevokeApiKey` use cases and views (`SignupContent`, `AccountButton`, `ApiKeyCard`), User and ApiKey entities and their unit tests, desktop request executor refactoring, project documentation (`README.md`), and protocol/Clean Architecture PR reviews.
 - **Jiaheng Wu (`AaaaRs`)**: `Login` and `SearchMarket` use cases, `LoginContent` view, `PageBinder` refactoring (`HomePageBinder`, `LoginPageBinder`, `SignupPageBinder`), Account/Gateway UI integration, and PR reviews.
 
 **Shared responsibilities:**
@@ -33,7 +33,7 @@ Each team member leads distinct end-to-end features while sharing responsibility
   - **Working sessions:** Hold in-person sessions (e.g., at Robarts Library) as needed for architecture design and integration, with Zoom/voice dial-in supported when a member cannot attend in person.
   - **Planned absences:** If a member cannot attend a lab or meeting due to exams, illness, or personal reasons, they notify the group in advance and catch up asynchronously from the meeting notes.
 - **Progress Tracking and Blockers:**
-  - Track work against the four course milestones and maintain an up-to-date issue/checklist (`docs/needs-change.md`).
+  - Track work against the four course milestones and keep an up-to-date list of open work in GitHub Issues.
   - Flag interface dependencies or schedule conflicts at least **24 hours** before a deadline so teammates can agree on stubs/interfaces or adjust handoffs without blocking integration.
 
 ### Summary of Key Team Check-ins and Milestones
@@ -62,7 +62,7 @@ Each team member leads distinct end-to-end features while sharing responsibility
 - **Peer Review Standards:**
   - Every PR requires review and approval from at least **one** teammate before merging (**two** reviewers for large cross-layer PRs).
   - Reviewers check correctness, edge cases, algorithmic efficiency, code quality, and Clean Architecture boundaries (no entity leakage across boundaries, Passive View + `PageBinder` separation, protocol parsing kept in outer adapters).
-  - Actionable feedback is posted as GitHub PR comments; agreed non-blocking follow-ups are tracked as GitHub Issues or in `docs/needs-change.md`.
+  - Actionable feedback is posted as GitHub PR comments; agreed non-blocking follow-ups are tracked as GitHub Issues.
   - If a merged PR breaks `main` or introduces a regression, the team reverts it promptly and fixes it on a branch.
 
 ## Conflict Resolution and Handoffs
