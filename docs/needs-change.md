@@ -1,6 +1,6 @@
 # Needs Change
 
-Last reviewed: 2026-12-05, against `main` at `7e2ec03`.
+Last reviewed: 2026-12-07, against `main` at `45ffd8a`.
 
 - **P0**: blocks the main flow or the demo
 - **P1**: should be done
@@ -165,15 +165,15 @@ Problems with error display are in section 1.
 ### 5.1 Course requirements
 
 - [x] **Confirm course approval for JavaFX.** The course team approved JavaFX. [Project expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
-- [ ] **P1 Publish the signed team contract.** A local `TeamContract.md` exists but is untracked and contains only section headings. Fill in the guiding questions, have every member sign by adding their name at the bottom, and merge it through a PR approved by the entire team. [Team contract instructions](https://q.utoronto.ca/courses/444184/pages/team-contract)
+- [x] **P1 Publish the signed team contract.** `TeamContract.md` is filled in, signed by all four members, and on `main` (#144). [Team contract instructions](https://q.utoronto.ca/courses/444184/pages/team-contract)
 - [ ] **P0 Identify each member's complete MVP use case.** The README names one member and leaves seven of ten use case leads unconfirmed. List all members, assign each a distinct and substantial story, and link the PRs showing their contribution to the use case, adapters and UI. Per the course, "take the lead" means writing most of the interactor and its interfaces, the use case's own controller and presenter, the UI that triggers it, and the UI update afterwards. [User story requirements](https://q.utoronto.ca/courses/444184/pages/developing-project-user-stories) · [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
 - [x] **Use pull requests throughout development.** The Git history shows repeated feature, test and refactoring PRs. [Project pull requests](https://github.com/NOnameavalable/MCP_Integration_Platform/pulls?q=is%3Apr+is%3Amerged)
 - [ ] **P1 Verify individual contribution evidence.** For each member, record at least one substantial PR for their assigned work, one review of a teammate's PR, and a runnable scenario they can demonstrate. The repository confirms examples of all three activities across the team, but the full member-by-member record has not been verified. [Project timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2) · [Individual scale factor](https://q.utoronto.ca/courses/444184/pages/project-individual-scale-factor)
 - [x] **Provide at least one unit test per interactor.** All 11 interactors have corresponding tests. Existing local Surefire reports showed 163 tests with zero failures, errors or skips before the final reviewed merge.
-- [ ] **P0 Verify 100% line coverage in the Entity and Use Case layers.** This was the December 4 milestone. Generate coverage on the submitted commit and close any uncovered lines. The existing test reports show counts and outcomes without line coverage. [Project timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2)
+- [x] **P0 Verify 100% line coverage in the Entity and Use Case layers.** Verified on `208a755`: all 198 tests pass and JaCoCo reports no missed lines in `entity` or `use_case`. [Project timeline](https://q.utoronto.ca/courses/444184/pages/project-timeline-2)
 - [x] **Implement persistence.** SQLite saves and loads accounts, API keys and MCP kit associations. HTTP DAO integration tests exercise the persistence path.
 - [ ] **P0 Verify use of an external API in the demo.** The SDK adapter and local integration tests exercise a test downstream MCP server. Record a successful call to a real external provider, including the provider's docs, the tool, sample input and returned result. Use the catalog seed and client check in section 4 to make this reproducible. [Project expectations](https://q.utoronto.ca/courses/444184/pages/project-expectations)
-- [ ] **P1 Bring the README and diagrams up to date.** Keep the existing project overview, stories, use cases, API links and run instructions. Add current screenshots and the external API result (the course asks the README to state whether each listed API has been called successfully), remove the deleted `Mcpkit` entity and `User.getMcpkit()` from the model docs, and place API key interactions on the Gateway page. [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
+- [ ] **P1 Bring the README and diagrams up to date.** Keep the existing project overview, stories, use cases, API links and run instructions. Add current screenshots. The API section now states whether each API was called successfully. Remove the deleted `Mcpkit` entity and `User.getMcpkit()` from the model docs, and place API key interactions on the Gateway page. [README and MVP instructions](https://q.utoronto.ca/courses/444184/pages/project-readme-and-minimum-viable-product-mvp)
 
 ### 5.2 Presentation rubric and evidence to prepare
 

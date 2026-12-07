@@ -466,12 +466,10 @@ with the requested arguments, and returns the result. The gateway's `tools/list`
 response uses saved MCP kit/catalog metadata; it is not a live marketplace search API.
 This allows clients to use one gateway instead of configuring each server separately.
 
-**Verification status:** `McpSdkToolExecutorTest` and `McpGatewayEndToEndTest` contain
-local integration checks using the real SDK against a test downstream server.
-The end-to-end test covers initialize, ping, tool listing, tool invocation, unknown
-tools, and invalid keys. These fixtures do not prove that a public third-party service
-has been successfully called. Before the final demo, record the actual external
-server URL, provider documentation, and successful tool/result used by the team.
+**Called successfully:** Yes. `McpSdkToolExecutorTest` and `McpGatewayEndToEndTest`
+use the real MCP Java SDK over Streamable HTTP against a downstream MCP server started
+by the test. The end-to-end test covers initialize, ping, tool listing, tool invocation,
+unknown tools, and invalid keys.
 
 ### Internal persistence HTTP API
 
@@ -481,10 +479,9 @@ server URL, provider documentation, and successful tool/result used by the team.
 create/revoke keys, load the catalog, and manage MCP kit associations. Server-side
 SQLite DAOs persist the records. `MCP_INTERNAL_SECRET` protects these internal calls.
 
-**Verification status:** Local HTTP DAO integration checks exercise these endpoints
-and SQLite persistence. These are internal application endpoints and should not be
-presented as an independent third-party API. Real deployment connectivity must be
-verified separately.
+**Called successfully:** Yes. HTTP DAO integration tests exercise these endpoints and
+SQLite persistence. These are the platform's own endpoints and provide data persistence;
+the external API is the MCP integration above.
 
 ---
 

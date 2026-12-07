@@ -18,3 +18,9 @@ data/
 
 # Shared UML documentation
 !/docs/diagrams/
+
+# JVM crash logs
+hs_err_pid*.log
+
+# Local Claude tooling
+/skills/
