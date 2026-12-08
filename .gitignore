@@ -13,7 +13,6 @@ data/
 
 # Keep personal documentation local and allow shared project documentation.
 /docs/*
-!/docs/needs-change.md
 !/docs/.gitkeep
 
 # Shared UML documentation
